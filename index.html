@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IT Blast — Year-End Christmas Party 2026</title>
-<meta name="description" content="IT Blast Year-End Christmas Party — Friday 18 December, Nugegoda IT Premises. Fun games, unlimited food & drinks, gifts for game winners.">
+<meta name="description" content="IT Blast Year-End Christmas Party — Friday 18 December, 6:30 PM, Nugegoda IT Premises. Fun games, unlimited food & drinks, gifts for game winners.">
+<meta name="theme-color" content="#0B0710">
+<!-- link preview (WhatsApp / Teams / Slack). After deploying, change og:image + og:url to the full https:// address. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="You're invited: IT Blast Year-End Christmas Party 🎄">
+<meta property="og:description" content="Fri 18 Dec · 6:30 PM · Nugegoda IT Premises. Fun games, unlimited food & drinks, gifts for game winners.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" as="image" href="assets/opt/team-900.jpg" imagesrcset="assets/opt/team-900.jpg 900w, assets/opt/team-1600.jpg 1600w" imagesizes="100vw">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,28 +31,31 @@
 </head>
 <body>
 
-<div id="loader"><img src="assets/faces/champagne.png" alt="Loading"></div>
+<div id="loader"><img src="assets/opt/faces/champagne.png" alt="Loading"></div>
 
 <!-- ================= HERO ================= -->
 <header id="hero">
-  <img class="hero-bg" src="assets/team.jpg" alt="">
+  <img class="hero-bg" src="assets/opt/team-1600.jpg" srcset="assets/opt/team-900.jpg 900w, assets/opt/team-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high">
   <div class="hero-shade"></div>
   <div class="hero-ui">
     <div class="topbar">
       <div class="brand">IT Blast presents</div>
-      <nav>
+      <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+      <nav id="site-nav">
         <a href="#details">Details</a>
         <a href="#map" class="nav-map">🗺 3D Map</a>
+        <a href="#quiz">🧠 Quiz hunt</a>
         <a href="#whats-on">What's on</a>
         <a href="#legends">Legends</a>
         <a href="#dress">Dress code</a>
-        <a href="#rsvp">RSVP</a>
+        <a href="#join">Add to calendar</a>
       </nav>
     </div>
     <div class="hero-title">
+      <div class="greet" id="greet" hidden></div>
       <div class="year">Year-End</div>
       <h1>Christmas<br>Party</h1>
-      <div class="date">FRI 18 DEC · FROM THE EVENING<br>NUGEGODA IT PREMISES</div>
+      <div class="date">FRI 18 DEC · FROM 6:30 PM<br>NUGEGODA IT PREMISES</div>
       <div class="hero-actions">
         <a class="cta" href="#map">🗺 Explore the 3D map</a>
         <a class="ghost" href="#details">Party details ↓</a>
@@ -56,7 +72,7 @@
     <h2>One night. <em>Zero</em> deadlines.</h2>
     <p class="lead">IT Blast is closing out the year at the office. Come chill, laugh and celebrate together — Jira can wait till Monday.</p>
     <div class="details">
-      <div class="dcard hot"><div class="k">When</div><div class="v">Fri, 18 Dec</div><div class="s">From the evening onwards</div></div>
+      <div class="dcard hot"><div class="k">When</div><div class="v">Fri, 18 Dec</div><div class="s">From 6:30 PM onwards</div></div>
       <div class="dcard"><div class="k">Where</div><div class="v">Nugegoda IT Premises</div><div class="s">Yes, the office. No, you can't bring your laptop.</div></div>
       <div class="dcard"><div class="k">Vibe</div><div class="v">It's a Friday night!</div><div class="s">Weekend starts right after.</div></div>
     </div>
@@ -69,6 +85,23 @@
   </div>
 </section>
 
+<!-- ================= IT QUIZ HUNT ================= -->
+<section id="quiz">
+  <div class="wrap reveal">
+    <div class="eyebrow">IT Quiz Hunt · win gifts</div>
+    <h2>Find the questions. <em>Win</em> the gifts.</h2>
+    <p class="lead">Glowing <b class="q-mark">?</b> beams are hidden around the 3D party map. Walk up to one, answer the IT question, collect points. New questions unlock every day until the party.</p>
+    <div class="quiz-how">
+      <div class="qh"><span>🔍</span><h3>Find</h3><p>Walk the 3D map and follow the glowing beams.</p></div>
+      <div class="qh"><span>🧠</span><h3>Answer</h3><p>.NET, Angular, SQL, Azure, AI… and a few silly ones. One try each.</p></div>
+      <div class="qh"><span>⚡</span><h3>Score</h3><p>Easy 100 · Medium 200 · Hard 300, plus up to 50 for answering fast.</p></div>
+      <div class="qh"><span>🏆</span><h3>Win</h3><p>Top scores at 5:00 PM on Fri 18 Dec win gifts at the party.</p></div>
+    </div>
+    <div class="quiz-rounds" id="quiz-rounds"></div>
+    <div class="quiz-bar"><div class="quiz-score" id="quiz-score"></div><button class="cta" id="quiz-start">🧠 Start hunting</button></div>
+  </div>
+</section>
+
 <!-- ================= 3D MAP ================= -->
 <section id="map">
   <div class="wrap">
@@ -76,24 +109,27 @@
     <h2>Walk the <em>party</em>.</h2>
     <p class="lead">Walk in like a game — you start at the entrance. Follow the gold arrows, or jump straight to a room with the buttons.</p>
   </div>
-  <div class="map-frame">
+  <div class="map-frame" id="map-frame">
     <div id="scene" aria-label="3D map of the office party floor"></div>
     <div id="labels"></div>
-    <div class="map-status"><span id="map-where">Entrance</span><button class="zone-btn" id="map-back" hidden>← Back to whole floor</button><button class="zone-btn mode" id="mode-btn">🗺 Bird's-eye view</button></div>
+    <div class="map-status"><span id="map-where">Whole Floor</span><button class="zone-btn" id="map-back" hidden>← <span class="t">Back to whole floor</span><span class="ts">Floor</span></button></div>
+    <div class="map-tools">
+      <button class="zone-btn" id="mode-btn"></button>
+      <button class="zone-btn" id="quality-btn" title="Graphics quality"></button>
+      <button class="zone-btn icon" id="full-btn" aria-label="Full screen">⛶</button>
+    </div>
     <div class="map-start" id="map-start">
       <div class="start-card">
-        <div class="eyebrow">You're at the entrance</div>
-        <h3>Walk into the party</h3>
-        <p>↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click a room to go in</p>
+        <div class="eyebrow" id="start-eyebrow">You're at the entrance</div>
+        <h3 id="start-title">Walk into the party</h3>
+        <p id="start-help">↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click a room to go in</p>
         <button class="cta" id="start-walk">▶ Enter the party</button>
       </div>
     </div>
-    <div class="dpad" aria-label="Walk controls">
-      <button data-key="arrowup" aria-label="Walk forward">▲</button>
-      <button data-key="arrowleft" aria-label="Turn left">◀</button>
-      <button data-key="arrowdown" aria-label="Walk back">▼</button>
-      <button data-key="arrowright" aria-label="Turn right">▶</button>
-    </div>
+    <button class="zone-btn skip" id="skip-intro" hidden>Skip intro ⏭</button>
+    <button class="zone-btn quiz-hud" id="quiz-hud" hidden>🧠 Quiz</button>
+    <div class="quiz-modal" id="quiz-modal" hidden><div class="quiz-card" id="quiz-card" role="dialog" aria-modal="true" aria-label="Quiz question"></div></div>
+    <div class="joystick" id="joystick" aria-label="Walk joystick"><div class="knob"></div></div>
     <div class="map-help" aria-label="Controls"><b>Walk</b> ↑/W ↓/S · turn ← → · step A/D · run Shift<br><b>Mouse</b> drag = look · click floor = walk there · click room = go in</div>
     <div class="map-ui">
       <div class="zones" role="group" aria-label="Fly to a zone">
@@ -118,22 +154,22 @@
     <h2>Unlimited <em>everything</em>.</h2>
     <div class="perks">
       <div class="perk">
-        <img class="sticker rand-face" alt="">
+        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
         <div class="icon" style="background:rgba(255,59,78,.15)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF3B4E" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="14" r=".8"/></svg></div>
         <h3>Fun games</h3><p>Office Olympics. Bragging rights last all year.</p>
       </div>
       <div class="perk">
-        <img class="sticker rand-face" alt="">
+        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
         <div class="icon" style="background:rgba(255,200,87,.15)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFC857" stroke-width="2" stroke-linecap="round"><path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v6"/><path d="M17 21V3c-2 1-3 4-3 8h3"/></svg></div>
         <h3>Unlimited food</h3><p>Dinner sorted. Diet starts January 2nd.</p>
       </div>
       <div class="perk">
-        <img class="sticker rand-face" alt="">
+        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
         <div class="icon" style="background:rgba(57,255,136,.12)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#39FF88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/></svg></div>
         <h3>Unlimited drinks</h3><p>Hydrate responsibly. Arrange a ride home.</p>
       </div>
       <div class="perk">
-        <img class="sticker rand-face" alt="">
+        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
         <div class="icon" style="background:rgba(168,85,247,.15)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12"/><path d="M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 0 6-1.5S14 5 12 9"/></svg></div>
         <h3>Gifts for winners</h3><p>Win a game, take home a prize. Losers get memes.</p>
       </div>
@@ -148,34 +184,22 @@
     <h2>Meet the <em>Santa squad</em>.</h2>
     <p class="lead">They peaked early. Click a legend for their wisdom.</p>
     <div class="legends">
-      <div class="legend" data-say="Cheers! Who's paying for the next round? Oh wait — unlimited. 🥂">
-        <img src="assets/faces/champagne.png" alt="Smiling Santa">
+      <div class="legend" role="button" tabindex="0" data-say="Cheers! Who's paying for the next round? Oh wait — unlimited. 🥂">
+        <img src="assets/opt/faces/champagne.png" alt="Smiling Santa" loading="lazy">
         <h3>Chief Champagne Officer</h3><p>First to arrive, first to toast.</p><span class="tag">Glass never empty</span>
       </div>
-      <div class="legend" data-say="Zzz… tell the DJ I'm just resting my eyes… 😴">
-        <img src="assets/faces/sleepy.png" alt="Sleeping Santa">
+      <div class="legend" role="button" tabindex="0" data-say="Zzz… tell the DJ I'm just resting my eyes… 😴">
+        <img src="assets/opt/faces/sleepy.png" alt="Sleeping Santa" loading="lazy">
         <h3>Head of Sleeping Ops</h3><p>Out cold by 9:30 PM sharp.</p><span class="tag">Uptime: 2 hrs</span>
       </div>
-      <div class="legend" data-say="The floor is surprisingly comfortable. 10/10 would nap again.">
-        <img src="assets/faces/floor.png" alt="Santa napping on the floor">
+      <div class="legend" role="button" tabindex="0" data-say="The floor is surprisingly comfortable. 10/10 would nap again.">
+        <img src="assets/opt/faces/floor.png" alt="Santa napping on the floor" loading="lazy">
         <h3>Senior Floor Inspector</h3><p>Tested every tile. Personally.</p><span class="tag">QA certified</span>
       </div>
-      <div class="legend" data-say="Bro I'm not drunk, I'm just horizontally motivated. 😎">
-        <img src="assets/faces/chill.png" alt="Relaxed guy wrapped in tinsel">
+      <div class="legend" role="button" tabindex="0" data-say="Bro I'm not drunk, I'm just horizontally motivated. 😎">
+        <img src="assets/opt/faces/chill.png" alt="Relaxed guy wrapped in tinsel" loading="lazy">
         <h3>Principal Chill Engineer</h3><p>Forgot the costume. Found the tinsel.</p><span class="tag">Production ready</span>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= PHOTO BAND ================= -->
-<section>
-  <div class="wrap photo-band reveal">
-    <div class="pic"><img src="assets/team.jpg" alt="Team in Santa costumes, some asleep, at the office party"></div>
-    <div>
-      <div class="eyebrow">Evidence from the archives</div>
-      <p class="quote">"What happens at the IT Blast party… ends up on the poster next year."</p>
-      <p class="lead">Your face could be here in 2027. Behave accordingly. Or don't.</p>
     </div>
   </div>
 </section>
@@ -192,25 +216,30 @@
   </div>
 </section>
 
-<!-- ================= RSVP ================= -->
-<section id="rsvp">
+<!-- ================= SEE YOU THERE ================= -->
+<section id="join">
   <div class="wrap rsvp reveal">
-    <div class="eyebrow">Are you in?</div>
+    <div class="eyebrow">See you there</div>
     <h2>Don't be the <em>only one</em> at your desk.</h2>
-    <button class="cta" id="rsvp-btn">🎉 Count me in!</button>
-    <p class="small">Confirm your participation with the organisers before the deadline.</p>
+    <p class="when">Friday 18 December · 6:30 PM onwards · Nugegoda IT Premises</p>
+    <div class="join-actions">
+      <a class="cta" id="cal-ics" download="it-blast-christmas-party.ics">📅 Add to calendar</a>
+      <a class="ghost" id="cal-google" target="_blank" rel="noopener">Google Calendar ↗</a>
+    </div>
+    <button class="hype" id="hype-btn">🎉 Can't wait!</button>
+    <p class="small">The calendar invite works with Outlook, Teams, iPhone and Android.</p>
   </div>
 </section>
 
 <footer>IT Blast · Year-End Christmas Party 2026 · Made with way too many Santa hats</footer>
 <div class="toast" id="toast"></div>
 
-<script type="module">
-import * as THREE from 'three';
-import { MapControls } from 'three/addons/controls/MapControls.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-
-const FACES = ['champagne','sleepy','floor','chill'].map(n => `assets/faces/${n}.png`);
+<script src="quiz/questions.js"></script>
+<!-- Page script: a plain script, so the whole page (countdown, menu, jokes, calendar) works
+     even when the 3D map below can't load (blocked CDN, no WebGL). Its globals (FACES, LINES,
+     rand, toast, toastEl) are shared with the 3D map module. -->
+<script>
+const FACES = ['champagne','sleepy','floor','chill'].map(n => `assets/opt/faces/${n}.png`);
 const LINES = [
   "Who turned off the deadlines? 🎉","One more drink and I'll fix prod 🍸","DJ, play the deployment song!",
   "I'm not sleeping, I'm buffering 😴","Unlimited drinks? Say less.","Merge conflict with the dance floor",
@@ -223,8 +252,275 @@ const toastEl = document.getElementById('toast');
 let toastT;
 function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove('show'), 2600); }
 
+/* ---------------- loader ---------------- */
+const hideLoader = () => document.getElementById('loader').classList.add('hide');
+window.addEventListener('load', hideLoader);
+setTimeout(hideLoader, 4000);
+
+/* 3D map fallback: if the map never started (CDN blocked, no WebGL), say so instead of an empty box */
+window.addEventListener('load', ()=>setTimeout(()=>{
+  if(window.mapReady) return;
+  document.querySelector('#map-start .start-card').innerHTML =
+    '<div class="eyebrow">3D party map</div><h3>The map is taking a nap 😴</h3>' +
+    '<p>Your browser or network couldn\'t load the 3D map. Try Chrome or Safari, or another Wi-Fi. Everything else on this page works.</p>' +
+    '<button class="cta" onclick="location.reload()">↻ Try again</button>';
+  document.getElementById('map-start').classList.remove('hide');
+}, 2500));
+
+/* ---------------- phone menu ---------------- */
+{ const btn = document.getElementById('menu-btn'), nav = document.getElementById('site-nav');
+  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); document.body.classList.toggle('menu-open', open); };
+  btn.addEventListener('click', ()=>set(!nav.classList.contains('open')));
+  nav.addEventListener('click', e=>{ if(e.target.closest('a')) set(false); });
+  addEventListener('keydown', e=>{ if(e.key==='Escape') set(false); });
+  // the menu button follows you down the page on phones
+  new IntersectionObserver(([e])=>document.body.classList.toggle('past-hero', !e.isIntersecting), { rootMargin:'-80px 0px 0px 0px' }).observe(document.querySelector('.topbar'));
+}
+
+/* ---------------- page fun ---------------- */
+// random face stickers on perk cards
+document.querySelectorAll('.rand-face').forEach(img=>{ img.src = rand(FACES); img.style.transform = `rotate(${Math.round(Math.random()*30-15)}deg)`; });
+
+// legends speak (click, tap, or Enter / Space with the keyboard)
+document.querySelectorAll('.legend').forEach(l=>{
+  l.addEventListener('click', ()=>toast(l.dataset.say));
+  l.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toast(l.dataset.say); } });
+});
+
+// reveal on scroll
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// countdown to Fri 18 Dec 2026, 6:30 PM Sri Lanka time; then "party time", and the morning after "that's a wrap"
+const PARTY = new Date('2026-12-18T18:30:00+05:30').getTime();
+const WRAP  = new Date('2026-12-19T06:00:00+05:30').getTime();
+const pad = n => String(n).padStart(2,'0');
+let cdTimer;
+function tick(){
+  const now = Date.now();
+  if(now >= PARTY){
+    const cd = document.querySelector('.countdown');
+    cd.classList.add('live');
+    cd.innerHTML = now < WRAP
+      ? '<div class="party-now">🎉 It\'s party time! <span>Get to the dance floor.</span></div>'
+      : '<div class="party-now">That\'s a wrap! 🎄 <span>Thanks for coming. See you next year.</span></div>';
+    clearInterval(cdTimer); return;
+  }
+  const d = (PARTY - now)/1000;
+  document.getElementById('cd-d').textContent = pad(Math.floor(d/86400));
+  document.getElementById('cd-h').textContent = pad(Math.floor(d%86400/3600));
+  document.getElementById('cd-m').textContent = pad(Math.floor(d%3600/60));
+  document.getElementById('cd-s').textContent = pad(Math.floor(d%60));
+}
+cdTimer = setInterval(tick, 1000); tick();
+
+/* ---------------- add to calendar ---------------- */
+{ const EV = { title:'IT Blast Year-End Christmas Party 🎄', start:'20261218T130000Z', end:'20261218T180000Z',   // 6:30 PM – 11:30 PM Sri Lanka time
+    where:'Nugegoda IT Premises',
+    details:'Fun games · unlimited food & drinks · gifts for game winners.\nDress code: men black & blue, women black & red.' };
+  const link = /^https?:/.test(location.href) ? location.href.split('#')[0] : '';
+  const esc = s => s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IT Blast//Christmas Party 2026//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VEVENT','UID:it-blast-xmas-party-2026@itblast','DTSTAMP:20261211T000000Z',
+    'DTSTART:'+EV.start,'DTEND:'+EV.end,'SUMMARY:'+esc(EV.title),'LOCATION:'+esc(EV.where),
+    'DESCRIPTION:'+esc(EV.details + (link ? '\n' + link : '')), ...(link ? ['URL:'+link] : []),
+    'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Party in 2 hours! 🎉','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  document.getElementById('cal-ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  document.getElementById('cal-google').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + '&text=' + encodeURIComponent(EV.title) + '&dates=' + EV.start + '/' + EV.end
+    + '&details=' + encodeURIComponent(EV.details + (link ? '\n' + link : '')) + '&location=' + encodeURIComponent(EV.where);
+  document.getElementById('cal-ics').addEventListener('click', ()=>toast('Saved! Open the file to add it to your calendar 📅'));
+}
+
+// confetti
+function confetti(n=120){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols=['#FF3B4E','#FFC857','#22D3EE','#39FF88','#FF2E88','#A855F7','#fff'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('i'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw'; c.style.background=rand(cols);
+    c.style.animationDuration=(2+Math.random()*2.5)+'s'; c.style.animationDelay=(Math.random()*.6)+'s';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),5500);
+  }
+}
+document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); toast(rand(["See you on the dance floor 🕺","Stretch those dance moves now 💃","Santa squad approves 🎅"])); });
+
+// personal invite links: ...?to=Kasun shows "Hey Kasun, you're invited!" (name kept for this visit)
+(()=>{
+  let name = (new URLSearchParams(location.search).get('to') || '').replace(/[<>"]/g,'').trim().slice(0, 30);
+  try { if(name) sessionStorage.setItem('inviteName', name); else name = sessionStorage.getItem('inviteName') || ''; } catch(e){}
+  if(!name) return;
+  name = name.replace(/\b\w/g, c=>c.toUpperCase());
+  const g = document.getElementById('greet'); g.textContent = `Hey ${name}, you're invited! 🎉`; g.hidden = false;
+  document.title = `${name}, you're invited · IT Blast Christmas Party 2026`;
+})();
+
+/* ================= IT QUIZ HUNT =================
+   Engine + pop-ups live here (plain script); the 3D map module adds the glowing "?" markers and
+   calls Quiz.open(id). Questions + schedule: quiz/questions.js. Add ?quiz=preview to the URL to
+   play every round now (preview answers are stored separately and never count). */
+const Quiz = (()=>{
+  const CFG = window.QUIZ_CONFIG, QS = window.QUIZ_QUESTIONS || [];
+  if(!CFG) return null;
+  const preview = /[?&]quiz=preview\b/.test(location.search);
+  const KEY = preview ? 'quizPreview-v1' : 'quiz-v1';
+  const closesAt = new Date(CFG.closes).getTime();
+  const opensAt = r => new Date(r.opens + 'T00:00:00+05:30').getTime();
+  let data; try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ data = {}; }
+  data.answers = data.answers || {};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} };
+  const SPOT_NAMES = { entrance:'by the Entrance', vip1:'in VIP Room 1', vip2:'in VIP Room 2', vip3:'in VIP Room 3', vip4:'in VIP Room 4',
+    buffet:'in the Dinner / Buffet room', bar:'in front of the Bar', sitting:'in the Sitting Area', sitting2:'at the far end of the Sitting Area',
+    tree:'next to the Christmas Tree', dance:'on the Dance Floor', dance2:'in the corner of the Dance Floor', djside:'next to the DJ',
+    resting:'in the Resting Area', corridorL:'in the left corridor', corridorR:'in the right corridor', topcorr:'in the top corridor' };
+  const LEVEL = { easy:'Easy', medium:'Medium', hard:'Hard' };
+  const round = n => CFG.rounds.find(r=>r.n===n);
+  const isClosed = () => !preview && Date.now() >= closesAt;
+  const isOpenRound = r => preview || (Date.now() >= opensAt(r) && !isClosed());
+  const active = () => isClosed() ? [] : QS.filter(q=>isOpenRound(round(q.round)));
+  const result = id => data.answers[id];
+  const total = () => Object.values(data.answers).reduce((s,a)=>s+a.pts, 0);
+  const answeredCount = () => Object.keys(data.answers).length;
+  const day = r => new Date(r.opens+'T12:00:00+05:30').toLocaleDateString('en-GB',{ weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Colombo' });
+  const nextRound = () => CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
+  const listeners = [];
+  const changed = () => { listeners.forEach(f=>f()); renderSection(); };
+  const hooks = {};   // set by the 3D map: onOpen(), onClose(id), goTo(id)
+
+  /* --- pop-up (lives inside the map frame so it also works in full screen) --- */
+  const modal = document.getElementById('quiz-modal'), card = document.getElementById('quiz-card');
+  let cur = null, view = null;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+  function show(){ modal.hidden = false; hooks.onOpen && hooks.onOpen(); }
+  function open(id){
+    const q = QS.find(x=>x.id===id); if(!q) return;
+    view = 'q'; cur = { q, t0: performance.now() };
+    card.replaceChildren();
+    card.append(el('button','qx','✕'));
+    card.lastChild.dataset.close = ''; card.lastChild.setAttribute('aria-label','Close');
+    const meta = el('div','q-meta');
+    meta.append(el('span','q-lvl '+q.level, LEVEL[q.level]), el('span',null,q.topic), el('span',null,'Round '+q.round),
+      el('span','q-pts', CFG.points[q.level] + ' pts' + (result(id) ? '' : ' + speed bonus')));
+    card.append(meta, el('h3','q-text', q.q));
+    const timer = el('div','q-timer'); timer.append(el('i')); card.append(timer);
+    const opts = el('div','q-opts');
+    // options are shown in a shuffled order that stays the same for each question (so the right one isn't always "1")
+    let h = 0; for(const c of q.id) h = (h*31 + c.charCodeAt(0)) >>> 0;
+    const order = q.options.map((_,i)=>i); for(let i = order.length-1; i > 0; i--){ h = (h*1103515245 + 12345) >>> 0; const j = (h >>> 16) % (i+1); [order[i], order[j]] = [order[j], order[i]]; }
+    order.forEach((i,pos)=>{ const b = el('button','q-opt'); b.dataset.i = i; b.append(el('b',null,String(pos+1)), el('span',null,q.options[i])); opts.append(b); });
+    card.append(opts, el('div','q-result'));
+    show();
+    const done = result(id);
+    if(done) showResult(done);
+    else requestAnimationFrame(()=>timer.classList.add('run'));   // bar empties over 30 s = speed bonus window
+    card.querySelector('.q-opt')?.focus({ preventScroll:true });
+  }
+  function choose(i){
+    if(!cur || view!=='q' || result(cur.q.id) || isClosed()) return;
+    const q = cur.q, secs = (performance.now() - cur.t0)/1000, ok = i === q.answer;
+    const bonus = ok ? Math.round(CFG.speedBonus * Math.max(0, Math.min(1, 1 - (secs-5)/25))) : 0;
+    data.answers[q.id] = { ok, pts: ok ? CFG.points[q.level] + bonus : 0, bonus, choice:i, secs: Math.round(secs*10)/10, at: Date.now() };
+    save(); showResult(data.answers[q.id], true);
+    if(ok) confetti(60);
+    changed();
+  }
+  function showResult(a, fresh){
+    const q = cur.q;
+    card.querySelector('.q-timer').classList.add('stop');
+    card.querySelectorAll('.q-opt').forEach(b=>{ const i = +b.dataset.i; b.disabled = true;
+      if(i === q.answer) b.classList.add('right'); else if(i === a.choice) b.classList.add('wrong'); });
+    const res = card.querySelector('.q-result'); res.replaceChildren();
+    res.append(el('div','q-verdict ' + (a.ok ? 'ok' : 'no'),
+      a.ok ? `✅ Correct! +${a.pts} pts` + (a.bonus ? ` (incl. ${a.bonus} speed bonus)` : '') : (fresh ? '❌ Not this time. 0 pts' : '❌ Answered: not quite')));
+    res.append(el('p','q-note', q.note));
+    const btns = el('div','q-btns');
+    const more = el('button','cta','Keep hunting'); more.dataset.close = '';
+    const prog = el('button','ghost','My progress'); prog.dataset.panel = '';
+    btns.append(more, prog); res.append(btns);
+    more.focus({ preventScroll:true });
+  }
+  function panel(){
+    view = 'panel'; cur = null; card.replaceChildren();
+    const x = el('button','qx','✕'); x.dataset.close = ''; x.setAttribute('aria-label','Close'); card.append(x);
+    card.append(el('div','eyebrow', 'IT Quiz Hunt' + (preview ? ' · PREVIEW' : '')));
+    card.append(el('h3','q-title', `${total()} pts`));
+    card.append(el('p','q-sub', `${answeredCount()} of ${QS.length} questions answered` + (isClosed() ? ' · the hunt is over' : '')));
+    const list = el('div','q-rounds');
+    CFG.rounds.forEach(r=>{
+      const box = el('div','q-round');
+      const qs = QS.filter(q=>q.round===r.n);
+      const head = el('div','q-rhead'); head.append(el('b',null,`Round ${r.n} · ${r.name}`), el('span',null, day(r)));
+      box.append(head);
+      if(!isOpenRound(r) && !isClosed()){ box.classList.add('locked'); box.append(el('p','q-lock',`🔒 Opens ${day(r)}`)); }
+      else qs.forEach(q=>{
+        const a = result(q.id), row = el('button','q-row' + (a ? ' done' : ''));
+        row.append(el('span','q-ico', a ? (a.ok ? '✅' : '❌') : '❓'),
+          el('span','q-where', a ? `${q.topic} · ${a.pts} pts` : `${LEVEL[q.level]} · ${SPOT_NAMES[q.spot] || q.spot}`));
+        if(!a && !isClosed()) row.dataset.go = q.id; else row.dataset.view = q.id;
+        box.append(row);
+      });
+      list.append(box);
+    });
+    card.append(list);
+    card.append(el('p','q-foot', isClosed()
+      ? 'Scores are final. Winners are announced at the party! 🏆'
+      : '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts.'));
+    show();
+  }
+  function close(){ if(modal.hidden) return; const id = cur && cur.q.id; modal.hidden = true; cur = null; view = null; hooks.onClose && hooks.onClose(id); }
+  modal.addEventListener('click', e=>{
+    if(e.target === modal || e.target.closest('[data-close]')) return close();
+    const o = e.target.closest('.q-opt'); if(o) return choose(+o.dataset.i);
+    if(e.target.closest('[data-panel]')) return panel();
+    const g = e.target.closest('[data-go]'); if(g){ close(); hooks.goTo && hooks.goTo(g.dataset.go); return; }
+    const v = e.target.closest('[data-view]'); if(v) return open(v.dataset.view);
+  });
+
+  /* --- page section: schedule + score --- */
+  function renderSection(){
+    const rounds = document.getElementById('quiz-rounds'); if(!rounds) return;
+    rounds.replaceChildren();
+    CFG.rounds.forEach(r=>{
+      const qs = QS.filter(q=>q.round===r.n), got = qs.filter(q=>result(q.id)).length;
+      const c = el('div','qr' + (isOpenRound(r) ? ' open' : ''));
+      c.append(el('b',null,'Round '+r.n), el('span',null, day(r)),
+        el('i',null, isClosed() ? 'Closed' : !isOpenRound(r) ? '🔒 Locked' : got === qs.length ? '✅ Done' : `${got}/${qs.length} found`));
+      rounds.append(c);
+    });
+    const nr = nextRound();
+    document.getElementById('quiz-score').innerHTML = '';
+    const s = document.getElementById('quiz-score');
+    s.append(el('b',null, `${total()} pts`), el('span',null, isClosed() ? 'The hunt is over — winners at the party!'
+      : active().length ? `${answeredCount()}/${QS.length} answered` + (preview ? ' · preview mode' : '')
+      : nr ? `Round 1 opens ${day(nr)}` : ''));
+  }
+  renderSection();
+  setInterval(()=>{ const n = active().length; if(n !== renderSection._n){ renderSection._n = n; changed(); } }, 30000);   // a new round unlocks while the page is open
+  document.getElementById('quiz-start').addEventListener('click', ()=>{
+    if(window.mapStartHunt) window.mapStartHunt();
+    else { document.getElementById('map').scrollIntoView(); toast('The 3D map couldn\'t load here, so the hunt can\'t start 😢'); }
+  });
+
+  const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
+  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, day, isClosed, preview,
+    isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
+})();
+</script>
+
+<!-- 3D map (Three.js from the CDN). If this fails, the page script above shows a friendly fallback. -->
+<script type="module">
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
+const mapFrame = document.getElementById('map-frame');
+const isTouch = matchMedia('(hover:none) and (pointer:coarse)').matches;
+const phoneMQ = matchMedia('(max-width:700px), (hover:none) and (pointer:coarse)');   // phones open the map as a fullscreen overlay
+if(isTouch) mapFrame.classList.add('touch');
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(host.clientWidth, host.clientHeight);
@@ -258,49 +554,74 @@ controls.minDistance = 5; controls.maxDistance = 90;
 controls.autoRotate = false;
 controls.target.set(0, 0, 3);
 
-scene.add(new THREE.HemisphereLight(0x8877ff, 0x221122, 0.6));
+const hemi = new THREE.HemisphereLight(0x9988ff, 0x332244, 1.0); scene.add(hemi);
+const decorLights = [];                         // room lights that are switched off on Low graphics
 const key = new THREE.DirectionalLight(0xffe2b0, 1.1);
 key.position.set(8, 16, 10); key.castShadow = true; key.shadow.mapSize.set(1024,1024);
-Object.assign(key.shadow.camera, { left:-28, right:28, top:28, bottom:-28 });
+Object.assign(key.shadow.camera, { left:-22, right:22, top:22, bottom:-22 });
 scene.add(key);
 
 const mat = (color, extra={}) => new THREE.MeshStandardMaterial({ color, roughness:.7, ...extra });
 const glow = (color, i=2) => new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:i });
 function box(w,h,d,m,x,y,z,parent=scene){ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; parent.add(o); return o; }
 function cyl(rt,rb,h,m,x,y,z,parent=scene,seg=24){ const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; parent.add(o); return o; }
+// zone label: full text on wide screens, short text on narrow ones (see applyLabelText)
+function mkLabel(text, short){ const d=document.createElement('div'); d.className='zlabel'; d.dataset.full=text; d.dataset.short=short||text; d.textContent=text; return d; }
 
 /* ================= OFFICE LAYOUT — from the Figma "Office Plan" (A4 frame, 595 x 842) =================
    Plan rectangles are in plan pixels (x,y,w,h), same orientation as the drawing:
    plan top = back of the room, plan bottom (washrooms) = nearest the camera. Edit PLAN to move anything. */
 const K = 0.055;                       // plan px -> world units
-const PW = 595, PH = 842;
+const PW = 470, PH = 605;              // packed layout: rooms sit flush against each other and the outer walls
 const FLOOR_W = PW*K, FLOOR_D = PH*K;   // world x size (plan width), world z size (plan height)
 const toW = (px,py) => new THREE.Vector3((px - PW/2)*K, 0, (py - PH/2)*K);
+// all four VIP rooms are the same size (120 x 90 plan px = 6.6 x 5 m)
 const PLAN = [
-  { id:'vip1',    label:'VIP ROOM 1',    type:'vip',     x:95,  y:12,  w:129, h:54,  door:'z+' },
-  { id:'vip2',    label:'VIP ROOM 2',    type:'vip',     x:274, y:12,  w:125, h:54,  door:'z+' },
-  { id:'vip4',    label:'VIP ROOM 4',    type:'vip',     x:20,  y:156, w:116, h:82,  door:'x+' },
-  { id:'vip3',    label:'VIP ROOM 3',    type:'vip',     x:22,  y:253, w:117, h:138, door:'x+' },
-  { id:'dining',  label:'DINNER / BUFFET',   type:'dining',  x:440, y:12,  w:140, h:190, door:'x-' },
-  { id:'bar',     label:'BAR',           type:'bar',     x:24,  y:399, w:117, h:138 },
-  { id:'sitting', label:'SITTING AREA',  type:'sitting', x:208, y:228, w:163, h:388 },
-  { id:'dance',   label:'DANCE FLOOR',   type:'dance',   x:430, y:369, w:162, h:249 },
-  { id:'dj',      label:'DJ',            type:'dj',      x:487, y:634, w:70,  h:63  },
-  { id:'resting', label:'RESTING AREA',  type:'resting', x:187, y:720, w:251, h:106 },
-  { id:'washM',   label:'MALE WASHROOM', type:'wash',    x:26,  y:763, w:70,  h:63, tint:0x2E7BFF },
-  { id:'washF',   label:'LADIES WASHROOM', type:'wash',  x:488, y:762, w:70,  h:64, tint:0xFF2E88 },
+  { id:'vip1',    label:'VIP ROOM 1',    type:'vip',     x:0,   y:0,   w:120, h:90,  door:'z+' },
+  { id:'vip2',    label:'VIP ROOM 2',    type:'vip',     x:120, y:0,   w:120, h:90,  door:'z+' },
+  { id:'vip4',    label:'VIP ROOM 4',    type:'vip',     x:0,   y:160, w:120, h:90,  door:'x+' },
+  { id:'vip3',    label:'VIP ROOM 3',    type:'vip',     x:0,   y:250, w:120, h:90,  door:'x+' },
+  { id:'dining',  label:'DINNER / BUFFET',   type:'dining',  x:240, y:0,   w:230, h:150, door:'x-', doorAt:120 },   // door on the hall side, below VIP 2
+  { id:'bar',     label:'BAR',           type:'bar',     x:0,   y:340, w:120, h:165, door:'x+' },
+  { id:'sitting', label:'SITTING AREA',  type:'sitting', x:155, y:200, w:120, h:260 },
+  { id:'dance',   label:'DANCE FLOOR',   type:'dance',   x:308, y:225, w:162, h:220 },
+  { id:'dj',      label:'DJ',            type:'dj',      x:354, y:445, w:70,  h:60  },
+  { id:'resting', label:'RESTING AREA',  type:'resting', x:70,  y:505, w:330, h:100 },
+  { id:'washM',   label:'MALE WASHROOM', type:'wash',    x:0,   y:540, w:70,  h:65, tint:0x2E7BFF },
+  { id:'washF',   label:'LADIES WASHROOM', type:'wash',  x:400, y:540, w:70,  h:65, tint:0xFF2E88 },
 ];
-const ENTRANCE = { x:0, y:95 };         // doorway on the plan's left wall (entrance block top-left)
-const TREE_AT  = { x:511, y:277 };      // between the dinner/buffet room and the dance floor (plan circle)
+const ENTRANCE = { x:0, y:125 };        // doorway on the left wall, in the lobby between VIP 1 and VIP 4
+const TREE_AT  = { x:430, y:188 };      // between the dinner / buffet room and the dance floor
 // guest walking routes (plan px) — drawn as moving gold arrows on the floor
 const ROUTES = [
-  [[111,110],[398,121]],            // entrance -> dinner / buffet
-  [[406,165],[402,452]],            // right corridor, past the tree
-  [[403,499],[401,677]],            // down to the DJ
-  [[171,190],[169,476]],            // left corridor, past the VIP rooms to the bar
+  [[25,125],[228,120]],             // entrance -> dinner / buffet door (its left side, below VIP 2)
+  [[291,235],[291,495]],            // right corridor, between the sitting area and the dance floor
+  [[140,488],[340,488]],            // across the back of the hall, past the DJ
+  [[137,175],[137,495]],            // left corridor, past the VIP room and bar doors
 ];
-const PARTITION_Y = 707;               // wall between the main hall and resting / washrooms
-const PARTITION_GAPS = [[150,215],[375,445]];   // door openings (plan x ranges)
+const PARTITION_Y = 505;               // wall between the main hall and resting / washrooms
+const PARTITION_GAPS = [[125,190],[245,300]];   // door openings (plan x ranges)
+// rooms with walls: a side on the outer wall or the partition, or one another room already walls, is not built twice
+const WALLED = new Set(['vip','dining','wash','bar']);
+function sideSeg(r, s){ return s==='z-' ? { ax:'y', at:r.y, a:r.x, b:r.x+r.w } : s==='z+' ? { ax:'y', at:r.y+r.h, a:r.x, b:r.x+r.w }
+  : s==='x-' ? { ax:'x', at:r.x, a:r.y, b:r.y+r.h } : { ax:'x', at:r.x+r.w, a:r.y, b:r.y+r.h }; }
+function skipSides(r){
+  const out = new Set(), i = PLAN.indexOf(r), SIDES = ['z-','z+','x-','x+'];
+  if(!WALLED.has(r.type)) return out;
+  SIDES.forEach(s=>{ if(s===r.door) return; const m = sideSeg(r,s);
+    if(m.at <= 0 || m.at >= (m.ax==='y' ? PH : PW)){ out.add(s); return; }              // the outer wall is already there
+    if(m.ax==='y' && Math.abs(m.at-PARTITION_Y) < .5 && !PARTITION_GAPS.some(([a,b])=>a < m.b && b > m.a)){ out.add(s); return; }   // so is the partition
+    for(const o of PLAN){ if(o===r || !WALLED.has(o.type)) continue;
+      for(const t of SIDES){ const n = sideSeg(o,t);
+        if(t===o.door){ const dc = doorCentre(o), half = 22; if(dc - half < m.b && dc + half > m.a) continue; }   // a door side covers only away from its door
+        if(n.ax!==m.ax || Math.abs(n.at-m.at) > .5 || n.a > m.a+.5 || n.b < m.b-.5) continue;   // must cover this whole side
+        if(n.b-n.a > m.b-m.a+.5 || PLAN.indexOf(o) < i){ out.add(s); return; } } } });
+  return out;
+}
+let curSkip = new Set(), curDoorOff = 0;   // set while a room is built, read by lowWalls()
+// where a room's door is along its door side (plan px): r.doorAt, or the middle of the side
+const doorCentre = r => r.doorAt ?? (r.door[0]==='x' ? r.y + r.h/2 : r.x + r.w/2);
+const doorOff = r => r.door ? (doorCentre(r) - (r.door[0]==='x' ? r.y + r.h/2 : r.x + r.w/2)) * K : 0;   // world units from the middle
 
 // rect -> world centre + size (sx along world x, sz along world z)
 function zoneBox(r){ const c = toW(r.x + r.w/2, r.y + r.h/2); return { c, sx:r.w*K, sz:r.h*K }; }
@@ -308,7 +629,7 @@ function zoneBox(r){ const c = toW(r.x + r.w/2, r.y + r.h/2); return { c, sx:r.w
 /* floor + outer walls with an entrance gap */
 box(FLOOR_W+1, .3, FLOOR_D+1, mat(0x1B1424), 0, -.15, 0);
 const grid = new THREE.GridHelper(Math.max(FLOOR_W,FLOOR_D), 46, 0x3A2A55, 0x241a33); grid.position.y = .01; scene.add(grid);
-const wallM = mat(0x2A1F38), WALL_H = 2.6;
+const wallM = mat(0x3A2A55,{emissive:0x1C1033, emissiveIntensity:1}), WALL_H = 2.6, CEIL = 6.4;
 box(FLOOR_W, WALL_H, .3, wallM, 0, WALL_H/2, -FLOOR_D/2);                 // back wall (plan top)
 box(.3, WALL_H, FLOOR_D, wallM, -FLOOR_W/2, WALL_H/2, 0);                  // left wall (entrance side)
 box(.3, WALL_H, FLOOR_D, wallM,  FLOOR_W/2, WALL_H/2, 0);                  // right wall
@@ -316,70 +637,310 @@ box(FLOOR_W-.6, .08, .08, glow(0xFF2E88, 3), 0, WALL_H-.1, -FLOOR_D/2 + .2);
 box(.08, .08, FLOOR_D-.6, glow(0x22D3EE, 3), -FLOOR_W/2 + .2, WALL_H-.1, 0);
 box(.08, .08, FLOOR_D-.6, glow(0xA855F7, 3),  FLOOR_W/2 - .2, WALL_H-.1, 0);
 
+/* walk mode only: upper walls, front wall, ceiling + string lights.
+   Hidden in bird's-eye so the camera can look in from above. */
+const walkOnly = new THREE.Group(); scene.add(walkOnly);
+const upperM = mat(0x2C1F44,{emissive:0x150B28, emissiveIntensity:1});
+const UP_H = CEIL - WALL_H;
+const upperWalls = [
+  box(FLOOR_W, UP_H, .3, upperM, 0, WALL_H+UP_H/2, -FLOOR_D/2, walkOnly),
+  box(.3, UP_H, FLOOR_D, upperM, -FLOOR_W/2, WALL_H+UP_H/2, 0, walkOnly),
+  box(.3, UP_H, FLOOR_D, upperM,  FLOOR_W/2, WALL_H+UP_H/2, 0, walkOnly),
+  box(FLOOR_W, CEIL, .3, wallM, 0, CEIL/2, FLOOR_D/2, walkOnly),              // front wall (plan bottom)
+];
+{ const c = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, FLOOR_D), mat(0x1A1030,{emissive:0x110920, emissiveIntensity:1, side:THREE.DoubleSide}));
+  c.rotation.x = Math.PI/2; c.position.y = CEIL; walkOnly.add(c);
+  box(FLOOR_W-.6, .08, .08, glow(0xFF2E88, 3), 0, CEIL-.1, -FLOOR_D/2 + .2, walkOnly);
+  box(FLOOR_W-.6, .08, .08, glow(0x22D3EE, 3), 0, CEIL-.1,  FLOOR_D/2 - .2, walkOnly);
+  // string lights: 7 strands across the hall, one InstancedMesh (a single draw call)
+  const STR = 7, PER = 36, im = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 6, 4), new THREE.MeshBasicMaterial({toneMapped:false}), STR*PER);
+  const cols = [0xFFC857,0xFF3B4E,0x22D3EE,0xFF2E88,0x39FF88].map(c=>new THREE.Color(c));
+  const m4 = new THREE.Matrix4(); let k = 0;
+  for(let s=0;s<STR;s++){ const z = -FLOOR_D/2 + FLOOR_D*(s+.5)/STR;
+    for(let i=0;i<PER;i++){ const f = i/(PER-1); m4.makeTranslation(-FLOOR_W/2+.4+f*(FLOOR_W-.8), CEIL-.15-Math.sin(f*Math.PI)*.7, z); im.setMatrixAt(k, m4); im.setColorAt(k, cols[(i+s)%cols.length]); k++; } }
+  walkOnly.add(im);
+}
+
 /* entrance: gap is faked with a glowing arch + red carpet on the back wall */
 const ent = new THREE.Group(); ent.position.copy(toW(ENTRANCE.x, ENTRANCE.y)); ent.position.x += .2; ent.rotation.y = Math.PI/2; scene.add(ent);
-box(3.4, WALL_H+.2, .5, mat(0x0B0710), 0, WALL_H/2, 0, ent);
+box(3.4, WALL_H+.2, .04, new THREE.MeshBasicMaterial({color:0x1B2A5E}), 0, WALL_H/2+.1, 0, ent);   // night sky seen through the open doorway
+[-1,1].forEach(s=>{   // two door leaves swung open into the hall
+  const leaf = new THREE.Group(); leaf.position.set(s*1.65, 0, .1); leaf.rotation.y = s*1.2; ent.add(leaf);
+  box(1.6, WALL_H, .08, mat(0x8A2232,{emissive:0x2A0610, emissiveIntensity:1}), -s*.8, WALL_H/2, 0, leaf);
+  box(.06, .06, .3, glow(0xFFC857,3), -s*1.4, 1.1, .08, leaf);
+});
 box(.25, WALL_H+.6, .5, glow(0xFFC857, 2.5), -1.8, (WALL_H+.6)/2, 0, ent);
 box(.25, WALL_H+.6, .5, glow(0xFFC857, 2.5),  1.8, (WALL_H+.6)/2, 0, ent);
 box(3.85, .25, .5, glow(0xFFC857, 2.5), 0, WALL_H+.6, 0, ent);
 box(2.6, .03, 6, mat(0xB0122A), 0, .02, 3.2, ent);
 const entLight = new THREE.PointLight(0xFFC857, 14, 10); entLight.position.set(0,2.5,2); ent.add(entLight);
-{ const d=document.createElement('div'); d.className='zlabel'; d.textContent='🚪 ENTRANCE'; const o=new CSS2DObject(d); o.position.set(0,3.8,0); ent.add(o); }
+{ const o=new CSS2DObject(mkLabel('🚪 ENTRANCE','🚪 IN')); o.position.set(0,3.8,0); ent.add(o); }
 
 const groups = {};
 const zoneFloor = (g, sx, sz, color, op=.18) => { const f=new THREE.Mesh(new THREE.BoxGeometry(sx,.04,sz), new THREE.MeshStandardMaterial({color, emissive:color, emissiveIntensity:.25, transparent:true, opacity:op})); f.position.y=.03; g.add(f); return f; };
 
+// frosted glass for room walls: clear at the top and bottom, a frosted band at eye height (office-partition style).
+// alphaMap only (canvas, no image file); lowWalls() adds an aluminium frame when the material is glass.
+let frostTex = null;
+const glassCache = new Map(), frameM = new THREE.MeshStandardMaterial({ color:0xB8BCC6, metalness:.85, roughness:.3 });
+function frostedGlass(tint){
+  if(!frostTex){ const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0,0,0,256);   // canvas top = top of the wall
+    gr.addColorStop(0,'#3a3a3a'); gr.addColorStop(.2,'#454545'); gr.addColorStop(.25,'#d8d8d8'); gr.addColorStop(.62,'#d0d0d0'); gr.addColorStop(.67,'#5a5a5a'); gr.addColorStop(1,'#6a6a6a');
+    x.fillStyle = gr; x.fillRect(0,0,8,256);
+    x.fillStyle = '#f4f4f4'; [.3,.33,.36].forEach(f=>x.fillRect(0, f*256, 8, 2));       // fine etched lines
+    frostTex = new THREE.CanvasTexture(c); }
+  if(!glassCache.has(tint)) glassCache.set(tint, Object.assign(new THREE.MeshStandardMaterial({ color:tint, emissive:tint, emissiveIntensity:.14,
+    roughness:.12, metalness:.1, transparent:true, alphaMap:frostTex, depthWrite:false }), { userData:{ glass:true } }));
+  return glassCache.get(tint);
+}
 // four walls with a door gap on one side: 'z+' (front), 'z-' (back), 'x+' (right), 'x-' (left)
 function lowWalls(g, sx, sz, m, h=1.4, door='z+', gap=1.6, trim){
   const side = (len, horiz, pos, hasDoor) => {
-    const place = (w, off) => horiz ? box(w, h, .14, m, off, h/2, pos, g) : box(.14, h, w, m, pos, h/2, off, g);
+    const place = (w, off) => { const o = horiz ? box(w, h, .14, m, off, h/2, pos, g) : box(.14, h, w, m, pos, h/2, off, g);
+      if(m.userData.glass){ o.castShadow = false;   // aluminium frame: top + bottom rail, posts at the ends and every ~1.6 m
+        const bar = (a, ht, y, o2) => horiz ? putL(g, 'frame', o2, y, pos, 0, [a, ht, .18]) : putL(g, 'frame', pos, y, o2, 0, [.18, ht, a]);   // instanced (one draw call)
+        bar(w, .07, h-.035, off); bar(w, .1, .05, off);
+        const n = Math.max(1, Math.round(w/1.6)); for(let i=0;i<=n;i++) bar(.06, h, h/2, off - w/2 + w*i/n); }
+      return o; };
     if(!hasDoor){ place(len, 0); }
-    else { const seg=(len-gap)/2; place(seg, -len/2+seg/2); place(seg, len/2-seg/2);
-      if(trim){ const t = horiz ? box(gap+.3,.12,.18,trim,0,h+.02,pos,g) : box(.18,.12,gap+.3,trim,pos,h+.02,0,g); } }
+    else { const off = curDoorOff, l1 = len/2 + off - gap/2, l2 = len/2 - off - gap/2;   // door gap centred at off (0 = middle of the side)
+      if(l1 > .05) place(l1, -len/2 + l1/2); if(l2 > .05) place(l2, len/2 - l2/2);
+      if(trim){ const t = horiz ? box(gap+.3,.12,.18,trim,off,h+.02,pos,g) : box(.18,.12,gap+.3,trim,pos,h+.02,off,g); } }
   };
-  side(sx, true, -sz/2, door==='z-'); side(sx, true, sz/2, door==='z+');
-  side(sz, false, -sx/2, door==='x-'); side(sz, false, sx/2, door==='x+');
+  const skip = curSkip;
+  if(!skip.has('z-')) side(sx, true, -sz/2, door==='z-'); if(!skip.has('z+')) side(sx, true, sz/2, door==='z+');
+  if(!skip.has('x-')) side(sz, false, -sx/2, door==='x-'); if(!skip.has('x+')) side(sz, false, sx/2, door==='x+');
 }
+
+/* ---- decor kit ----
+   Small repeated things (glasses, plates, vases + flowers, plants, balloons) are collected with put()
+   and drawn as InstancedMeshes in flushInstances(): one draw call per kind, however many there are.
+   Pictures and calendars are drawn on canvases (no image files, so file:// still works). */
+const INST = {};
+const _iq = new THREE.Quaternion(), _ie = new THREE.Euler(), _is = new THREE.Vector3(), _ip = new THREE.Vector3();
+function put(kind, x, y, z, ry=0, s=1, color){ (INST[kind] ||= []).push({ m:new THREE.Matrix4().compose(_ip.set(x,y,z), _iq.setFromEuler(_ie.set(0,ry,0)), Array.isArray(s) ? _is.fromArray(s) : _is.set(s,s,s)), color }); }
+const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.position.y + y, g.position.z + z, ry, s, color);
+const lathe = (pts, seg=16) => new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)), seg);
+const glassMat = new THREE.MeshStandardMaterial({ color:0xE6F4FF, transparent:true, opacity:.38, roughness:.05, metalness:.3, depthWrite:false });
+const KINDS = {
+  wine:     { geo:lathe([[0,0],[.035,0],[.035,.006],[.006,.014],[.005,.09],[.03,.1],[.038,.13],[.034,.17],[.032,.175]], 14), mat:glassMat },
+  wineFill: { geo:lathe([[0,.1],[.029,.1],[.036,.128],[0,.128]], 12), mat:new THREE.MeshStandardMaterial({ color:0x7A0F24, roughness:.2 }) },
+  tumbler:  { geo:new THREE.CylinderGeometry(.038,.032,.11,14).translate(0,.055,0), mat:glassMat },
+  beer:     { geo:new THREE.CylinderGeometry(.034,.03,.085,12).translate(0,.045,0), mat:new THREE.MeshStandardMaterial({ color:0xE8A317, emissive:0x5A3A00, emissiveIntensity:.4, roughness:.3 }) },
+  plate:    { geo:new THREE.CylinderGeometry(.13,.1,.018,22).translate(0,.009,0), mat:mat(0xF8F6F0, { roughness:.3 }) },
+  vase:     { geo:lathe([[0,0],[.05,0],[.07,.05],[.062,.12],[.035,.17],[.042,.2],[0,.2]], 16), mat:mat(0xffffff, { roughness:.25 }) },
+  stem:     { geo:new THREE.CylinderGeometry(.005,.005,.16,4).translate(0,.08,0), mat:mat(0x2E7D32) },
+  leaf:     { geo:new THREE.ConeGeometry(.03,.14,5).translate(0,.07,0), mat:mat(0x2E8B57) },
+  bloom:    { geo:new THREE.SphereGeometry(.04,10,8), mat:mat(0xffffff, { roughness:.5 }) },
+  pot:      { geo:lathe([[0,0],[.17,0],[.22,.4],[.25,.43],[.24,.45],[0,.45]], 16), mat:mat(0xB5562B) },
+  bush:     { geo:new THREE.SphereGeometry(.3,12,10), mat:mat(0xffffff, { roughness:.8 }) },
+  balloon:  { geo:new THREE.SphereGeometry(.22,16,12).scale(1,1.2,1), mat:new THREE.MeshStandardMaterial({ roughness:.25, metalness:.1 }) },
+  string:   { geo:new THREE.CylinderGeometry(.003,.003,1,4).translate(0,.5,0), mat:mat(0xEEEEEE) },
+  frame:    { geo:new THREE.BoxGeometry(1,1,1), mat:frameM }
+};
+function flushInstances(){
+  for(const [k, list] of Object.entries(INST)){
+    const d = KINDS[k], im = new THREE.InstancedMesh(d.geo, d.mat, list.length), white = new THREE.Color(1,1,1);
+    const colored = list.some(it=>it.color != null);
+    list.forEach((it,i)=>{ im.setMatrixAt(i, it.m); if(colored) im.setColorAt(i, it.color != null ? new THREE.Color(it.color) : white); });
+    im.castShadow = !d.mat.transparent; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+  }
+}
+// a vase of Christmas flowers (red + white blooms, gold centre, a few leaves)
+function vaseAt(x, y, z, s=1, vc=0xF4F1EA){
+  put('vase', x, y, z, 0, s, vc);
+  const cols = [0xD7263D, 0xFFFFFF, 0xD7263D, 0xFF8FB1, 0xD7263D];
+  for(let i=0;i<5;i++){ const a = i/5*Math.PI*2 + .3, r = .045*s;
+    put('stem', x+Math.cos(a)*r*.5, y+.16*s, z+Math.sin(a)*r*.5, 0, s);
+    put('bloom', x+Math.cos(a)*r, y+(.31+(i%2)*.03)*s, z+Math.sin(a)*r, 0, s, cols[i]); }
+  put('bloom', x, y+.35*s, z, 0, s*.8, 0xFFC857);
+  for(let i=0;i<3;i++){ const a = i/3*Math.PI*2; put('leaf', x+Math.cos(a)*.04*s, y+.18*s, z+Math.sin(a)*.04*s, a, s); }
+}
+const decorColliders = [];    // plants are solid (added to the walk collisions)
+function plantAt(px, py, s=1){
+  const p = toW(px, py); put('pot', p.x, 0, p.z, 0, s);
+  [[0,.78,0,1],[.15,.64,.08,.75],[-.13,.62,-.1,.75],[.05,.98,-.05,.7],[-.07,.9,.1,.65]].forEach(([dx,dy,dz,k],i)=>
+    put('bush', p.x+dx*s, dy*s, p.z+dz*s, i, k*s, [0x1F7A4A,0x2E9E5B,0x237A45][i%3]));
+  decorColliders.push({ x0:p.x-.25*s-.35, x1:p.x+.25*s+.35, z0:p.z-.25*s-.35, z1:p.z+.25*s+.35 });
+}
+function balloonsAt(px, py, cols=[0xD7263D,0xFFC857,0x2563EB,0xFFFFFF]){
+  const p = toW(px, py);
+  cols.forEach((c,i)=>{ const a = i/cols.length*Math.PI*2, bx = p.x+Math.cos(a)*.25, bz = p.z+Math.sin(a)*.25, by = 2.1 + (i%2)*.3;
+    put('balloon', bx, by, bz, 0, 1, c); put('string', bx, 0, bz, 0, by-.26); });
+}
+// canvas art for pictures + the party calendar
+function canvasTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+const ARTS = [
+  (x,w,h)=>{ x.fillStyle='#120A1E'; x.fillRect(0,0,w,h); x.textAlign='center'; x.font='900 38px system-ui, sans-serif'; x.shadowBlur=18;   // neon sign
+    [['CTRL +','#22D3EE',.34],['ALT +','#FF2E88',.6],['PARTY','#FFC857',.86]].forEach(([s,c,y])=>{ x.shadowColor=c; x.fillStyle=c; x.fillText(s, w/2, h*y); }); },
+  (x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#2B1055'); g.addColorStop(.55,'#FF6B6B'); g.addColorStop(1,'#FFC857'); x.fillStyle=g; x.fillRect(0,0,w,h);   // sunset
+    x.fillStyle='#FFE9A8'; x.beginPath(); x.arc(w*.62,h*.58,h*.16,0,7); x.fill();
+    x.fillStyle='#3A1B4D'; x.beginPath(); x.moveTo(0,h); x.lineTo(0,h*.7); x.quadraticCurveTo(w*.3,h*.45,w*.55,h*.72); x.quadraticCurveTo(w*.8,h*.6,w,h*.75); x.lineTo(w,h); x.fill();
+    x.fillStyle='#1E0F2B'; x.beginPath(); x.moveTo(0,h); x.lineTo(0,h*.86); x.quadraticCurveTo(w*.5,h*.7,w,h*.9); x.lineTo(w,h); x.fill(); },
+  (x,w,h)=>{ x.fillStyle='#F5EFE3'; x.fillRect(0,0,w,h);   // christmas wreath
+    for(let i=0;i<60;i++){ const a=i/60*Math.PI*2; x.fillStyle=i%2?'#1F6B45':'#2E8B57'; x.beginPath(); x.arc(w/2+Math.cos(a)*h*.28, h/2+Math.sin(a)*h*.28, h*.07, 0, 7); x.fill(); }
+    for(let i=0;i<12;i++){ const a=i/12*Math.PI*2+.2; x.fillStyle='#D7263D'; x.beginPath(); x.arc(w/2+Math.cos(a)*h*.28, h/2+Math.sin(a)*h*.28, h*.028, 0, 7); x.fill(); }
+    x.fillStyle='#D7263D'; [-1,1].forEach(s=>{ x.beginPath(); x.moveTo(w/2,h*.78); x.lineTo(w/2+s*h*.11,h*.7); x.lineTo(w/2+s*h*.11,h*.87); x.fill(); }); },
+  (x,w,h)=>{ x.fillStyle='#0D1117'; x.fillRect(0,0,w,h); x.font='bold 19px Consolas, monospace'; x.textAlign='left';   // code poster
+    [['while','#FF7B72',' (!tired) {'],['  dance();','#D2A8FF',''],['  eat();','#79C0FF',''],['  repeat();','#7EE787',''],['}','#C9D1D9','']].forEach(([a,c,b],i)=>{
+      x.fillStyle=c; x.fillText(a, 24, 46+i*32); if(b){ x.fillStyle='#C9D1D9'; x.fillText(b, 24+x.measureText(a).width, 46+i*32); } }); },
+  (x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#0B1B3A'); g.addColorStop(1,'#3B1F5C'); x.fillStyle=g; x.fillRect(0,0,w,h);   // night skyline
+    x.fillStyle='#FFF6D6'; x.beginPath(); x.arc(w*.8,h*.22,h*.09,0,7); x.fill();
+    let px=0, seed=7; const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    while(px<w){ const bw=18+r()*30, bh=h*(.25+r()*.45); x.fillStyle='#120A22'; x.fillRect(px,h-bh,bw,bh); x.fillStyle='#FFC857';
+      for(let yy=h-bh+6; yy<h-6; yy+=10) for(let xx=px+4; xx<px+bw-4; xx+=8) if(r()<.35) x.fillRect(xx,yy,3,4); px+=bw+2; } },
+  (x,w,h)=>{ x.fillStyle='#1A0F2E'; x.fillRect(0,0,w,h);   // IT Blast poster
+    for(let i=0;i<40;i++){ x.fillStyle=['#FFC857','#22D3EE','#FF2E88'][i%3]; x.globalAlpha=.6; x.beginPath(); x.arc((i*53)%w,(i*97)%h,1.5+(i%3),0,7); x.fill(); } x.globalAlpha=1;
+    x.textAlign='center'; x.fillStyle='#FF3B4E'; x.shadowColor='#FF3B4E'; x.shadowBlur=14; x.font='900 42px system-ui, sans-serif'; x.fillText('IT BLAST', w/2, h*.52);
+    x.shadowBlur=0; x.fillStyle='#FFC857'; x.font='italic 26px Georgia, serif'; x.fillText('Year-End 2026', w/2, h*.78); }
+];
+const artTex = [];
+const picMats = new Map();
+function picture(tex, w, h, x, y, z, ry, frame=0xC9A227){
+  const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.y = ry; scene.add(g);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(w+.1, h+.1, .04), mat(frame, { metalness:.4, roughness:.4 })));
+  if(!picMats.has(tex)) picMats.set(tex, new THREE.MeshStandardMaterial({ map:tex, roughness:.8, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.3 }));
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w,h), picMats.get(tex)); p.position.z = .022; g.add(p);
+  return g;
+}
+const art = i => artTex[i] ||= canvasTex(256, 192, ARTS[i]);
+let calTex = null;
+function calendarTex(){ return calTex ||= canvasTex(256, 368, (x,w,h)=>{   // December 2026, the 18th circled
+  x.fillStyle='#FFFFFF'; x.fillRect(0,0,w,h);
+  const g=x.createLinearGradient(0,0,0,140); g.addColorStop(0,'#1E3A8A'); g.addColorStop(1,'#93C5FD'); x.fillStyle=g; x.fillRect(0,0,w,140);
+  x.fillStyle='#14532D'; for(let i=0;i<3;i++){ x.beginPath(); x.moveTo(w/2, 24+i*28); x.lineTo(w/2-30-i*14, 72+i*28); x.lineTo(w/2+30+i*14, 72+i*28); x.fill(); }
+  x.fillStyle='#FFC857'; x.beginPath(); x.arc(w/2,22,6,0,7); x.fill();
+  x.fillStyle='#fff'; for(let i=0;i<30;i++){ x.beginPath(); x.arc((i*47)%w,(i*31)%130,2,0,7); x.fill(); }
+  x.fillStyle='#D7263D'; x.fillRect(0,140,w,38); x.fillStyle='#fff'; x.font='bold 22px system-ui, sans-serif'; x.textAlign='center'; x.fillText('DECEMBER 2026', w/2, 167);
+  const cw = w/7; x.font='bold 13px system-ui, sans-serif';
+  ['M','T','W','T','F','S','S'].forEach((d,i)=>{ x.fillStyle = i>4 ? '#D7263D' : '#555'; x.fillText(d, cw*i+cw/2, 198); });
+  x.font='15px system-ui, sans-serif';
+  for(let d=1; d<=31; d++){ const col = d % 7, row = Math.floor(d/7), cx = cw*col+cw/2, cy = 226 + row*28;   // 1 Dec 2026 = Tuesday
+    x.fillStyle = col>4 ? '#D7263D' : '#222'; x.fillText(String(d), cx, cy);
+    if(d===18){ x.strokeStyle='#D7263D'; x.lineWidth=3; x.beginPath(); x.arc(cx, cy-5, 14, 0, 7); x.stroke(); x.fillStyle='#D7263D'; x.font='bold 9px system-ui, sans-serif'; x.fillText('PARTY!', cx, cy+13); x.font='15px system-ui, sans-serif'; }
+  } }); }
+const calendarAt = (x, y, z, ry) => { const c = picture(calendarTex(), .42, .6, x, y, z, ry, 0xffffff); const n = new THREE.Mesh(new THREE.SphereGeometry(.02,6,4), mat(0x888888)); n.position.set(0, .36, .03); c.add(n); return c; };
+let tvT = null;
+function tvTex(){ return tvT ||= canvasTex(512, 288, (x,w,h)=>{   // a smart-TV home screen for VIP room 1
+  const g = x.createLinearGradient(0,0,w,h); g.addColorStop(0,'#1B1040'); g.addColorStop(.6,'#3B1F7A'); g.addColorStop(1,'#0E3A5C'); x.fillStyle = g; x.fillRect(0,0,w,h);
+  for(let i=0;i<50;i++){ x.fillStyle = 'rgba(255,255,255,'+(.15+(i%4)*.12)+')'; x.beginPath(); x.arc((i*97)%w, (i*53)%(h*.55), 1+(i%3)*.6, 0, 7); x.fill(); }
+  x.textAlign = 'left'; x.fillStyle = '#FFC857'; x.font = '900 34px system-ui, sans-serif'; x.fillText('IT BLAST TV', 26, 52);
+  x.fillStyle = '#fff'; x.font = '18px system-ui, sans-serif'; x.fillText('Fri 18 Dec · Party mode on 🎄', 26, 82);
+  x.textAlign = 'right'; x.font = 'bold 22px system-ui, sans-serif'; x.fillText('6:30 PM', w-24, 46);
+  [['Party mix','#FF2E88'],['Karaoke','#22D3EE'],['Quiz hunt','#39FF88'],['Photos','#FFC857']].forEach(([t,c],i)=>{
+    const bx = 26 + i*120, by = 150; x.fillStyle = c; x.globalAlpha = .9; x.fillRect(bx, by, 104, 78); x.globalAlpha = 1;
+    x.fillStyle = '#120A22'; x.font = 'bold 16px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText(t, bx+10, by+66);
+    if(i===0){ x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(bx-3, by-3, 110, 84); } });
+  x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '14px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('Now playing: Year-End Party Mix', 26, 262);
+}); }
+let rugTex = null;
+let rugM = null;
+const rugMat = () => rugM ||= new THREE.MeshStandardMaterial({ roughness:.95, map: rugTex ||= canvasTex(256, 160, (x,w,h)=>{
+  x.fillStyle='#7A1426'; x.fillRect(0,0,w,h); x.strokeStyle='#E8B04B'; x.lineWidth=8; x.strokeRect(10,10,w-20,h-20); x.lineWidth=3; x.strokeRect(24,24,w-48,h-48);
+  x.fillStyle='#1E3A8A'; for(let i=0;i<5;i++){ const cx = 50 + i*39; x.beginPath(); x.moveTo(cx, h/2-26); x.lineTo(cx+16, h/2); x.lineTo(cx, h/2+26); x.lineTo(cx-16, h/2); x.fill(); }
+  x.fillStyle='#E8B04B'; for(let i=0;i<5;i++){ x.beginPath(); x.arc(50+i*39, h/2, 5, 0, 7); x.fill(); } }) });
+const rug = (g, w, d, x, z) => box(w, .012, d, rugMat(), x, .062, z, g);
 
 const builders = {
   vip(g, sx, sz, r){
     zoneFloor(g, sx, sz, 0xA855F7, .25);
-    lowWalls(g, sx, sz, mat(0x2B1748), WALL_H, r.door, 1.6, glow(0xFFC857,3));
+    lowWalls(g, sx, sz, frostedGlass(0xD9C8FF), WALL_H, r.door, 1.6, glow(0xFFC857,3));
     box(sx-.3, .06, .06, glow(0xA855F7,3), 0, WALL_H+.02, -sz/2, g);
     box(.06, .06, sz-.3, glow(0xA855F7,3), -sx/2, WALL_H+.02, 0, g); box(.06, .06, sz-.3, glow(0xA855F7,3), sx/2, WALL_H+.02, 0, g);
-    const vl=new THREE.PointLight(0xA855F7, 8, 6); vl.position.set(0,2,0); g.add(vl);
-    box(Math.min(sx*.7,4), .5, .8, mat(0x4C1D95), 0, .25, -sz/2+.7, g);         // sofa seat
-    box(Math.min(sx*.7,4), .7, .2, mat(0x5B21B6), 0, .6, -sz/2+.35, g);          // sofa back
-    cyl(.45,.45,.35, mat(0x111111,{metalness:.6}), 0, .18, .2, g);               // coffee table
-    cyl(.07,.07,.3, glow(0xFFC857,3), 0, .5, .2, g, 8);                           // candle / bottle
+    const vl=new THREE.PointLight(0xA855F7, 8, 6); vl.position.set(0,2,0); g.add(vl); decorLights.push(vl);
+    const tvRoom = r.id === 'vip1';
+    // lounge: sofa + coffee table (VIP 1: the sofa faces the TV on the back wall)
+    const lounge = new THREE.Group(); lounge.position.set(.4, 0, tvRoom ? .75 : -sz/2+.7); if(tvRoom) lounge.rotation.y = Math.PI; g.add(lounge);
+    box(3.2, .5, .8, mat(0x4C1D95), 0, .25, 0, lounge);          // sofa seat
+    box(3.2, .7, .2, mat(0x5B21B6), 0, .6, -.35, lounge);        // sofa back
+    [-1,1].forEach(s=>box(.2, .62, .8, mat(0x5B21B6), s*1.6, .31, 0, lounge));   // arm rests
+    const tz = tvRoom ? -.35 : -sz/2+1.85;
+    cyl(.45,.45,.35, mat(0x111111,{metalness:.6}), .4, .18, tz, g);               // coffee table
+    cyl(.07,.07,.3, glow(0xFFC857,3), .4, .5, tz, g, 8);                           // candle
+    rug(g, 3.4, 2.2, .4, tz + (tvRoom ? .4 : -.2));
+    putL(g,'wine', .18,.355,tz+.08, 0); putL(g,'wineFill', .18,.355,tz+.08, 0); putL(g,'wine', .6,.355,tz-.15, 0);
+    vaseAt(g.position.x+.64, .355, g.position.z+tz+.16, .8, 0xFFC857);
+    // office corner on the left wall: desk, laptop, desk lamp, office chair
+    const desk = new THREE.Group(); desk.position.set(-sx/2+.55, 0, tvRoom ? -.2 : .55); g.add(desk);
+    const wood = mat(0x8B6B4A, { roughness:.5 }), dark = mat(0x22242A, { roughness:.4 });
+    box(.7, .05, 1.5, wood, 0, .75, 0, desk);                                       // desk top
+    [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>box(.05, .72, .05, dark, a*.3, .36, b*.68, desk));
+    box(.04, .4, 1.3, wood, -.3, .5, 0, desk);                                       // modesty panel
+    box(.32, .02, .45, dark, .02, .785, -.15, desk);                                 // laptop base
+    const lid = box(.02, .3, .45, dark, -.13, .93, -.15, desk); lid.rotation.z = -.2;
+    box(.005, .26, .41, glow(0x60A5FA, 1.2), -.115, .93, -.15, desk).rotation.z = -.2;   // laptop screen
+    cyl(.08,.1,.02, dark, -.15, .785, .5, desk, 12); box(.03, .35, .03, dark, -.15, .96, .5, desk);
+    const shade = cyl(.06,.11,.12, glow(0xFFE2A8, 1.5), -.08, 1.14, .5, desk, 12); shade.rotation.z = .6;
+    // office chair, facing the desk
+    const ch = new THREE.Group(); ch.position.set(.75, 0, 0); ch.rotation.y = Math.PI/2; desk.add(ch);
+    for(let i=0;i<5;i++){ const leg = box(.04, .04, .3, dark, 0, .06, 0, ch); leg.rotation.y = i/5*Math.PI*2; leg.translateZ(.15); }
+    cyl(.035,.035,.4, mat(0x999999,{metalness:.8}), 0, .28, 0, ch, 8);
+    box(.5, .08, .48, mat(0x1E1E26), 0, .5, 0, ch);                                  // seat
+    box(.48, .58, .07, mat(0x1E1E26), 0, .86, .24, ch);                              // back rest
+    [-1,1].forEach(s=>box(.05, .05, .3, dark, s*.26, .68, .02, ch));                 // arm rests
+    if(tvRoom){
+      // big smart TV on the back wall (about 85 inch), with a sound bar under it
+      const tv = new THREE.Group(); tv.position.set(.4, 1.55, -sz/2+.22); g.add(tv);
+      box(1.92, 1.1, .05, mat(0x0A0A0C, { metalness:.6, roughness:.3 }), 0, 0, 0, tv);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.03), new THREE.MeshBasicMaterial({ map: tvTex(), toneMapped:false })); scr.position.z = .027; tv.add(scr);
+      box(1.2, .08, .1, mat(0x111114), 0, -.68, .02, tv);
+      box(.08, .02, .02, glow(0x39FF88, 2), .55, -.55, .03, tv);                     // power light
+    } else {
+      const vipArt = { vip2:1, vip3:3, vip4:4 }[r.id];
+      picture(art(vipArt), 1.3, .8, g.position.x + .4, 1.85, g.position.z - sz/2 + .2, 0);
+    }
   },
   dining(g, sx, sz, r){
     zoneFloor(g, sx, sz, 0xFFC857, .15);
-    lowWalls(g, sx, sz, mat(0x3A2616), WALL_H, r.door, 2.2, glow(0xFFC857,3));
+    lowWalls(g, sx, sz, frostedGlass(0xFFE4BF), WALL_H, r.door, 2.2, glow(0xFFC857,3));
     box(.06,.06,sz-.3, glow(0xFFC857,3), sx/2, WALL_H+.02, 0, g); box(sx-.3,.06,.06, glow(0xFFC857,3), 0, WALL_H+.02, sz/2, g);
     // buffet counter along the back wall
     box(sx*.75, .9, .8, mat(0xF4EBD9), 0, .45, -sz/2+.7, g);
     for(let i=0;i<5;i++){ const d=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8,0,Math.PI*2,0,Math.PI/2), mat(0xC9C2B0,{metalness:.8,roughness:.25})); d.position.set(-sx*.3+i*sx*.15,.9,-sz/2+.7); g.add(d); }
-    const nx = Math.max(1, Math.floor(sx/3.4)), nz = Math.max(1, Math.floor(sz/3.4));
+    const padL = r.door==='x-' ? 2 : 0;   // keep the way in from a left-side door clear of tables
+    const nx = Math.max(1, Math.floor((sx-padL)/3.4)), nz = Math.max(1, Math.floor(sz/3.4));
     for(let a=0;a<nx;a++) for(let b=0;b<nz;b++){
-      const t=new THREE.Group(); t.position.set(-sx/2 + sx/nx*(a+.5), 0, -sz/2 + 1.3 + (sz-1.3)/nz*(b+.5)); g.add(t);
+      const t=new THREE.Group(); t.position.set(-sx/2 + padL + (sx-padL)/nx*(a+.5), 0, -sz/2 + 1.3 + (sz-1.3)/nz*(b+.5)); g.add(t);
       cyl(1,1,.08,mat(0xF4EBD9),0,.95,0,t); cyl(.08,.08,.9,mat(0x444444,{metalness:.7}),0,.45,0,t,8);
-      for(let k=0;k<6;k++){ const an=k/6*Math.PI*2; box(.42,.08,.42,mat(0xFF3B4E),Math.cos(an)*1.4,.55,Math.sin(an)*1.4,t); cyl(.16,.16,.02,mat(0xffffff),Math.cos(an)*.7,1.0,Math.sin(an)*.7,t,16); }
+      const tx = g.position.x + t.position.x, tz = g.position.z + t.position.z;
+      for(let k=0;k<6;k++){ const an=k/6*Math.PI*2; box(.42,.08,.42,mat(0xFF3B4E),Math.cos(an)*1.4,.55,Math.sin(an)*1.4,t);
+        put('plate', tx+Math.cos(an)*.7, .99, tz+Math.sin(an)*.7);                                            // dinner plate
+        put('plate', tx+Math.cos(an)*.7, 1.008, tz+Math.sin(an)*.7, 0, .6);                                    // side plate on top
+        put('wine', tx+Math.cos(an+.33)*.66, .99, tz+Math.sin(an+.33)*.66);                                    // a glass for every seat
+        if(k%2===0) put('wineFill', tx+Math.cos(an+.33)*.66, .99, tz+Math.sin(an+.33)*.66); }
       cyl(.05,.05,.35,glow(0xFFC857,3),0,1.17,0,t,8);
+      vaseAt(tx+.28, .99, tz-.1, .9);
     }
-    const l=new THREE.PointLight(0xFFD9A0, 18, 14); l.position.set(0,3,0); g.add(l);
+    // buffet: plate stacks at one end, glasses at the other
+    for(let k=0;k<8;k++) put('plate', g.position.x - sx*.36, .9 + k*.018, g.position.z - sz/2 + .7);
+    for(let a=0;a<5;a++) put('wine', g.position.x + sx*.18 + a*.11, .9, g.position.z - sz/2 + 1.02);
+    picture(art(2), 1, 1, g.position.x, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);                          // wreath above the buffet
+    calendarAt(g.position.x + sx/2 - .2, 1.6, g.position.z + sz*.25, -Math.PI/2);
+    const l=new THREE.PointLight(0xFFD9A0, 18, 14); l.position.set(0,3,0); g.add(l); decorLights.push(l);
   },
-  bar(g, sx, sz){
+  bar(g, sx, sz, r){
+    lowWalls(g, sx, sz, frostedGlass(0xFFE9A8), WALL_H, r.door || 'z+', 1.8, glow(0xFFC857,3));
+    const cz = Math.min(.3, -sz/2 + 1.7);     // counter near the back wall, so the room in front stays open
     zoneFloor(g, sx, sz, 0xFFC857, .12);
     // counter runs along the long side, facing into the room (+z)
-    box(sx*.85, 1.1, 1.1, mat(0x5A3A22), 0, .55, .3, g);
-    box(sx*.85+.2, .1, 1.3, mat(0x1a1a1a,{metalness:.6,roughness:.3}), 0, 1.15, .3, g);
-    box(sx*.85, .06, .06, glow(0xFFC857, 4), 0, .9, .88, g);
+    box(sx*.85, 1.1, 1.1, mat(0x5A3A22), 0, .55, cz, g);
+    box(sx*.85+.2, .1, 1.3, mat(0x1a1a1a,{metalness:.6,roughness:.3}), 0, 1.15, cz, g);
+    box(sx*.85, .06, .06, glow(0xFFC857, 4), 0, .9, cz+.58, g);
     box(sx*.85, 2, .35, mat(0x3A2616), 0, 1.3, -sz/2+.3, g);
     const cols=[0x2E9E5B,0xB7432F,0xE8B04B,0x4A7BD8,0xC9C2B0]; const n=Math.floor(sx*.85/.42);
     for(let i=0;i<n;i++){ const c=rand(cols); cyl(.11,.13,.5,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.6,transparent:true,opacity:.85}), -sx*.85/2+.25+i*.42, 1.9, -sz/2+.5, g, 10); }
-    const ns=Math.floor(sx*.85/1.2); for(let i=0;i<ns;i++){ const s=new THREE.Group(); s.position.set(-sx*.85/2+.6+i*1.2,0,1.5); g.add(s); cyl(.3,.3,.1,mat(0xFF3B4E),0,.8,0,s); cyl(.05,.05,.8,mat(0x888888,{metalness:.8}),0,.4,0,s,8); }
-    const l=new THREE.PointLight(0xFFC857, 20, 12); l.position.set(0,2.6,1); g.add(l);
+    const ns=Math.floor(sx*.85/1.2); for(let i=0;i<ns;i++){ const s=new THREE.Group(); s.position.set(-sx*.85/2+.6+i*1.2,0,cz+1.2); g.add(s); cyl(.3,.3,.1,mat(0xFF3B4E),0,.8,0,s); cyl(.05,.05,.8,mat(0x888888,{metalness:.8}),0,.4,0,s,8); }
+    // drinks on the counter: beers + cocktails along the front edge, a vase in the middle
+    for(let i=0;i<10;i++){ const x = -sx*.85/2 + .35 + i*(sx*.85-.7)/9;
+      if(i%3===2){ putL(g,'wine', x, 1.2, cz+.42); putL(g,'wineFill', x, 1.2, cz+.42); }
+      else { putL(g,'tumbler', x, 1.2, cz+.42); if(i%2===0) putL(g,'beer', x, 1.2, cz+.42); } }
+    vaseAt(g.position.x, 1.2, g.position.z + cz - .1, .9);
+    // high tables in front of the counter
+    if(sz > 6) [[-1.3,.4],[-1.3,2.6],[.9,1.5]].forEach(([x,z])=>{ cyl(.42,.42,.05, mat(0x1a1a1a,{metalness:.6,roughness:.3}), x, 1.05, z, g, 20); cyl(.05,.05,1.05, mat(0x888888,{metalness:.8}), x, .52, z, g, 8); cyl(.25,.25,.03, mat(0x333333), x, .015, z, g, 16);
+      putL(g,'tumbler', x-.12, 1.075, z); putL(g,'beer', x-.12, 1.075, z); putL(g,'wine', x+.15, 1.075, z+.1); putL(g,'wineFill', x+.15, 1.075, z+.1); });
+    const l=new THREE.PointLight(0xFFC857, 20, 12); l.position.set(0,2.6,cz+.7); g.add(l); decorLights.push(l);
   },
   sitting(g, sx, sz){
     zoneFloor(g, sx, sz, 0x22D3EE, .1);
@@ -392,20 +953,43 @@ const builders = {
         box(2.6,.6,.2, mat(0x0B4F63), px, .55, zz+side*.95, g);
         cyl(.5,.5,.32, mat(0x111111,{metalness:.5}), px, .16, zz-side*.35, g);
         cyl(.05,.05,.25, glow(0x22D3EE,3), px, .45, zz-side*.35, g, 8);
+        rug(g, 3.2, 2.3, px, zz);
+        putL(g,'tumbler', px-.28, .32, zz-side*.25); putL(g,'beer', px-.28, .32, zz-side*.25);
+        putL(g,'wine', px+.26, .32, zz-side*.45); putL(g,'wineFill', px+.26, .32, zz-side*.45);
+        putL(g,'plate', px+.05, .32, zz-side*.62, 0, .8);
+        if((i+side)%2===0) vaseAt(g.position.x+px-.2, .32, g.position.z+zz-side*.55, .75, 0x22D3EE);
       });
     }
-    const l=new THREE.PointLight(0x22D3EE, 14, 16); l.position.set(0,3,0); g.add(l);
+    const l=new THREE.PointLight(0xFFB46B, 16, 16); l.position.set(0,3,0); g.add(l); decorLights.push(l);   // warm, cosy
   },
   dance(g, sx, sz){
     const nx=Math.floor(sx/1.2), nz=Math.floor(sz/1.2);
     for(let x=0;x<nx;x++) for(let z=0;z<nz;z++){
-      const m=new THREE.MeshStandardMaterial({color:0x111111, emissive:rand(tileColors), emissiveIntensity:.4});
-      const t=new THREE.Mesh(new THREE.BoxGeometry(1.12,.05,1.12),m); t.position.set(-sx/2+(x+.5)*sx/nx,.03,-sz/2+(z+.5)*sz/nz); t.receiveShadow=true; g.add(t); tiles.push(t);
+      const t=new THREE.Mesh(tileGeo, rand(tileMats));   // shared materials: 10 instead of ~200
+      t.position.set(-sx/2+(x+.5)*sx/nx,.03,-sz/2+(z+.5)*sz/nz); t.receiveShadow=true; g.add(t); tiles.push(t);
     }
     // mirror ball
     const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.6,1), new THREE.MeshStandardMaterial({color:0xdddddd, metalness:.6, roughness:.2, flatShading:true, emissive:0x8877aa, emissiveIntensity:.6}));
     ball.position.y=3.4; g.add(ball); spinners.push(ball);
     box(.03,1,.03, mat(0x999999), 0, 4.2, 0, g);
+    // club rig: 4 ceiling lamps sweep coloured beams + light pools over the floor (cheap fakes;
+    // on High two of them also get a real spotlight)
+    const poolGeo = new THREE.CircleGeometry(1.2, 32); poolGeo.rotateX(-Math.PI/2);
+    const coneGeo = new THREE.ConeGeometry(1.2, 1, 24, 1, true); coneGeo.translate(0, -.5, 0);   // apex at the lamp, length 1 (scaled)
+    [[0xFF2E88,-1,-1],[0x22D3EE,1,-1],[0x39FF88,-1,1],[0xFFC857,1,1]].forEach(([c,hx,hz],i)=>{
+      const add = op => new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false, side:THREE.DoubleSide });
+      const pool = new THREE.Mesh(poolGeo, add(.4)); pool.position.y = .08; g.add(pool);
+      const cone = new THREE.Mesh(coneGeo, add(.07)); cone.position.set(hx*sx*.38, 5.4, hz*sz*.4); g.add(cone);
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.35,12), glow(c,3)); lamp.position.copy(cone.position); g.add(lamp);
+      if(i < 2){ const sp = new THREE.SpotLight(c, 90, 16, .36, .5, 1.6); sp.position.copy(cone.position); sp.target = pool; g.add(sp); decorLights.push(sp); }
+      clubLights.push({ pool, cone, i, sx, sz });
+    });
+    // mirror-ball sparkles: little white dots sliding round the floor
+    { const n = 160, r = Math.min(sx, sz)*.48, p = new Float32Array(n*3);
+      for(let i=0;i<n;i++){ const a = Math.random()*Math.PI*2, d = Math.sqrt(Math.random())*r; p[i*3] = Math.cos(a)*d; p[i*3+1] = .1; p[i*3+2] = Math.sin(a)*d; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      sparkles = new THREE.Points(geo, new THREE.PointsMaterial({ color:0xffffff, size:.1, transparent:true, opacity:.8, blending:THREE.AdditiveBlending, depthWrite:false }));
+      g.add(sparkles); }
   },
   dj(g, sx, sz){
     box(sx, .5, sz, mat(0x141018), 0, .25, 0, g);
@@ -425,25 +1009,56 @@ const builders = {
     for(let i=0;i<8;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12), mat(cols[i%5])); b.scale.y=.6; b.position.set(-sx/2+1+(i%4)*(sx-2)/3, .33, i<4?-sz*.2:sz*.2); b.castShadow=true; g.add(b); }
     [[-sx/2+.6,-sz/2+.6],[sx/2-.6,-sz/2+.6]].forEach(([x,z])=>{ cyl(.3,.25,.6,mat(0x6B4226),x,.3,z,g,10); const pl=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),mat(0x2E9E5B)); pl.position.set(x,1.1,z); g.add(pl); });
     const zz=document.createElement('div'); zz.className='zlabel'; zz.textContent='💤 shhh'; const o=new CSS2DObject(zz); o.position.set(0,1.6,0); g.add(o);
+    rug(g, sx*.72, sz*.28, 0, 0);
   },
   wash(g, sx, sz, r){
-    lowWalls(g, sx, sz, mat(0x2A1F38), 2.2, 'z-');
+    lowWalls(g, sx, sz, wallM, 2.2, 'z-');
     box(sx-.3, .06, .06, glow(r.tint,3), 0, 2.22, sz/2, g);
+    // tiled floor, two toilets in stalls at the back, two sinks with mirrors by the door (door = -z side)
+    const tiles = canvasTex(128, 128, (x,w,h)=>{ x.fillStyle='#E8EEF3'; x.fillRect(0,0,w,h); x.strokeStyle='#B8C4CE'; x.lineWidth=3; for(let i=0;i<=4;i++){ x.beginPath(); x.moveTo(i*w/4,0); x.lineTo(i*w/4,h); x.moveTo(0,i*h/4); x.lineTo(w,i*h/4); x.stroke(); } });
+    tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(sx/1.2, sz/1.2);
+    box(sx-.15, .012, sz-.15, new THREE.MeshStandardMaterial({ map:tiles, roughness:.35 }), 0, .02, 0, g);
+    const white = mat(0xF4F6F8, { roughness:.2 }), chrome = mat(0xDDE3EA, { metalness:.9, roughness:.15 });
+    const stallM = mat(r.tint, { emissive:r.tint, emissiveIntensity:.12, roughness:.5 });
+    [-1,1].forEach(s=>{
+      const tx = s*(sx/2-.55), tz = sz/2-.55;
+      cyl(.15,.19,.38, white, tx, .19, tz, g, 16);                                                  // toilet base
+      const bowl = cyl(.23,.18,.1, white, tx, .42, tz-.06, g, 20); bowl.scale.z = 1.3;              // bowl
+      const seat = new THREE.Mesh(new THREE.TorusGeometry(.18,.035,8,22), white); seat.rotation.x = Math.PI/2; seat.scale.y = 1.3; seat.position.set(tx,.48,tz-.06); g.add(seat);
+      box(.46,.42,.18, white, tx, .72, tz+.27, g); box(.5,.04,.21, white, tx, .95, tz+.27, g);     // cistern + lid
+      cyl(.02,.02,.03, chrome, tx+.15, .97, tz+.27, g, 8);                                         // flush button
+      const roll = cyl(.055,.055,.1, white, s*(sx/2-.22), .75, tz-.3, g, 12); roll.rotation.z = Math.PI/2;   // toilet roll
+      box(.05, 1.7, 1.25, stallM, s*(sx/2-1.1), 1.0, sz/2-.65, g);                                  // stall wall
+      // sink: vanity, basin, tap, soap, mirror, little light
+      const wx = s*(sx/2-.42), wz = -sz/2+.95;
+      box(.5,.82,.62, mat(0x3A3A44, { roughness:.5 }), wx, .41, wz, g);
+      cyl(.17,.12,.08, white, wx, .86, wz, g, 18);
+      cyl(.015,.015,.16, chrome, wx+s*.2, .96, wz, g, 8); box(.13,.025,.025, chrome, wx+s*.14, 1.03, wz, g);
+      cyl(.03,.035,.1, mat(0xFF8FB1), wx+s*.18, .87, wz+.2, g, 10);
+      box(.03,.7,.55, mat(0xBFD9E8, { metalness:1, roughness:.05, emissive:0x223344, emissiveIntensity:.5 }), s*(sx/2-.18), 1.55, wz, g);
+      box(.04,.05,.5, glow(0xFFF3D6,2.5), s*(sx/2-.19), 1.98, wz, g);
+    });
     const d=document.createElement('div'); d.className='zlabel'; d.style.borderColor='#'+r.tint.toString(16).padStart(6,'0'); d.textContent = r.tint===0x2E7BFF ? '🚹' : '🚺';
     const o=new CSS2DObject(d); o.position.set(0,2.8,sz/2); g.add(o);
   }
 };
 
-const tiles = [], speakers = [], beams = [], decks = [], spinners = [];
+const tiles = [], speakers = [], beams = [], decks = [], spinners = [], clubLights = [];
+let sparkles = null;
 const tileColors = [0xFF2E88,0x22D3EE,0xA855F7,0x39FF88,0xFFC857];
+const tileGeo = new THREE.BoxGeometry(1.12,.05,1.12), tileMats = [];
+tileColors.forEach(c=>{ for(let k=0;k<2;k++) tileMats.push(new THREE.MeshStandardMaterial({color:0x111111, emissive:c, emissiveIntensity:.3})); });
 let djFront, djLight;
+decorLights.push(entLight);
 
+const SHORT = { vip1:'VIP 1', vip2:'VIP 2', vip3:'VIP 3', vip4:'VIP 4', dining:'BUFFET', sitting:'SITTING', dance:'DANCE', resting:'RESTING', washM:'WC', washF:'WC' };
 PLAN.forEach(r=>{
   const { c, sx, sz } = zoneBox(r);
   const g = new THREE.Group(); g.position.copy(c); scene.add(g); groups[r.id] = g;
-  builders[r.type](g, sx, sz, r);
-  const d=document.createElement('div'); d.className='zlabel'; d.textContent=r.label;
-  const o=new CSS2DObject(d); o.position.set(0, r.type==='wash'?3.4:(r.type==='dj'?4.6:2.6), 0); g.add(o);
+  curSkip = skipSides(r); curDoorOff = doorOff(r); builders[r.type](g, sx, sz, r); curSkip = new Set(); curDoorOff = 0;
+  g.traverse(m=>{ m.userData.room = r.id; });          // labels ignore their own room's walls when checking occlusion
+  // closed rooms: label floats just above the walls like a sign, so it can be seen from outside
+  const o=new CSS2DObject(mkLabel(r.label, SHORT[r.id])); o.position.set(0, r.door ? WALL_H+.55 : r.type==='wash'?3.4:(r.type==='dj'?4.6:2.6), 0); g.add(o);
 });
 const bar = groups.bar, dj = groups.dj, dance = groups.dance, dining = groups.dining;
 
@@ -475,19 +1090,49 @@ const chevrons = [];
     for(let i=0;i<n;i++){ const c=new THREE.Mesh(geo,m.clone()); c.rotation.y = ang + Math.PI; c.position.y=.06; scene.add(c); chevrons.push({c,a,b,off:i/n}); }
   });
 }
-{ const d=document.createElement('div'); d.className='zlabel'; d.textContent='XMAS TREE'; const o=new CSS2DObject(d); o.position.set(0,6,0); tree.add(o); }
+{ const o=new CSS2DObject(mkLabel('XMAS TREE','🎄 TREE')); o.position.set(0,5.75,0); tree.add(o); }
 
-/* ---- SNOW ---- */
-const SNOW = 900, snowPos = new Float32Array(SNOW*3);
-for(let i=0;i<SNOW;i++){ snowPos[i*3]=(Math.random()-.5)*FLOOR_W; snowPos[i*3+1]=Math.random()*14; snowPos[i*3+2]=(Math.random()-.5)*FLOOR_D; }
-const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos,3));
-const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:.08, transparent:true, opacity:.8}));
+/* ---- hall decor: pictures + calendars on the walls, potted plants, balloon bunches ---- */
+{
+  const IN = .17, right = FLOOR_W/2 - IN;
+  const wx = px => toW(px, 0).x, wz = py => toW(0, py).z, partZ = toW(0, PARTITION_Y).z;
+  // the back and left walls are all rooms now; hall pictures go on the right wall along the dance floor
+  picture(art(4), 1.4, 1, right, 1.7, wz(290), -Math.PI/2, 0x111111);
+  picture(art(0), 1.3, .95, right, 1.7, wz(385), -Math.PI/2, 0x111111);
+  // partition: the hall side faces -z, the resting side faces +z (between the door gaps)
+  picture(art(5), 1.2, .9, wx(217), 1.7, partZ - .14, Math.PI, 0xC9A227);
+  calendarAt(wx(312), 1.6, partZ - .14, Math.PI);
+  picture(art(3), 1.3, .95, wx(217), 1.7, partZ + .14, 0, 0xFFFFFF);
+  calendarAt(wx(340), 1.6, partZ + .14, 0);
+  // plants (solid: you walk round them)
+  [[105,102],[461,490]].forEach(([x,y])=>plantAt(x, y, .9));
+  // balloon bunches
+  balloonsAt(105, 150); balloonsAt(250, 190, [0xFF2E88,0xFFC857,0x22D3EE,0xFFFFFF]); balloonsAt(235, 590, [0xA855F7,0xFFC857,0x39FF88]); balloonsAt(25, 488);
+}
+flushInstances();
+
+/* ---- SNOW (falls on the GPU: no per-frame JavaScript loop) ---- */
+const SNOW = 900, snowPos = new Float32Array(SNOW*3), snowSpd = new Float32Array(SNOW);
+for(let i=0;i<SNOW;i++){ snowPos[i*3]=(Math.random()-.5)*FLOOR_W; snowPos[i*3+1]=Math.random()*14; snowPos[i*3+2]=(Math.random()-.5)*FLOOR_D; snowSpd[i]=.6+(i%5)*.15; }
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos,3));
+snowGeo.setAttribute('speed', new THREE.BufferAttribute(snowSpd,1));
+const snowMat = new THREE.ShaderMaterial({
+  uniforms:{ t:{value:0}, scale:{value:400} },
+  vertexShader:`attribute float speed; uniform float t; uniform float scale;
+    void main(){ vec3 p = position; p.y = mod(p.y - t*speed, 14.0); p.x += sin(t + position.z*3.0)*.15;
+      vec4 mv = modelViewMatrix*vec4(p,1.0); gl_Position = projectionMatrix*mv; gl_PointSize = .08*scale/-mv.z; }`,
+  fragmentShader:`void main(){ vec2 c = gl_PointCoord-.5; if(dot(c,c)>.25) discard; gl_FragColor = vec4(1.0,1.0,1.0,.8); }`,
+  transparent:true, depthWrite:false
+});
+const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false;
 scene.add(snow);
 
 /* ---- bobble heads in 3D ---- */
 function addHead(src, parent, pos, line, lying=false){
   const wrap=document.createElement('div');
-  const d=document.createElement('div'); d.className='head3d'+(lying?' lying':''); wrap.appendChild(d);
+  const sc=document.createElement('div'); sc.className='hs'; wrap.appendChild(sc);   // scaled with camera distance
+  const d=document.createElement('div'); d.className='head3d'+(lying?' lying':''); sc.appendChild(d);
   d.style.animationDelay = (Math.random()*2)+'s';
   d.innerHTML = `<img src="${src}" alt=""><div class="bubble">${line}</div>`;
   d.addEventListener('click', e => { e.stopPropagation(); const b=d.querySelector('.bubble'); b.textContent = rand(LINES); toast(b.textContent); });
@@ -516,30 +1161,58 @@ VIEWS.tree = { pos:[tree.position.x-9, 5, tree.position.z+4], target:[tree.posit
 Object.assign(LABELS, { overview:'Whole floor', entrance:'Entrance', tree:'Christmas tree', vip:'VIP rooms', dance:'Dance floor', dining:'Dinner / Buffet', sitting:'Sitting area', resting:'Resting area', bar:'Bar', dj:'DJ' });
 const nice = t => t.split(/(\s+|\/)/).map(w=>/^(VIP|DJ)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join('');
 Object.keys(VIEWS).forEach(k=>{ VIEWS[k].label = nice(LABELS[k]||k); });
+
+/* overview camera that fits the whole floor into the frame (portrait phones look more top-down) */
+const _tmpCam = new THREE.PerspectiveCamera(45, 1, .1, 600), _corner = new THREE.Vector3();
+function overviewView(){
+  const W = host.clientWidth || 800, H = host.clientHeight || 600, aspect = W/H;
+  const portrait = aspect < .9, polar = portrait ? .3 : .55;
+  const target = new THREE.Vector3(0, 0, portrait ? 1 : 2.5);
+  const dir = new THREE.Vector3(0, Math.cos(polar), Math.sin(polar));
+  _tmpCam.aspect = aspect; _tmpCam.updateProjectionMatrix();
+  // keep the floor clear of the status bar (top) and the zone buttons (bottom)
+  const xm = 1 - 2*16/W, yTop = 1 - 2*64/H, yBot = -1 + 2*(W<700 ? 70 : 84)/H;
+  const fits = dist => {
+    _tmpCam.position.copy(target).addScaledVector(dir, dist); _tmpCam.lookAt(target); _tmpCam.updateMatrixWorld();
+    for(const sx of [-1,1]) for(const sz of [-1,1]) for(const y of [0, WALL_H]){
+      _corner.set(sx*FLOOR_W/2, y, sz*FLOOR_D/2).project(_tmpCam);
+      if(Math.abs(_corner.x) > xm || _corner.y > yTop || _corner.y < yBot) return false;
+    }
+    return true;
+  };
+  let lo = 8, hi = 400; for(let i=0;i<24;i++){ const mid = (lo+hi)/2; if(fits(mid)) hi = mid; else lo = mid; }
+  controls.maxDistance = Math.max(90, hi*1.25);
+  return { pos: target.clone().addScaledVector(dir, hi).toArray(), target: target.toArray(), label:'Whole Floor' };
+}
 /* =====================================================================
-   TWO MODES
-   walk  = first-person, like a game. Start inside the entrance at eye height.
-           ↑/W ↓/S walk · ←/→ turn · A/D step sideways · Shift run · drag mouse to look
-           click floor = walk there · click a room/area = go there. Walls block you.
+   MODES
+   intro = short automatic fly-through that ends at the entrance (once per visit)
+   walk  = first-person, like a game. ↑/W ↓/S walk · ←/→ turn · A/D strafe · Shift run · drag to look
+           click floor = walk there · click a room = go there. Walls block you. Phones: joystick + swipe.
    map   = bird's-eye view (MapControls) for the whole floor.
    ===================================================================== */
-let mode = 'walk';
+let mode = 'map';
 let fly = null;                                  // camera tween (map mode)
+let lastView = 'overview';
 const EYE = 1.65, RADIUS = .35, WALK = 4.2, RUN = 8.5, TURN = 2.1;
 const player = { pos:new THREE.Vector3(), yaw:-Math.PI/2, pitch:-.06 };
 let walkTo = null;                               // {pos:Vector3, look:Vector3|null, t, from, yaw0, yaw1, teleport}
+const ease = t => t<.5 ? 4*t**3 : 1-(-2*t+2)**3/2;
 
 /* --- collisions: every solid box that touches the floor and is at least 0.8 tall --- */
 let colliders = [];
+const occluders = [];                            // meshes that hide labels behind them (walk mode)
 function buildColliders(){
   scene.updateMatrixWorld(true);
   const b = new THREE.Box3(); colliders = [];
   scene.traverse(o=>{
-    if(!o.isMesh || o.geometry.type!=='BoxGeometry' || o.material.visible===false) return;
+    if(!o.isMesh || o.isInstancedMesh || o.geometry.type!=='BoxGeometry' || o.material.visible===false) return;   // instanced decor (glass frames) is not a wall
     b.setFromObject(o);
-    if(b.min.y < .35 && (b.max.y-b.min.y) >= .8) colliders.push({x0:b.min.x-RADIUS, x1:b.max.x+RADIUS, z0:b.min.z-RADIUS, z1:b.max.z+RADIUS});
+    if(b.min.y < .35 && (b.max.y-b.min.y) >= .8){ colliders.push({x0:b.min.x-RADIUS, x1:b.max.x+RADIUS, z0:b.min.z-RADIUS, z1:b.max.z+RADIUS}); occluders.push(o); }
   });
+  occluders.push(...upperWalls);
   const tp = tree.position; colliders.push({x0:tp.x-1.9, x1:tp.x+1.9, z0:tp.z-1.9, z1:tp.z+1.9});
+  colliders.push(...decorColliders);
 }
 const blocked = (x,z) => Math.abs(x) > FLOOR_W/2-RADIUS || Math.abs(z) > FLOOR_D/2-RADIUS || colliders.some(c=>x>c.x0 && x<c.x1 && z>c.z0 && z<c.z1);
 function step(dx,dz){
@@ -559,10 +1232,11 @@ function standFor(name){
   if(name==='tree') return { pos:tree.position.clone().add(new THREE.Vector3(-4.2,0,1)), look:tree.position.clone() };
   const r = PLAN.find(p=>p.id===name); if(!r) return null;
   const { c, sx, sz } = zoneBox(r);
-  if(r.id==='bar') return { pos:c.clone().add(new THREE.Vector3(0,0,sz/2+2.2)), look:c.clone().add(new THREE.Vector3(0,1,0)) };
   if(r.id==='resting') return { pos:c.clone().add(new THREE.Vector3(-sx/2+1.2,0,-sz/2+1)), look:c.clone() };
+  // dance floor: step back into the corridor so the whole floor + mirror ball are in view
+  if(r.id==='dance') return { pos:c.clone().add(new THREE.Vector3(-(sx/2+1.4),0,1.5)), look:c.clone().add(new THREE.Vector3(0,0,1.5)) };
   if(r.door){ // closed room: stand just inside the door, look in
-    const d = { 'x+':[sx/2-1.1,0], 'x-':[-(sx/2-1.1),0], 'z+':[0,sz/2-1.1], 'z-':[0,-(sz/2-1.1)] }[r.door];
+    const o = doorOff(r), d = { 'x+':[sx/2-1.1,o], 'x-':[-(sx/2-1.1),o], 'z+':[o,sz/2-1.1], 'z-':[o,-(sz/2-1.1)] }[r.door];
     return { pos:c.clone().add(new THREE.Vector3(d[0],0,d[1])), look:c.clone() };
   }
   // open area: stand on the side facing the middle of the hall
@@ -583,19 +1257,28 @@ function zoneAt(x,z){
   if(Math.hypot(x-START.x, z-START.z) < 3) return 'Entrance';
   return 'Main hall';
 }
+const whereEl = document.getElementById('map-where');
 
 /* --- go to a zone (walk mode: glide there; map mode: fly the camera) --- */
 function goTo(name){
-  document.querySelectorAll('.zone-btn').forEach(b=>b.classList.toggle('active', b.dataset.zone===name));
+  if(mode==='intro') endIntro();
+  document.querySelectorAll('.zone-btn[data-zone]').forEach(b=>b.classList.toggle('active', b.dataset.zone===name));
   if(mode==='map') return flyTo(name);
   const st = standFor(name); if(!st) return;
   walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:st.pos, yaw0:player.yaw, yaw1:yawTo(st.pos, st.look), pitch0:player.pitch };
 }
 function flyTo(name){
-  const v = VIEWS[name]; if(!v) return;
-  document.getElementById('map-where').textContent = v.label || 'Whole floor';
+  const v = name==='overview' ? (VIEWS.overview = overviewView()) : VIEWS[name]; if(!v) return;
+  lastView = name;
+  whereEl.textContent = v.label || 'Whole Floor';
   document.getElementById('map-back').hidden = (name==='overview');
   fly = { t:0, fromP:camera.position.clone(), fromT:controls.target.clone(), toP:new THREE.Vector3(...v.pos), toT:new THREE.Vector3(...v.target) };
+}
+function snapOverview(){
+  const v = VIEWS.overview = overviewView();
+  camera.position.fromArray(v.pos); controls.target.fromArray(v.target); controls.update();
+  lastView = 'overview'; fly = null; whereEl.textContent = v.label;
+  document.getElementById('map-back').hidden = true;
 }
 document.querySelectorAll('.zone-btn[data-zone]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.zone)));
 document.getElementById('map-back').addEventListener('click',()=>goTo('overview'));
@@ -605,18 +1288,57 @@ const modeBtn = document.getElementById('mode-btn');
 function setMode(m){
   mode = m;
   const walking = m==='walk';
-  controls.enabled = !walking;
-  camera.fov = walking ? 70 : 45; camera.updateProjectionMatrix();
-  scene.fog.near = walking ? 18 : 60; scene.fog.far = walking ? 70 : 120;
-  modeBtn.innerHTML = walking ? "🗺 Bird's-eye view" : '🚶 Walk around';
-  document.querySelector('.map-frame').classList.toggle('walking', walking);
+  controls.enabled = m==='map';
+  camera.fov = walking ? walkFov() : 45; camera.updateProjectionMatrix();
+  scene.fog.near = walking ? 18 : 100; scene.fog.far = walking ? 70 : 260;
+  modeBtn.innerHTML = walking ? "🗺 <span class=\"t\">Bird's-eye view</span>" : '🚶 <span class="t">Walk around</span>';
+  mapFrame.classList.toggle('walking', walking);
   document.getElementById('map-back').hidden = true;
-  if(walking){ fly=null; applyWalkCamera(); }
-  if(typeof fadeLabels==='function' && zoneLabels.length) fadeLabels();
-  else { controls.target.set(player.pos.x, 0, player.pos.z); flyTo('overview'); }
+  walkOnly.visible = walking; snow.visible = !walking;
+  if(walking){ fly = null; applyWalkCamera(); }
+  else {
+    // start the bird's-eye camera looking at where the player stands, then fly up to the whole floor
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    controls.target.set(player.pos.x + fx*6, 0, player.pos.z + fz*6);
+    flyTo('overview');
+  }
+  updateLabels();
 }
 modeBtn.addEventListener('click', ()=>setMode(mode==='walk' ? 'map' : 'walk'));
+// portrait phones get a taller field of view, otherwise walk mode feels like looking through a slot
+function walkFov(){ const a = camera.aspect; return a >= 1 ? 70 : Math.min(90, 70 + (1-a)*40); }
 function applyWalkCamera(){ camera.position.set(player.pos.x, EYE, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
+
+/* --- intro fly-through: over the hall, past the tree and dance floor, down to the entrance --- */
+const skipBtn = document.getElementById('skip-intro');
+let intro = null;
+function startIntro(){
+  const ov = overviewView();
+  const P = [ new THREE.Vector3(...ov.pos), new THREE.Vector3(tree.position.x+1, 14, tree.position.z+14), new THREE.Vector3(0, 10, -4),
+              new THREE.Vector3(START.x-1, 5, START.z+.5), new THREE.Vector3(START.x, EYE, START.z) ];
+  const T = [ new THREE.Vector3(...ov.target), tree.position.clone().setY(2), groups.dance.position.clone().setY(0),
+              START.clone().add(new THREE.Vector3(8,1.2,0)), START.clone().add(new THREE.Vector3(6,EYE-.4,0)) ];
+  intro = { t:0, dur:6, pc:new THREE.CatmullRomCurve3(P), tc:new THREE.CatmullRomCurve3(T) };
+  mode = 'intro'; controls.enabled = false; fly = null;
+  mapFrame.classList.remove('walking'); skipBtn.hidden = false;
+  whereEl.textContent = 'Welcome!';
+}
+function introUpdate(dt){
+  intro.t = Math.min(1, intro.t + dt/intro.dur);
+  const e = ease(intro.t);
+  camera.position.copy(intro.pc.getPoint(e)); camera.lookAt(intro.tc.getPoint(e));
+  camera.fov = 45 + (walkFov()-45)*e; camera.updateProjectionMatrix();
+  scene.fog.near = 100 - 82*e; scene.fog.far = 260 - 190*e;
+  walkOnly.visible = camera.position.y < CEIL - .4; snow.visible = !walkOnly.visible;
+  if(intro.t >= 1) endIntro();
+}
+function endIntro(){
+  if(!intro) return; intro = null; skipBtn.hidden = true;
+  player.pos.copy(START); player.yaw = -Math.PI/2; player.pitch = -.06;
+  setMode('walk');
+  if(huntPending){ huntPending = false; Quiz && Quiz.panel(); }
+}
+skipBtn.addEventListener('click', endIntro);
 
 /* --- picking: zones + floor --- */
 const pickers = [];
@@ -633,23 +1355,36 @@ function setRay(e){ const r = renderer.domElement.getBoundingClientRect(); ndc.s
 function pick(e){ setRay(e); const hit = ray.intersectObjects(pickers, false)[0]; return hit ? hit.object.userData.zone : null; }
 
 let down = null;
-renderer.domElement.addEventListener('pointerdown', e=>{ down = { x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:0 }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointerdown', e=>{
+  if(mode==='intro'){ endIntro(); return; }
+  if(down) return;                                 // one finger looks; a second finger is ignored
+  down = { id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:0 }; try { renderer.domElement.setPointerCapture(e.pointerId); } catch(_){}
+});
 renderer.domElement.addEventListener('pointermove', e=>{
   if(down){
+    if(e.pointerId !== down.id) return;
     down.moved = Math.max(down.moved, Math.hypot(e.clientX-down.x, e.clientY-down.y));
-    if(mode==='walk' && down.moved>4){ // mouse look
-      player.yaw   -= (e.clientX-down.lx)*.0042;
-      player.pitch  = Math.max(-.65, Math.min(.5, player.pitch - (e.clientY-down.ly)*.0035));
+    if(mode==='walk' && down.moved>4){ // mouse / swipe look
+      const k = e.pointerType==='touch' ? 1.5 : 1;
+      player.yaw   -= (e.clientX-down.lx)*.0042*k;
+      player.pitch  = Math.max(-.65, Math.min(.5, player.pitch - (e.clientY-down.ly)*.0035*k));
       walkTo = walkTo && walkTo.teleport ? walkTo : null;
     }
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
-  renderer.domElement.style.cursor = mode==='walk' ? (pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
+const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
+renderer.domElement.addEventListener('pointercancel', endDown);
 renderer.domElement.addEventListener('pointerup', e=>{
-  if(!down) return; const moved = down.moved; down = null;
+  if(!down || e.pointerId!==down.id) return; const moved = down.moved; down = null;
   if(moved > 6) return;
+  if(quizMarkers.length && (mode==='walk' || mode==='map')){   // tapped a quiz "?" marker?
+    setRay(e); const h = ray.intersectObjects(quizMarkers.filter(m=>m.g.visible).map(m=>m.sp), false)[0];
+    if(h) return quizGo(h.object.userData.quiz);
+  }
   if(mode==='map'){ const z = pick(e); if(z) goTo(z); return; }
+  if(mode!=='walk') return;
   // walk mode: click the floor to walk there (a click on a far room = go to that room)
   setRay(e);
   if(ray.ray.intersectPlane(floorPlane, _hit)){
@@ -661,14 +1396,36 @@ renderer.domElement.addEventListener('pointerup', e=>{
 });
 
 /* --- keyboard (when the map has focus) --- */
-const mapFrame = document.querySelector('.map-frame');
 mapFrame.tabIndex = 0;
-mapFrame.addEventListener('pointerenter', ()=>mapFrame.focus({preventScroll:true}));
+mapFrame.addEventListener('pointerenter', ()=>{ if(!isTouch) mapFrame.focus({preventScroll:true}); });
 const keys = new Set();
 const NAV = ['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift','q','e','+','=','-'];
-mapFrame.addEventListener('keydown', e=>{ const k=e.key.toLowerCase(); if(NAV.includes(k)){ e.preventDefault(); keys.add(k); if(k!=='shift') walkTo=null; fly=null; } });
+mapFrame.addEventListener('keydown', e=>{
+  const k=e.key.toLowerCase();
+  if(Quiz && Quiz.isOpen()){   // quiz pop-up: 1–4 picks an answer, Esc closes; no walking meanwhile
+    if(k==='escape') Quiz.close(); else if(/^[1-4]$/.test(k) && Quiz.view()==='q') Quiz.chooseAt(+k-1);
+    return;
+  }
+  if(k==='escape' && mapFrame.classList.contains('full')){ setFull(false); return; }
+  if(mode==='intro'){ if(NAV.includes(k) || k===' ' || k==='enter'){ e.preventDefault(); endIntro(); } return; }
+  if(NAV.includes(k)){ e.preventDefault(); keys.add(k); if(k!=='shift') walkTo=null; fly=null; }
+});
 mapFrame.addEventListener('keyup', e=>keys.delete(e.key.toLowerCase()));
 mapFrame.addEventListener('blur', ()=>keys.clear());
+
+/* --- phone joystick: drag the knob to walk (strafe sideways), swipe the scene to look --- */
+const joy = { x:0, y:0, on:false };
+{ const joyEl = document.getElementById('joystick'), knob = joyEl.querySelector('.knob'); let joyId = null;
+  const move = e=>{ const r = joyEl.getBoundingClientRect(), R = r.width/2;
+    let x = (e.clientX - r.left - R)/R, y = (e.clientY - r.top - R)/R; const m = Math.hypot(x,y);
+    if(m > 1){ x/=m; y/=m; }
+    joy.x = m < .15 ? 0 : x; joy.y = m < .15 ? 0 : y;
+    knob.style.transform = `translate(${x*R*.6}px, ${y*R*.6}px)`; };
+  joyEl.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); if(mode==='intro') endIntro(); joyId = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch(_){} joy.on = true; walkTo = null; move(e); });
+  joyEl.addEventListener('pointermove', e=>{ if(e.pointerId===joyId) move(e); });
+  joy.reset = ()=>{ joyId = null; joy.on = false; joy.x = joy.y = 0; knob.style.transform = ''; };
+  ['pointerup','pointercancel'].forEach(ev=>joyEl.addEventListener(ev, e=>{ if(e.pointerId===joyId) joy.reset(); }));
+}
 
 const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _off = new THREE.Vector3();
 function walkUpdate(dt){
@@ -676,20 +1433,21 @@ function walkUpdate(dt){
   const run = keys.has('shift') ? RUN : WALK;
   if(keys.has('arrowleft') || keys.has('q')) player.yaw += TURN*dt;
   if(keys.has('arrowright')|| keys.has('e')) player.yaw -= TURN*dt;
-  let f = 0, sd = 0;
+  let f = 0, sd = 0, mag = 1;
   if(keys.has('arrowup') || keys.has('w')) f += 1;
   if(keys.has('arrowdown')|| keys.has('s')) f -= 1;
   if(keys.has('d')) sd += 1; if(keys.has('a')) sd -= 1;
+  if(joy.on && (joy.x || joy.y)){ f = -joy.y; sd = joy.x; mag = Math.min(1, Math.hypot(f, sd)) * 1.2; }
   if(f || sd){
     const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
     const len = Math.hypot(f, sd);
-    step((fx*f + -fz*sd)/len*run*dt, (fz*f + fx*sd)/len*run*dt);
+    step((fx*f + -fz*sd)/len*run*mag*dt, (fz*f + fx*sd)/len*run*mag*dt);
   }
   // click-to-walk / go-to-zone
   if(walkTo){
     if(walkTo.teleport){
       walkTo.t = Math.min(1, walkTo.t + dt*.9);
-      const e = walkTo.t<.5 ? 4*walkTo.t**3 : 1-(-2*walkTo.t+2)**3/2;
+      const e = ease(walkTo.t);
       player.pos.lerpVectors(walkTo.from, walkTo.pos, e);
       player.yaw = walkTo.yaw0 + angDiff(walkTo.yaw0, walkTo.yaw1)*e;
       player.pitch = walkTo.pitch0 + (-.12 - walkTo.pitch0)*e;
@@ -701,10 +1459,10 @@ function walkUpdate(dt){
       else if(!step(dx/d*Math.min(d, WALK*1.4*dt), dz/d*Math.min(d, WALK*1.4*dt))) walkTo = null;   // bumped into a wall
     }
   }
+  quizProximity();
   applyWalkCamera();
   const where = zoneAt(player.pos.x, player.pos.z);
-  const el = document.getElementById('map-where'); if(el.textContent !== where) el.textContent = where;
-  fadeLabels();
+  if(whereEl.textContent !== where) whereEl.textContent = where;
 }
 function mapUpdate(dt){
   if(keys.size){
@@ -713,124 +1471,515 @@ function mapUpdate(dt){
     const mv = new THREE.Vector3();
     if(keys.has('arrowup')||keys.has('w')) mv.add(_fwd); if(keys.has('arrowdown')||keys.has('s')) mv.sub(_fwd);
     if(keys.has('arrowright')||keys.has('d')) mv.add(_right); if(keys.has('arrowleft')||keys.has('a')) mv.sub(_right);
-    if(mv.lengthSq()){ mv.normalize().multiplyScalar(speed); camera.position.add(mv); controls.target.add(mv); }
-    if(keys.has('q')||keys.has('e')){ _off.subVectors(camera.position, controls.target).applyAxisAngle(new THREE.Vector3(0,1,0),(keys.has('q')?1:-1)*1.4*dt); camera.position.copy(controls.target).add(_off); }
+    if(mv.lengthSq()){ mv.normalize().multiplyScalar(speed); camera.position.add(mv); controls.target.add(mv); lastView = null; }
+    if(keys.has('q')||keys.has('e')){ _off.subVectors(camera.position, controls.target).applyAxisAngle(new THREE.Vector3(0,1,0),(keys.has('q')?1:-1)*1.4*dt); camera.position.copy(controls.target).add(_off); lastView = null; }
   }
-  if(fly){ fly.t=Math.min(1,fly.t+dt*.8); const e=fly.t<.5?4*fly.t**3:1-(-2*fly.t+2)**3/2; camera.position.lerpVectors(fly.fromP,fly.toP,e); controls.target.lerpVectors(fly.fromT,fly.toT,e); if(fly.t>=1) fly=null; }
+  if(fly){ fly.t=Math.min(1,fly.t+dt*.8); const e=ease(fly.t); camera.position.lerpVectors(fly.fromP,fly.toP,e); controls.target.lerpVectors(fly.fromT,fly.toT,e); if(fly.t>=1) fly=null; }
   controls.update();
   const t = controls.target, mx = FLOOR_W/2, mz = FLOOR_D/2;
   const cx = Math.min(mx, Math.max(-mx, t.x)), cz = Math.min(mz, Math.max(-mz, t.z));
   if(cx!==t.x || cz!==t.z){ camera.position.x += cx-t.x; camera.position.z += cz-t.z; t.x=cx; t.z=cz; }
 }
-controls.addEventListener('start',()=>{ fly=null; });
+controls.addEventListener('start',()=>{ fly=null; lastView=null; });
 
-/* --- on-screen arrows for phones --- */
-document.querySelectorAll('.dpad button').forEach(btn=>{
-  const k = btn.dataset.key;
-  btn.addEventListener('pointerdown', e=>{ e.preventDefault(); keys.add(k); walkTo=null; });
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev, ()=>keys.delete(k)));
-});
+/* --- labels + bobble heads: fade with distance, hide behind walls, never overlap, heads scale with zoom --- */
+const labelObjs = [];
+scene.traverse(o=>{ if(o.isCSS2DObject) labelObjs.push({ o, el:o.element, head:o.element.querySelector('.hs'), room:o.parent && o.parent.userData.room, w:0, h:0, op:1, lastOp:-1 }); });
+const occRay = new THREE.Raycaster(), _lp = new THREE.Vector3(), _sp = new THREE.Vector3(), _dir = new THREE.Vector3();
+function applyLabelText(){
+  const narrow = host.clientWidth < 600;
+  labelObjs.forEach(L=>{ const d = L.el.dataset; if(!d.full) return; const txt = narrow ? d.short : d.full; if(L.el.textContent !== txt){ L.el.textContent = txt; L.w = 0; } });
+}
+function updateLabels(){
+  const W = host.clientWidth, H = host.clientHeight, walking = mode==='walk', items = [];
+  for(const L of labelObjs){
+    L.o.getWorldPosition(_lp);
+    const camD = camera.position.distanceTo(_lp);
+    let op = 1, s = 1;
+    if(L.head){ s = Math.max(.32, Math.min(1, 10/camD)); L.head.style.transform = `scale(${s.toFixed(3)})`; }
+    if(walking){
+      const d = Math.hypot(_lp.x-player.pos.x, _lp.z-player.pos.z), near = L.head ? 15 : 14;
+      op = d<near ? 1 : d>near+5 ? 0 : 1-(d-near)/5;
+      if(op > 0){   // hidden behind a wall? (a room's own walls don't count: its label is a sign on top)
+        _dir.subVectors(_lp, camera.position).normalize(); occRay.set(camera.position, _dir); occRay.far = camD - .35;
+        if(occRay.intersectObjects(occluders, false).some(h=>h.object.userData.room===undefined || h.object.userData.room!==L.room)) op = 0;
+      }
+    }
+    if(op > 0){
+      _sp.copy(_lp).project(camera);
+      if(_sp.z < -1 || _sp.z > 1) op = 0;
+      else {
+        // heads only claim their middle in bird's-eye, so a small head can sit next to its zone label
+        if(!L.w){ L.w = L.head ? 88 : L.el.offsetWidth; L.h = L.head ? 88 : L.el.offsetHeight; }
+        if(L.head && !walking) s *= .45;
+        items.push({ L, prio: walking ? camD : (L.head ? 1000 : 0) + camD,
+          r:{ x:(_sp.x+1)/2*W, y:(1-_sp.y)/2*H, w:L.w*s, h:L.h*s } });
+      }
+    }
+    L.op = op;
+  }
+  // nearest / most important first; anything that would overlap an already placed label is hidden
+  items.sort((a,b)=>a.prio-b.prio);
+  const placed = [];
+  for(const it of items){ const r = it.r;
+    if(placed.some(p=>Math.abs(p.x-r.x) < (p.w+r.w)/2+4 && Math.abs(p.y-r.y) < (p.h+r.h)/2+4)) it.L.op = 0; else placed.push(r); }
+  for(const L of labelObjs){ const op = +L.op.toFixed(2); if(op !== L.lastOp){ L.el.style.opacity = op; L.el.classList.toggle('off', op < .2); L.lastOp = op; } }
+}
 
-/* --- start screen --- */
+/* --- club lights: beams sweep, pools follow, sparkles turn --- */
+const _down = new THREE.Vector3(0,-1,0), _cdir = new THREE.Vector3();
+function clubUpdate(t){
+  clubLights.forEach(L=>{
+    const a = t*(.45 + L.i*.12) + L.i*1.7;
+    L.pool.position.x = Math.sin(a)*L.sx*.32; L.pool.position.z = Math.cos(a*1.3)*L.sz*.36;
+    _cdir.subVectors(L.pool.position, L.cone.position); const len = _cdir.length(); _cdir.divideScalar(len);
+    L.cone.quaternion.setFromUnitVectors(_down, _cdir); L.cone.scale.set(1, len, 1);
+    L.pool.material.opacity = .28 + .2*(.5+.5*Math.sin(t*6 + L.i*2));
+  });
+  if(sparkles){ sparkles.rotation.y = t*.3; sparkles.material.opacity = .55 + .3*Math.sin(t*7); }
+}
+
+
+/* ================= OFFICE BUDDIES: realistic cartoon people (no real faces / photos) =================
+   Human proportions (about 1.75 m, 7 heads tall): head with eyes + irises, brows, nose, lips, ears and a
+   hair style (short, side part, beard, long, ponytail, bun); some wear glasses or a Santa hat.
+   Clothes follow the dress code: men in blue / black shirts with collar, buttons, belt and dark trousers;
+   women in red / black dresses with heels. Joints: hips, knees, shoulders, elbows, neck.
+   Every body segment is ONE merged mesh with vertex colours (~11 draw calls a person) to stay phone-friendly.
+   Kinds: walkers on the guest routes, dancers, a DJ, sitters, sleepers, and one person in each washroom. */
+const HIP_Y = .92;
+const PERSON_MAT = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.6, emissive:0x2A1E18, emissiveIntensity:.6 });   // a little self-light so faces aren't lost in the dark
+const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
+// one coloured, placed copy of a geometry (merged later)
+function P(geo, color, pos=[0,0,0], scl=[1,1,1], rot=[0,0,0]){
+  const g = geo.clone(); g.applyMatrix4(_pm.compose(_pv.fromArray(pos), _pq.setFromEuler(_pe.set(rot[0],rot[1],rot[2])), _ps.fromArray(scl)));
+  const c = color instanceof THREE.Color ? color : new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n*3);
+  for(let i=0;i<n;i++){ a[i*3]=c.r; a[i*3+1]=c.g; a[i*3+2]=c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a,3)); return g;
+}
+function M(parts, parent, material=PERSON_MAT){ const m = new THREE.Mesh(mergeGeometries(parts), material); m.castShadow = true; parent.add(m); parts.forEach(p=>p.dispose()); return m; }
+function limb(r1, r2, len, seg=12){ const g = new THREE.CylinderGeometry(r1, r2, len, seg); g.translate(0, -len/2, 0); return g; }   // pivot at the top
+const BG = {
+  sph:new THREE.SphereGeometry(1,20,16), sphLo:new THREE.SphereGeometry(1,10,8), cube:new THREE.BoxGeometry(1,1,1),
+  hemi:new THREE.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI*.5),
+  thigh:limb(.082,.062,.45), shin:limb(.06,.045,.43), upperArm:limb(.05,.042,.28), foreArm:limb(.041,.033,.25),
+  sleeve:limb(.058,.054,.11), heel:limb(.013,.01,.06,6), cuff:new THREE.CylinderGeometry(.043,.043,.025,12),
+  pelvis:new THREE.CapsuleGeometry(.13,.06,4,14), waist:new THREE.CapsuleGeometry(.13,.1,4,14), chest:new THREE.CapsuleGeometry(.155,.14,6,16),
+  belt:new THREE.CylinderGeometry(.152,.152,.04,22), neck:new THREE.CylinderGeometry(.043,.05,.13,12),
+  collar:new THREE.TorusGeometry(.056,.014,6,18), necklace:new THREE.TorusGeometry(.06,.005,4,20),
+  skirt:new THREE.CylinderGeometry(.15,.29,.47,24), longHair:new THREE.CapsuleGeometry(.1,.2,4,14), lock:new THREE.CapsuleGeometry(.024,.15,3,8),
+  tail:new THREE.CapsuleGeometry(.03,.16,3,8), thumb:new THREE.CapsuleGeometry(.011,.03,3,6),
+  ring:new THREE.TorusGeometry(.025,.004,6,16), hat:new THREE.ConeGeometry(.115,.27,16), brim:new THREE.TorusGeometry(.1,.024,8,20),
+  glass:new THREE.CylinderGeometry(.028,.023,.1,12), drink:new THREE.CylinderGeometry(.025,.021,.065,12)
+};
+const SKINS = [0x8D5524, 0xA0663B, 0xC68642, 0x6B4226, 0xB07A4F, 0x7A4A2A];
+const HAIRS = [0x1A1110, 0x2B1B14, 0x0E0A08, 0x3B2416];
+const MEN_SHIRTS = [0x1D4ED8, 0x16181D, 0x1E3A8A, 0x2563EB, 0x0F2A6B];       // men: black & blue
+const WOMEN_DRESSES = [0xB91C1C, 0x141418, 0xDC2626, 0x7F1D1D];              // women: black & red
+const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+const CHEEK_MAT = glow(0xFF5C8A, 1.2);
+const buddies = [];
+// opts: woman, hat, glasses, drink (holds a glass in the right hand), hair (style index)
+function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink = false, hair = i } = {}){
+  const skin = SKINS[i % SKINS.length], hairC = HAIRS[i % HAIRS.length];
+  const top = woman ? WOMEN_DRESSES[i % WOMEN_DRESSES.length] : MEN_SHIRTS[i % MEN_SHIRTS.length];
+  const trousers = woman ? null : (top === 0x16181D ? 0x1E2A44 : 0x15151A);
+  const shoes = woman ? (top === 0x141418 ? 0xB91C1C : 0x141418) : 0x0B0B0B;
+  const g = new THREE.Group(); scene.add(g);
+
+  // legs: hip -> thigh (+ knee) -> knee joint -> shin -> shoe
+  const legs = [], knees = [];
+  [-1,1].forEach(s=>{
+    const hj = new THREE.Group(); hj.position.set(s*.09, HIP_Y, 0); g.add(hj);
+    M([P(BG.thigh, woman ? skin : trousers), P(BG.sphLo, woman ? skin : trousers, [0,-.45,0], [.062,.062,.062])], hj);
+    const kj = new THREE.Group(); kj.position.y = -.45; hj.add(kj);
+    const low = [P(BG.shin, woman ? skin : trousers)];
+    if(woman){ low.push(P(BG.sph, shoes, [0,-.44,-.035], [.045,.035,.11]), P(BG.heel, shoes, [0,-.41,.06])); }
+    else { low.push(P(BG.sph, shoes, [0,-.445,-.045], [.055,.045,.13]), P(BG.sph, 0x050505, [0,-.468,-.045], [.057,.014,.132])); }
+    M(low, kj); legs.push(hj); knees.push(kj);
+  });
+
+  // upper body: pelvis, waist, chest, shoulders, neck + clothes details
+  const up = new THREE.Group(); up.position.y = HIP_Y; g.add(up);
+  const body = [];
+  if(woman){
+    body.push(P(BG.pelvis, top, [0,.02,0], [1.22,1,.9]), P(BG.skirt, top, [0,-.16,0]),
+      P(BG.waist, top, [0,.2,0], [1,1,.84]), P(BG.chest, top, [0,.37,0], [1.08,1,.8]),
+      P(BG.belt, i%2 ? 0xC9A227 : 0x0B0B0B, [0,.12,0], [.92,.5,.8]),
+      P(BG.sph, skin, [0,.53,-.04], [.09,.05,.06]),                                              // neckline
+      P(BG.necklace, 0xE8C25A, [0,.565,-.02], [1,1,1], [Math.PI/2-.35,0,0]));
+    [-1,1].forEach(s=>body.push(P(BG.sph, top, [s*.172,.49,0], [.056,.05,.058])));
+  } else {
+    body.push(P(BG.pelvis, trousers, [0,.03,0], [1.2,1,.85]), P(BG.belt, 0x0B0B0B, [0,.1,0], [1.12,1,.82]),
+      P(BG.cube, 0xC9A227, [0,.1,-.128], [.04,.03,.01]),                                         // buckle
+      P(BG.waist, top, [0,.21,0], [1.12,1,.8]), P(BG.chest, top, [0,.38,0], [1.22,1,.78]),
+      P(BG.collar, shade(top, 1.35), [0,.59,-.005], [1.05,1,1], [Math.PI/2,0,0]));
+    [.2,.3,.4,.5].forEach(y=>body.push(P(BG.sphLo, 0xE8E8E8, [0,y,-.126], [.008,.008,.004])));   // buttons
+    [-1,1].forEach(s=>body.push(P(BG.sph, top, [s*.2,.49,0], [.062,.056,.062])));
+  }
+  body.push(P(BG.neck, skin, [0,.63,0]));
+  M(body, up);
+
+  // head: skull, jaw, ears, eyes, brows, nose, lips, hair, glasses, hat
+  const head = new THREE.Group(); head.position.y = .78; up.add(head);
+  const lip = woman ? 0xA3243A : shade(skin, .62).lerp(new THREE.Color(0x8A3B3B), .35);
+  const H = [
+    P(BG.sph, skin, [0,0,0], [.105,.122,.112]), P(BG.sph, skin, [0,-.058,-.022], [.08,.068,.082]),
+    P(BG.sph, shade(skin, .92), [0,-.012,-.106], [.016,.026,.02]),                               // nose
+    P(BG.sph, lip, [0,-.05,-.098], [.026,.0075,.011]), P(BG.sph, lip, [0,-.059,-.096], [.022,.0085,.011])
+  ];
+  [-1,1].forEach(s=>{
+    H.push(P(BG.sph, skin, [s*.104,0,.005], [.02,.032,.026]),                                     // ears
+      P(BG.sph, 0xF7F7F2, [s*.037,.012,-.092], [.019,.014,.012]),                                 // eye white
+      P(BG.sph, 0x3B2414, [s*.037,.012,-.102], [.0095,.0095,.005]),                               // iris
+      P(BG.cube, hairC, [s*.038,.043,-.097], [.042,.009,.012], [0,0,s*-.12]));                    // brow
+    if(woman) H.push(P(BG.cube, 0x111111, [s*.037,.026,-.1], [.03,.004,.006], [0,0,s*-.1]));     // lashes
+  });
+  const style = woman ? hair % 3 : hair % 3;
+  if(!hat || woman){
+    if(!(!woman && style === 2)) H.push(P(BG.hemi, hairC, [0,.005,.01], [.113,.13,.122], [-.2,0,0]));   // top hair (bald + beard style has none)
+  }
+  if(woman){
+    if(style === 0){ H.push(P(BG.longHair, hairC, [0,-.12,.05], [1.12,1,.66])); [-1,1].forEach(s=>H.push(P(BG.lock, hairC, [s*.098,-.07,-.015]))); }
+    else if(style === 1){ H.push(P(BG.sph, hairC, [0,.02,.11], [.045,.045,.045]), P(BG.tail, hairC, [0,-.08,.14], [1,1,1], [.3,0,0])); }
+    else H.push(P(BG.sph, hairC, [0,.11,.06], [.056,.05,.056]));
+  } else {
+    if(style === 0) H.push(P(BG.sph, hairC, [0,-.01,.045], [.1,.1,.08]));                          // short back
+    else if(style === 1) H.push(P(BG.sph, hairC, [0,-.01,.045], [.1,.1,.08]), P(BG.sph, hairC, [.03,.075,-.07], [.07,.025,.05], [0,0,.3]));   // side part
+    else H.push(P(BG.sph, hairC, [0,-.085,-.035], [.088,.05,.08]), P(BG.sph, hairC, [0,-.036,-.1], [.03,.008,.01]),   // beard + moustache
+      P(BG.sph, hairC, [0,-.01,.05], [.1,.08,.07]));
+  }
+  if(glasses){
+    [-1,1].forEach(s=>H.push(P(BG.ring, 0x111111, [s*.037,.012,-.108]), P(BG.cube, 0x111111, [s*.068,.015,-.06], [.004,.004,.09])));
+    H.push(P(BG.cube, 0x111111, [0,.016,-.108], [.024,.004,.004]));
+  }
+  if(hat) H.push(P(BG.hat, 0xD7263D, [.01,.16,.015], [1,1,1], [-.15,0,-.25]), P(BG.brim, 0xFFFFFF, [0,.095,.005], [1.08,1,1.12], [Math.PI/2,0,0]),
+    P(BG.sph, 0xFFFFFF, [.065,.27,.03], [.035,.035,.035]));
+  M(H, head);
+  const cheeks = M([-1,1].map(s=>P(BG.sphLo, 0xFF5C8A, [s*.062,-.03,-.088], [.024,.016,.01])), head, CHEEK_MAT); cheeks.castShadow = false; cheeks.visible = false;
+
+  // arms: shoulder -> upper arm -> elbow -> forearm + hand (men: long sleeves + watch; women: short sleeves)
+  const arms = [], elbows = [];
+  [-1,1].forEach(s=>{
+    const sj = new THREE.Group(); sj.position.set(s*(woman ? .185 : .215), .5, 0); up.add(sj);
+    M(woman ? [P(BG.sleeve, top), P(BG.upperArm, skin)] : [P(BG.upperArm, top)], sj);
+    const ej = new THREE.Group(); ej.position.y = -.28; sj.add(ej);
+    const fa = [P(BG.foreArm, woman ? skin : top), P(BG.sph, skin, [0,-.29,0], [.034,.05,.02]), P(BG.sph, skin, [0,-.335,-.004], [.03,.03,.017]),
+      P(BG.thumb, skin, [-s*.03,-.285,-.018], [1,1,1], [.3,0,s*.5])];
+    if(!woman) fa.push(P(BG.cuff, shade(top, 1.3), [0,-.235,0]));
+    if(s < 0 && !woman) fa.push(P(BG.cuff, 0x222222, [0,-.215,0], [.95,.8,.95]));                 // watch
+    if(drink && s > 0) fa.push(P(BG.glass, 0xCFE8F5, [0,-.33,-.05]), P(BG.drink, i%2 ? 0x7A0F24 : 0xE8A317, [0,-.335,-.05]));
+    M(fa, ej); arms.push(sj); elbows.push(ej);
+  });
+  if(woman) g.scale.setScalar(.94);
+  const b = { g, up, head, legs, knees, arms, elbows, cheeks, ph: i*1.37, woman }; buddies.push(b); return b;
+}
+// pose: [left, right] values. hip/arm = swing forward (+) / back (-), out = raise the arm sideways,
+// knee = bend (shin goes back), elbow = bend (forearm comes forward)
+function pose(b, p){
+  for(let k=0;k<2;k++){
+    const s = k ? 1 : -1;
+    b.legs[k].rotation.set(p.hip[k], 0, 0);
+    b.knees[k].rotation.x = -p.knee[k];
+    b.arms[k].rotation.set(p.arm[k], 0, s*(.08 + (p.out ? p.out[k] : 0)));
+    b.elbows[k].rotation.x = p.elbow[k];
+  }
+}
+{
+  let n = 0;
+  // walkers: back and forth along the guest routes
+  ROUTES.forEach(([[ax,ay],[bx,by]], i)=>{ const b = makeBuddy(n++, { hat: i===0, drink: i%2===0 }); b.a = toW(ax,ay); b.b = toW(bx,by); b.len = b.a.distanceTo(b.b); b.kind = 'walk'; b.ph = i*.31; b.extra = i >= 2; });
+  // dancers, each with their own moves
+  const dz = zoneBox(PLAN.find(p=>p.id==='dance'));
+  [[-.25,-.25],[.25,-.1],[-.2,.25],[.22,.3],[0,.02]].forEach(([fx,fz], k)=>{ const b = makeBuddy(n++, { hat: k===2 }); b.kind = 'dance'; b.style = k % 3; b.extra = k >= 3;
+    b.g.position.set(dz.c.x+fx*dz.sx, 0, dz.c.z+fz*dz.sz); });
+  // DJ behind the decks (decks face the dance floor = -z)
+  { const z = zoneBox(PLAN.find(p=>p.id==='dj')); const b = makeBuddy(n++, { woman:false, hat:true }); b.kind = 'dj'; b.g.position.set(z.c.x, .5, z.c.z+.75); }
+  // sitters on the sitting-area sofas, facing their coffee table
+  { const z = zoneBox(PLAN.find(p=>p.id==='sitting')); const cnt = Math.max(2, Math.floor(z.sx/4.2));
+    [[0,-1],[cnt-1,1],[0,1]].forEach(([i,side],k)=>{ const b = makeBuddy(n++, { drink:true }); b.kind = 'sit'; b.extra = k === 2;
+      b.g.position.set(z.c.x - z.sx/2 + z.sx/cnt*(i+.5), .52 - HIP_Y, z.c.z + side*z.sz*.27 + side*.6); b.g.rotation.y = side < 0 ? Math.PI : 0; }); }
+  // sleepers lying back on bean bags in the resting area (hips on the bag, body along the yaw)
+  { const z = zoneBox(PLAN.find(p=>p.id==='resting'));
+    [[1,-1,1.9],[2,1,-1.4]].forEach(([i,s,ry],k)=>{ const b = makeBuddy(n++, { hat:true }); b.kind = 'sleep'; b.extra = k === 1;
+      const bag = new THREE.Vector3(z.c.x - z.sx/2 + 1 + i*(z.sx-2)/3, 0, z.c.z + s*z.sz*.2), back = HIP_Y*b.g.scale.x;
+      b.g.position.set(bag.x - Math.sin(ry)*back, .4, bag.z - Math.cos(ry)*back); b.g.rotation.set(Math.PI/2 - .3, ry, 0, 'YXZ'); }); }
+  // one buddy in each washroom, standing at the back facing the door (door = -z side)
+  PLAN.filter(p=>p.type==='wash').forEach(r=>{
+    const z = zoneBox(r), b = makeBuddy(n++, { woman: r.id==='washF' }); b.kind = 'wash';
+    b.g.position.set(z.c.x, 0, z.c.z + z.sz/2 - .8);
+    b.box = z; b.out = z.c.clone().add(new THREE.Vector3(0,0,-z.sz/2 - 1.4)); b.look = zoneBox(PLAN.find(p=>p.id==='resting')).c;
+    const d = document.createElement('div'); d.className = 'zlabel shy-bubble'; d.textContent = 'Occupied! 🙈 Knock first!';
+    b.bubble = new CSS2DObject(d); b.bubble.position.set(0, 2.3, 0); b.bubble.visible = false; b.g.add(b.bubble);
+  });
+}
+function buddiesUpdate(t, dt){
+  for(const b of buddies){
+    if(!b.g.visible) continue;
+    if(b.kind === 'walk'){
+      const raw = ((t*.9/b.len) + b.ph) % 2, f = raw < 1 ? raw : 2-raw, dir = raw < 1 ? 1 : -1;
+      b.g.position.lerpVectors(b.a, b.b, f);
+      b.g.rotation.y = dir > 0 ? yawTo(b.a, b.b) : yawTo(b.b, b.a);
+      const s = t*6.5 + b.ph*5, sw = Math.sin(s), c = Math.cos(s);
+      pose(b, { hip:[sw*.42, -sw*.42], knee:[.15 + .55*Math.max(0, c), .15 + .55*Math.max(0, -c)], arm:[-sw*.4, sw*.4], elbow:[.3, .3] });
+      b.up.position.y = HIP_Y + Math.abs(c)*.02; b.up.rotation.y = sw*.08;
+    } else if(b.kind === 'dance'){
+      const d = t*8 + b.ph, sw = Math.sin(d), hop = Math.abs(Math.sin(d/2));
+      b.g.rotation.y = Math.sin(t*1.3 + b.ph)*1.1 + b.ph;
+      b.g.position.y = hop*.06; b.up.rotation.z = sw*.1;
+      const legs = { hip:[.15 + sw*.15, .15 - sw*.15], knee:[.3 + hop*.3, .3 + (1-hop)*.3] };
+      if(b.style === 0) pose(b, { ...legs, arm:[0, 0], out:[2.5 + sw*.35, 2.5 - sw*.35], elbow:[.3, .3] });             // hands up!
+      else if(b.style === 1) pose(b, { ...legs, arm:[.6 + sw*.6, .6 - sw*.6], elbow:[1.7, 1.7] });                      // fists pumping
+      else pose(b, { ...legs, arm:[.2, 0], out:[.2, 2.6 + sw*.25], elbow:[1.5, .1] });                                 // disco point
+      b.head.rotation.x = Math.sin(d)*.12;
+    } else if(b.kind === 'dj'){
+      b.head.rotation.x = Math.sin(t*8)*.18; b.up.rotation.z = Math.sin(t*4)*.05;
+      pose(b, { hip:[0,0], knee:[.1 + Math.abs(Math.sin(t*4))*.15, .1 + Math.abs(Math.sin(t*4))*.15], arm:[.9, 0], out:[0, 2.6 + Math.sin(t*4)*.3], elbow:[1.0 + Math.sin(t*8)*.1, .3] });
+    } else if(b.kind === 'sit'){
+      const talk = Math.max(0, Math.sin(t*1.5 + b.ph));
+      pose(b, { hip:[1.5, 1.5], knee:[1.5, 1.5], arm:[.45, .45 + talk*.6], out:[.05, .1], elbow:[.7, .8 + talk*.6] });
+      b.head.rotation.y = Math.sin(t*.7 + b.ph)*.5;
+    } else if(b.kind === 'sleep'){
+      b.up.scale.set(1, 1, 1 + Math.sin(t*1.6 + b.ph)*.05);   // breathing
+      pose(b, { hip:[.1, .3], knee:[.2, .6], arm:[.15, -.1], out:[.35, .3], elbow:[.6, .4] });
+      b.head.rotation.set(.15, .4, 0);
+    } else if(b.kind === 'wash') washUpdate(b, t, dt);
+  }
+}
+// the washroom gag: jump, turn away, cover up, blush, "Occupied!", and the player gets nudged back out
+function washUpdate(b, t, dt){
+  const inside = mode === 'walk' && Math.abs(player.pos.x-b.box.c.x) < b.box.sx/2 && Math.abs(player.pos.z-b.box.c.z) < b.box.sz/2;
+  if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🙈 Occupied! Knock first!'); }
+  if(!b.shy){   // idle: humming, looking around
+    b.head.rotation.set(0, Math.sin(t*.8)*.4, 0); b.g.rotation.y = 0;
+    pose(b, { hip:[0,0], knee:[0,0], arm:[Math.sin(t*2)*.08, -Math.sin(t*2)*.08], elbow:[.15,.15] }); return;
+  }
+  const k = t - b.shy;
+  b.g.position.y = k < .45 ? Math.sin(k/.45*Math.PI)*.25 : 0;                      // startled jump
+  const away = yawTo(b.g.position, player.pos) + Math.PI;                         // turn the back to the player
+  b.g.rotation.y += angDiff(b.g.rotation.y, away) * Math.min(1, dt*8);
+  b.head.rotation.set(.35, 0, 0); b.up.rotation.x = .2;                            // head down, hunched, embarrassed
+  pose(b, { hip:[.12, .12], knee:[.3, .3], arm:[.95, .95], out:[-.55, -.55], elbow:[1.3, 1.3] });   // both hands cover up in front
+  if(k > 1.2 && !b.nudged){ b.nudged = true;
+    walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:b.out.clone(), yaw0:player.yaw, yaw1:yawTo(b.out, b.look), pitch0:player.pitch }; }
+  if(!inside && b.nudged && k > 3){   // player is out: back to normal
+    b.shy = 0; b.bubble.visible = false; b.cheeks.visible = false; b.up.rotation.x = 0; b.g.position.y = 0; }
+}
+/* --- IT Quiz Hunt: glowing "?" markers. Engine, scoring and pop-ups are in the page script (Quiz). --- */
+// where each spot from quiz/questions.js stands on the floor (plan px, same units as PLAN); all walkable
+const SPOTS = { entrance:[85,138], vip1:[100,76], vip2:[180,65], vip3:[92,295], vip4:[92,205], buffet:[316,90], bar:[90,470],
+  sitting:[215,240], sitting2:[215,420], tree:[372,205], dance:[389,300], dance2:[440,400], djside:[330,478], resting:[235,565],
+  corridorL:[137,300], corridorR:[291,330], topcorr:[195,178] };
+const LVL_COL = { easy:0x39FF88, medium:0x22D3EE, hard:0xFF2E88 };
+const quizMarkers = [], quizHud = document.getElementById('quiz-hud');
+let quizCooldown = null, quizPending = null, huntPending = false;   // quizCooldown = where a pop-up was closed: nothing auto-opens until the player steps away
+function badgeMat(text, color){   // round badge drawn on a canvas (no image files, so it also works from file://)
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.beginPath(); x.arc(64,64,56,0,Math.PI*2); x.fillStyle = color; x.fill(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke();
+  x.fillStyle = '#0B0710'; x.font = '900 78px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({ map:t, transparent:true, toneMapped:false, depthWrite:false });
+}
+const hex = n => '#' + n.toString(16).padStart(6,'0');
+const qMats = { easy:badgeMat('?', hex(LVL_COL.easy)), medium:badgeMat('?', hex(LVL_COL.medium)), hard:badgeMat('?', hex(LVL_COL.hard)),
+  ok:badgeMat('✓', '#39FF88'), no:badgeMat('✗', '#8A8094') };
+function buildQuizMarkers(){
+  if(!Quiz) return;
+  const used = {}, ringGeo = new THREE.RingGeometry(.42, .6, 40), beamGeo = new THREE.CylinderGeometry(.32, .32, 3.4, 20, 1, true);
+  ringGeo.rotateX(-Math.PI/2);
+  Quiz.questions.forEach((q,i)=>{
+    const s = SPOTS[q.spot]; if(!s){ console.warn('quiz: unknown spot', q.spot); return; }
+    const pos = toW(s[0], s[1]);
+    if(blocked(pos.x, pos.z)) console.warn('quiz: spot is inside a wall', q.spot);
+    const col = LVL_COL[q.level], g = new THREE.Group(); g.position.copy(pos); g.visible = false; scene.add(g);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.9, toneMapped:false, side:THREE.DoubleSide }));
+    ring.position.y = .05; g.add(ring);
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.16, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, toneMapped:false }));
+    beam.position.y = 1.7; g.add(beam);
+    const sp = new THREE.Sprite(qMats[q.level]); sp.scale.setScalar(.85); sp.position.y = 2.05; sp.userData.quiz = q.id; g.add(sp);
+    quizMarkers.push({ q, g, ring, beam, sp, pos, phase:i });
+  });
+  Quiz.onChange(refreshQuiz); refreshQuiz();
+  Quiz.hooks.onOpen  = ()=>{ keys.clear(); joy.reset(); walkTo = null; };
+  Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
+  Quiz.hooks.goTo    = id => quizGo(id);
+  quizHud.addEventListener('click', ()=>Quiz.panel());
+}
+function refreshQuiz(){
+  const act = Quiz.active(), ids = new Set(act.map(q=>q.id));
+  const shown = {};   // one marker per spot: the first unanswered open question there (else the last answered one)
+  quizMarkers.forEach(m=>{ if(!ids.has(m.q.id)) return; const c = shown[m.q.spot];
+    if(!c || (Quiz.result(c.q.id) && (!Quiz.result(m.q.id) || c.q.round < m.q.round))) shown[m.q.spot] = m; });
+  quizMarkers.forEach(m=>{
+    const a = Quiz.result(m.q.id);
+    m.g.visible = shown[m.q.spot] === m;
+    m.sp.material = a ? (a.ok ? qMats.ok : qMats.no) : qMats[m.q.level];
+    m.sp.scale.setScalar(a ? .55 : .85); m.beam.visible = !a; m.ring.material.opacity = a ? .3 : .9;
+  });
+  const found = act.filter(q=>Quiz.result(q.id)).length, nr = Quiz.nextRound();
+  quizHud.textContent = act.length ? `🧠 ${found}/${act.length} · ${Quiz.total()} pts` : Quiz.isClosed() ? '🧠 Hunt over' : nr ? `🧠 Quiz opens ${Quiz.day(nr)}` : '🧠 Quiz';
+}
+// walk up to an unanswered "?" and its question pops up
+function quizProximity(){
+  if(!quizMarkers.length || Quiz.isOpen() || (walkTo && walkTo.teleport)) return;
+  if(quizPending){ const m = quizPending; quizPending = null; if(Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 2.5) return Quiz.open(m.q.id); }
+  for(const m of quizMarkers){
+    if(!m.g.visible || Quiz.result(m.q.id)) continue;
+    const d = Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z);
+    if(quizCooldown){ if(Math.hypot(quizCooldown.x-player.pos.x, quizCooldown.z-player.pos.z) > 1.6) quizCooldown = null; else return; }
+    if(d < 1.3){ Quiz.open(m.q.id); return; }
+  }
+}
+const sightRay = new THREE.Raycaster();
+function clearSight(a, b){   // no wall between two floor points (checked at knee and eye height)
+  const dir = new THREE.Vector3(b.x-a.x, 0, b.z-a.z), len = dir.length(); dir.normalize();
+  return [.5, 1.6].every(h=>{ sightRay.set(new THREE.Vector3(a.x, h, a.z), dir); sightRay.far = len; return !sightRay.intersectObjects(occluders, false).length; });
+}
+// tap a far "?" (or pick one in the progress panel): glide next to it, then it opens
+function quizGo(id){
+  const m = quizMarkers.find(x=>x.q.id===id); if(!m) return;
+  if(mode==='intro'){ huntPending = false; endIntro(); }
+  if(mode==='walk' && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 4){ walkTo = null; Quiz.open(id); return; }
+  if(mode!=='walk') setMode('walk');
+  const d = new THREE.Vector3(player.pos.x-m.pos.x, 0, player.pos.z-m.pos.z); if(d.lengthSq() < 1e-4) d.set(1,0,0); d.normalize();
+  let st = null;   // a free spot ~2.3 away (towards the player first, then around the marker), so the "?" stays in view
+  for(const r of [2.3, 1.6]) for(let k = 0; k < 8 && !st; k++){ const a = Math.atan2(d.z, d.x) + (k%2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/4;
+    const p = m.pos.clone().add(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r)); if(!blocked(p.x, p.z) && clearSight(p, m.pos)) st = p; }
+  if(!st){ console.warn('quiz: no free stand spot near', m.q.spot); st = m.pos.clone(); }
+  quizCooldown = null; quizPending = m;
+  walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:st, yaw0:player.yaw, yaw1:yawTo(st, m.pos), pitch0:player.pitch };
+}
+// "Start hunting" button on the page
+window.mapStartHunt = ()=>{
+  document.getElementById('map').scrollIntoView({ behavior:'smooth' });
+  if(!entered){ huntPending = true; document.getElementById('start-walk').click(); if(mode==='intro') return; huntPending = false; }
+  else if(phoneMQ.matches && !isFull()){ startEl.classList.add('hide'); setFull(true); }
+  Quiz && Quiz.panel();
+};
+
+/* --- full screen: phones use a fixed overlay (works on iOS too), desktop uses the Fullscreen API --- */
+const startEl = document.getElementById('map-start'), fullBtn = document.getElementById('full-btn');
+const isFull = () => mapFrame.classList.contains('full') || document.fullscreenElement === mapFrame;
+function onFullChange(){
+  const f = isFull();
+  fullBtn.textContent = f ? '✕' : '⛶'; fullBtn.setAttribute('aria-label', f ? 'Close full screen' : 'Full screen');
+  (f ? mapFrame : document.body).appendChild(toastEl);   // keep toasts visible in full screen
+}
+function setFull(on){
+  if(phoneMQ.matches || !mapFrame.requestFullscreen){
+    mapFrame.classList.toggle('full', on); document.documentElement.classList.toggle('map-open', on);
+    if(!on){ keys.clear(); setStartCard(true); startEl.classList.remove('hide'); }   // back in the page: card again, so swipes scroll the page
+    onFullChange();
+  } else if(on) mapFrame.requestFullscreen().catch(()=>{});
+  else if(document.fullscreenElement) document.exitFullscreen();
+}
+document.addEventListener('fullscreenchange', onFullChange);
+fullBtn.addEventListener('click', ()=>setFull(!isFull()));
+
+/* --- start card --- */
+let entered = false;
+function setStartCard(again){
+  document.getElementById('start-eyebrow').textContent = again ? '3D party map' : "You're at the entrance";
+  document.getElementById('start-title').textContent = again ? 'Back to the party?' : 'Walk into the party';
+  document.getElementById('start-help').innerHTML = isTouch
+    ? 'Joystick = walk · swipe = look around<br>Tap a spot to walk there · tap a room to go in'
+    : '↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click a room to go in';
+  document.getElementById('start-walk').textContent = again ? '▶ Open the map' : '▶ Enter the party';
+}
+setStartCard(false);
 document.getElementById('start-walk').addEventListener('click', ()=>{
-  document.getElementById('map-start').classList.add('hide');
+  startEl.classList.add('hide');
+  if(phoneMQ.matches) setFull(true);
   mapFrame.focus({preventScroll:true});
+  if(entered) return;
+  entered = true; fpsWatch = { t:-1, n:0 };
+  quizHud.hidden = !quizMarkers.length;
+  setTimeout(()=>mapFrame.classList.add('help-seen'), 12000);   // controls help fades out after a while (comes back on hover)
+  let seen = false; try { seen = sessionStorage.getItem('introSeen')==='1'; sessionStorage.setItem('introSeen','1'); } catch(e){}
+  if(seen || matchMedia('(prefers-reduced-motion: reduce)').matches){ player.pos.copy(START); setMode('walk'); }
+  else startIntro();
 });
 
-const zoneLabels = []; scene.traverse(o=>{ if(o.isCSS2DObject && (o.element.classList.contains('zlabel') || o.element.querySelector('.head3d'))) zoneLabels.push(o); });
-const _lp = new THREE.Vector3();
-function fadeLabels(){ zoneLabels.forEach(o=>{ let op = 1; if(mode==='walk'){ o.getWorldPosition(_lp); const d = Math.hypot(_lp.x-player.pos.x, _lp.z-player.pos.z); const near = o.element.classList.contains('zlabel') ? 12 : 15; op = d<near ? 1 : d>near+5 ? 0 : 1-(d-near)/5; o.element.style.pointerEvents = op<.2 ? 'none' : ''; } o.element.style.opacity = op; }); }
+/* --- graphics quality: auto (device + frame rate) with a manual High / Low switch --- */
+const qualityBtn = document.getElementById('quality-btn');
+let quality = null, manualQuality = false, fpsWatch = null;
+try { const q = localStorage.getItem('mapQuality'); if(q==='high' || q==='low'){ quality = q; manualQuality = true; } } catch(e){}
+if(!quality){
+  const weak = isTouch || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  quality = weak ? 'low' : 'high';
+}
+function setQuality(q, manual){
+  quality = q; const hi = q==='high';
+  renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : 1.25));
+  renderer.shadowMap.enabled = hi; key.castShadow = hi;
+  decorLights.forEach(l=>l.visible = hi);
+  buddies.forEach(b=>b.g.visible = hi || !b.extra);   // Low: fewer people on the floor
+  hemi.intensity = hi ? .85 : 1.7;   // High: a bit dimmer so the club + room lights stand out
+  snowGeo.setDrawRange(0, hi ? SNOW : 250);
+  scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate = true); });
+  qualityBtn.innerHTML = `⚙ <span class="t">Graphics: </span>${hi ? 'High' : 'Low'}`;
+  if(manual){ manualQuality = true; try { localStorage.setItem('mapQuality', q); } catch(e){} }
+  resize();
+}
+qualityBtn.addEventListener('click', ()=>{ setQuality(quality==='high' ? 'low' : 'high', true); toast(quality==='high' ? 'Graphics: High ✨' : 'Graphics: Low (smoother) 🚀'); });
+
+/* --- resize (also catches full screen and the phone overlay) --- */
+function resize(){
+  const w = host.clientWidth, h = host.clientHeight; if(!w || !h) return;
+  camera.aspect = w/h; if(mode==='walk') camera.fov = walkFov(); camera.updateProjectionMatrix();
+  renderer.setSize(w,h); labelRenderer.setSize(w,h);
+  snowMat.uniforms.scale.value = renderer.domElement.height/2;
+  applyLabelText();
+  if(mode==='map' && lastView==='overview'){ if(fly) flyTo('overview'); else snapOverview(); }
+}
+new ResizeObserver(resize).observe(host);
+
 buildColliders();
+buildQuizMarkers();
 player.pos.copy(START);
-setMode('walk');
+setQuality(quality);
+setMode('map'); snapOverview();
 
 /* ---- animate ---- */
 const clock = new THREE.Clock();
-let heroVisible = true;
-new IntersectionObserver(([e])=>{ heroVisible = e.isIntersecting; }).observe(document.getElementById('map'));
+let mapVisible = true, frameN = 0;
+new IntersectionObserver(([e])=>{ mapVisible = window.mapOnScreen = e.isIntersecting; }).observe(mapFrame);
 function animate(){
   requestAnimationFrame(animate);
-  if(!heroVisible) return;
-  const dt = clock.getDelta(), t = clock.elapsedTime;
+  const dt = Math.min(clock.getDelta(), .1);       // no big jumps after scrolling away or switching tabs
+  if(!mapVisible) return;
+  frameN++;
+  if(!entered && frameN % 3) return;               // behind the start card: ~20 fps is plenty
+  const t = clock.elapsedTime;
   const beat = (Math.sin(t*8)+1)/2;
-  speakers.forEach((s,i)=>{ s.scale.setScalar(1+beat*.25); s.material.emissiveIntensity=.6+beat*2; });
+  speakers.forEach(s=>{ s.scale.setScalar(1+beat*.25); s.material.emissiveIntensity=.6+beat*2; });
   beams.forEach((b,i)=>{ b.rotation.z=Math.sin(t*1.2+i)*.6; b.rotation.x=Math.cos(t*.9+i)*.4; });
   decks.forEach(d=>d.rotation.y+=dt*4);
   if(djFront) djFront.material.emissive.setHSL((t*.1)%1,.9,.5);
   djLight.color.setHSL((t*.15)%1,1,.6);
-  if(Math.floor(t*4)!==animate._lt){ animate._lt=Math.floor(t*4); tiles.forEach(tl=>{ tl.material.emissive.setHex(rand(tileColors)); tl.material.emissiveIntensity=Math.random()*.9+.1; }); }
+  // dance floor: calm pulsing glow, a quarter of the tiles change colour twice a second
+  tileMats.forEach((m,i)=>{ m.emissiveIntensity = .18 + .32*(.5+.5*Math.sin(t*2.2+i*1.3)); });
+  if(Math.floor(t*2)!==animate._lt){ animate._lt=Math.floor(t*2); tiles.forEach(tl=>{ if(Math.random()<.25) tl.material = rand(tileMats); }); }
   bulbs.forEach((b,i)=>b.material.emissiveIntensity = 1.5+Math.sin(t*3+i)*1.5);
   star.rotation.y += dt;
   spinners.forEach(b=>b.rotation.y += dt*.8);
   chevrons.forEach(o=>{ const f=(o.off + t*.12)%1; o.c.position.x=o.a.x+(o.b.x-o.a.x)*f; o.c.position.z=o.a.z+(o.b.z-o.a.z)*f; o.c.material.opacity = Math.sin(f*Math.PI); });
-  const p = snow.geometry.attributes.position.array;
-  for(let i=0;i<SNOW;i++){ p[i*3+1]-=dt*(.6+(i%5)*.15); p[i*3]+=Math.sin(t+i)*.002; if(p[i*3+1]<0) p[i*3+1]=14; }
-  snow.geometry.attributes.position.needsUpdate = true;
-  if(mode==='walk') walkUpdate(dt); else mapUpdate(dt);
+  snowMat.uniforms.t.value = t;
+  clubUpdate(t);
+  buddiesUpdate(t, dt);
+  quizMarkers.forEach(m=>{ if(!m.g.visible) return; m.sp.position.y = 2.05 + Math.sin(t*2.4 + m.phase)*.12; m.ring.rotation.y += dt*1.5;
+    if(m.beam.visible) m.beam.material.opacity = .12 + .08*(.5+.5*Math.sin(t*3 + m.phase)); });
+  if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
+  if(frameN % (mode==='intro' ? 2 : 5) === 0) updateLabels();
+  // first seconds after entering: drop to Low graphics if this device can't keep up
+  if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
+    if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;
+      if(fps < 40 && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }
   renderer.render(scene,camera);
   labelRenderer.render(scene,camera);
 }
 animate();
-
-addEventListener('resize',()=>{
-  const w=host.clientWidth,h=host.clientHeight;
-  camera.aspect=w/h; camera.updateProjectionMatrix();
-  renderer.setSize(w,h); labelRenderer.setSize(w,h);
-});
-window.addEventListener('load',()=>document.getElementById('loader').classList.add('hide'));
-setTimeout(()=>document.getElementById('loader').classList.add('hide'), 4000);
-
-/* ---------------- page fun ---------------- */
-// random face stickers on perk cards
-document.querySelectorAll('.rand-face').forEach(img=>{ img.src = rand(FACES); img.style.transform = `rotate(${Math.round(Math.random()*30-15)}deg)`; });
-
-// legends speak
-document.querySelectorAll('.legend').forEach(l=>l.addEventListener('click',()=>toast(l.dataset.say)));
-
-// reveal on scroll
-const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.15});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-
-// countdown to Fri 18 Dec 2026, 6:00 PM Sri Lanka time
-const PARTY = new Date('2026-12-18T18:00:00+05:30').getTime();
-const pad = n => String(n).padStart(2,'0');
-function tick(){
-  let d = Math.max(0, PARTY - Date.now())/1000;
-  document.getElementById('cd-d').textContent = pad(Math.floor(d/86400));
-  document.getElementById('cd-h').textContent = pad(Math.floor(d%86400/3600));
-  document.getElementById('cd-m').textContent = pad(Math.floor(d%3600/60));
-  document.getElementById('cd-s').textContent = pad(Math.floor(d%60));
-}
-tick(); setInterval(tick,1000);
-
-// peekaboo heads from random edges
-function peek(){
-  if (document.hidden || window.scrollY < innerHeight*.6) return;
-  const img = document.createElement('img'); img.className='peek'; img.src=rand(FACES); img.alt='';
-  const side = rand(['left','right','bottom']);
-  const off = 20 + Math.random()*60;
-  if(side==='left'){ img.style.left='-130px'; img.style.top=off+'%'; }
-  if(side==='right'){ img.style.right='-130px'; img.style.top=off+'%'; }
-  if(side==='bottom'){ img.style.bottom='-130px'; img.style.left=off+'%'; }
-  document.body.appendChild(img);
-  const dist = side==='bottom' ? 'translateY(-110px) rotate(8deg)' : side==='left' ? 'translateX(100px) rotate(20deg)' : 'translateX(-100px) rotate(-20deg)';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>img.style.transform=dist));
-  img.addEventListener('click',()=>{ toast(rand(LINES)); confetti(40); });
-  setTimeout(()=>{ img.style.transform='none'; setTimeout(()=>img.remove(),600); }, 2600);
-}
-setInterval(peek, 7000);
-
-// confetti
-function confetti(n=120){
-  const cols=['#FF3B4E','#FFC857','#22D3EE','#39FF88','#FF2E88','#A855F7','#fff'];
-  for(let i=0;i<n;i++){
-    const c=document.createElement('i'); c.className='confetti';
-    c.style.left=Math.random()*100+'vw'; c.style.background=rand(cols);
-    c.style.animationDuration=(2+Math.random()*2.5)+'s'; c.style.animationDelay=(Math.random()*.6)+'s';
-    document.body.appendChild(c); setTimeout(()=>c.remove(),5500);
-  }
-}
-document.getElementById('rsvp-btn').addEventListener('click',()=>{ confetti(); toast("You're in! See you on the dance floor 🕺"); });
+window.mapReady = true;   // tells the page script the 3D map started fine
 </script>
 </body>
 </html>
