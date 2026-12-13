@@ -18,7 +18,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   card appears in the map).
 - Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px).
   `assets/og.jpg` = 1200×630 link preview, `assets/icon-180.png` = home-screen icon. Originals stay as sources.
-- After deploying, set og:image / og:url in the <head> to the full https:// URL.
+- Hosted on GitHub Pages from main (root): https://sanjula39.github.io/xmax-party-invitation/ ; og:image / og:url in the <head> use that full URL.
 - Three.js 0.170 via import map from jsDelivr; CSS2DRenderer for the zone labels and the
   bobble-head stickers that float in the 3D scene.
 - Must keep working when `index.html` is opened directly from disk (file://), so: no
@@ -69,6 +69,14 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      dancers, DJ, sitters, sleepers, one per washroom). Washroom gag `washUpdate`: shy, office-safe, player
      nudged back out. **Club lights** on the dance floor: `clubLights` + `clubUpdate` (additive fakes; 2 real
      SpotLights only on High via `decorLights`).
+   - **Karaoke corner / the Mic Tysons** (`KARAOKE`, `micTysons`, `karaokeUpdate`, `speakerUpdate`): two elf buddies (`makeBuddy` opts
+     `elf`, `shades`, `mic`) sing on the left edge of the dance floor next to a JBL-style party speaker (light rings pulse). Their real faces
+     float above them as bobble heads (assets/opt/faces/elf-*.png). Walk up in walk mode and they turn their backs and refuse the mic
+     (lines: `MIC_LINES` in the page script, shared via window). Page: "The Mic Tysons" card under the Legends (#mic-tysons, photo
+     assets/opt/mic-tysons.jpg cropped from assets/mic-tysons.jpg, "Ask for the mic" button never succeeds).
+   - **Christmas music** (`Music` in the page script): public-domain carols (Jingle Bells, We Wish You a Merry Christmas,
+     Deck the Halls) synthesized live with Web Audio (no audio files). 🎵 button bottom-left (hidden while the phone map overlay is open);
+     "Enter the party" starts it unless switched off before (localStorage `music-v1`). Songs are `SONGS`: melody "note:beats" + one chord per bar.
    - Personal invite links: `?to=Name` shows a greeting pill in the hero (page script, kept in sessionStorage).
 4. IT Quiz Hunt section (#quiz). What's on, Legends, Dress code, "See you there" (#join: add to calendar .ics + Google
    Calendar; RSVP was removed on purpose).
@@ -80,8 +88,8 @@ The bar and the dinner room keep their original places (bar on the left wall bel
 The layout lives in the `PLAN` array in index.html (one entry per area, in plan px:
 x, y, w, h + a `type`). `toW()` turns plan px into world units (K = 0.055): plan top = back wall, plan bottom (washrooms) = front.
 Back wall, left to right: VIP 1, VIP 2, Dinner / Buffet (door 'x-' at doorAt 120, on its hall side below VIP 2). Left wall: VIP 1, entrance lobby (door at ENTRANCE, y 125),
-VIP 4, VIP 3, Bar (doors 'x+'). All four VIP rooms are the same size (120 x 90). Right side: Christmas tree (TREE_AT) between the
-dinner room and the dance floor, DJ under the dance floor. Middle: sitting area. `PARTITION_Y` (505) = wall to the back band:
+VIP 4, VIP 3, Bar (doors 'x+'). VIP 1-4 are the same size (120 x 90). Right side: VIP 5 (100 x 90, door 'z+' onto the dance floor) on the
+right wall under the dinner room, the Christmas tree (TREE_AT) in the hall left of VIP 5, dance floor below, DJ under the dance floor. Middle: sitting area. `PARTITION_Y` (505) = wall to the back band:
 male washroom | resting area | ladies washroom (door gaps in PARTITION_GAPS).
 A PLAN entry may set `doorAt` (plan px along its door side) for an off-centre door; `doorOff(r)` → `curDoorOff` → lowWalls.
 Walled rooms (`WALLED`: vip, dining, bar, wash) build their walls with `lowWalls`; `skipSides(r)` (via `curSkip`) leaves out a side
@@ -90,7 +98,7 @@ VIP, dinner and bar walls are frosted glass (`frostedGlass(tint)`: alphaMap canv
 frame drawn as instanced 'frame' boxes (`put`). Instanced meshes are skipped by `buildColliders` (their bounds cover the whole
 floor); the glass wall boxes themselves are the colliders. Every VIP room has a lounge (sofa, coffee table) and an office corner
 (desk, laptop, lamp, office chair) on its left wall; VIP 1 has a big smart TV on the back wall (`tvTex`) with the sofa facing it.
-The bar counter sits near the back wall (`cz`) with stools and high tables in front; the bar door is on its right ('x+').
+The bar keeps the label 'Bar'; its name 'සිහින Villa' is a neon canvas sign on top of its hall-side glass wall, over the door. The bar counter sits near the back wall (`cz`) with stools and high tables in front; the bar door is on its right ('x+').
 Wall-mounted things in rooms stand .2 in from the room edge so they stay clear of the outer walls.
 `ROUTES` = guest walking paths (moving gold arrows). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:
 move them with the rooms. Each `type` has a builder in `builders` (vip, dining, bar, sitting, dance, dj, resting, wash).

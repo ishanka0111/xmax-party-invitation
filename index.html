@@ -6,11 +6,12 @@
 <title>IT Blast — Year-End Christmas Party 2026</title>
 <meta name="description" content="IT Blast Year-End Christmas Party — Friday 18 December, 6:30 PM, Nugegoda IT Premises. Fun games, unlimited food & drinks, gifts for game winners.">
 <meta name="theme-color" content="#0B0710">
-<!-- link preview (WhatsApp / Teams / Slack). After deploying, change og:image + og:url to the full https:// address. -->
+<!-- link preview (WhatsApp / Teams / Slack): og:image + og:url must be full https:// addresses (GitHub Pages) -->
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://sanjula39.github.io/xmax-party-invitation/">
 <meta property="og:title" content="You're invited: IT Blast Year-End Christmas Party 🎄">
 <meta property="og:description" content="Fri 18 Dec · 6:30 PM · Nugegoda IT Premises. Fun games, unlimited food & drinks, gifts for game winners.">
-<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image" content="https://sanjula39.github.io/xmax-party-invitation/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -201,6 +202,30 @@
         <h3>Principal Chill Engineer</h3><p>Forgot the costume. Found the tinsel.</p><span class="tag">Production ready</span>
       </div>
     </div>
+    <!-- the two elves: karaoke mic hogs -->
+    <div class="mic-tysons" id="mic-tysons">
+      <figure class="mt-photo">
+        <img src="assets/opt/mic-tysons.jpg" alt="Two grinning elves, each gripping a microphone" loading="lazy" width="710" height="780">
+        <span class="mt-belt">🏆 Undisputed karaoke champs</span>
+      </figure>
+      <div class="mt-copy">
+        <div class="eyebrow">Special guests · karaoke corner</div>
+        <h3>The <em>Mic Tysons</em></h3>
+        <p>Two elves. Two mics. Zero sharing. They grabbed the karaoke mics at one office party and nobody has seen them let go since.
+          You'll find them next to the dance floor in the 3D map, guarding the JBL.</p>
+        <ol class="mt-rules">
+          <li>The mic belongs to the Mic Tysons.</li>
+          <li>Want a song? Request it. They'll sing it.</li>
+          <li>Duets are allowed. With each other.</li>
+          <li>See rule 1.</li>
+        </ol>
+        <div class="mt-actions">
+          <button class="cta mt-ask" id="mt-ask" type="button">🎤 Ask for the mic</button>
+          <a class="mt-map" href="#map">Find them in the 3D map →</a>
+        </div>
+        <p class="mt-tries" id="mt-tries" aria-live="polite"></p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -232,6 +257,10 @@
 </section>
 
 <footer>IT Blast · Year-End Christmas Party 2026 · Made with way too many Santa hats</footer>
+<button class="music-btn" id="music-btn" type="button" aria-pressed="false" aria-label="Play Christmas music" title="Play Christmas music">
+  <span class="music-ico" aria-hidden="true">🎵</span><span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="music-txt">Music <b id="music-now">off</b></span>
+</button>
 <div class="toast" id="toast"></div>
 
 <script src="quiz/questions.js"></script>
@@ -286,6 +315,24 @@ document.querySelectorAll('.legend').forEach(l=>{
   l.addEventListener('click', ()=>toast(l.dataset.say));
   l.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toast(l.dataset.say); } });
 });
+
+// the Mic Tysons never pass the mic (lines shared with the 3D map: window.MIC_LINES)
+const MIC_LINES = [
+  "Mic? What mic? 🎤", "Sorry, this mic is in a long-term relationship 💍", "Next song is also ours 🎶",
+  "Get your own mic, bro 😤", "We take requests. We don't take turns.", "You can hold the JBL. Not the mic.",
+  "One more song. Then one more. Then one more…", "This mic has root access. You don't. 🔒",
+  "Mic sharing is deprecated since v1.0", "Pull request to share the mic: rejected ❌"
+];
+window.MIC_LINES = MIC_LINES;
+{
+  const ask = document.getElementById('mt-ask'), tries = document.getElementById('mt-tries'); let n = 0;
+  if(ask) ask.addEventListener('click', () => {
+    n++; toast(n >= 7 ? "Fine. Here's the mic… 🎤 …psych! 😂" : MIC_LINES[(n-1) % MIC_LINES.length]);
+    if(n >= 7) confetti(40);
+    tries.textContent = n === 1 ? 'Attempts to get the mic: 1. Success rate: 0%.' : `Attempts to get the mic: ${n}. Success rate: still 0%.`;
+    ask.classList.remove('wiggle'); void ask.offsetWidth; ask.classList.add('wiggle');
+  });
+}
 
 // reveal on scroll
 const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.15});
@@ -370,7 +417,7 @@ const Quiz = (()=>{
   let data; try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ data = {}; }
   data.answers = data.answers || {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} };
-  const SPOT_NAMES = { entrance:'by the Entrance', vip1:'in VIP Room 1', vip2:'in VIP Room 2', vip3:'in VIP Room 3', vip4:'in VIP Room 4',
+  const SPOT_NAMES = { entrance:'by the Entrance', vip1:'in VIP Room 1', vip2:'in VIP Room 2', vip3:'in VIP Room 3', vip4:'in VIP Room 4', vip5:'in VIP Room 5',
     buffet:'in the Dinner / Buffet room', bar:'in front of the Bar', sitting:'in the Sitting Area', sitting2:'at the far end of the Sitting Area',
     tree:'next to the Christmas Tree', dance:'on the Dance Floor', dance2:'in the corner of the Dance Floor', djside:'next to the DJ',
     resting:'in the Resting Area', corridorL:'in the left corridor', corridorR:'in the right corridor', topcorr:'in the top corridor' };
@@ -506,6 +553,190 @@ const Quiz = (()=>{
   return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, day, isClosed, preview,
     isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
 })();
+
+/* ================= CHRISTMAS MUSIC =================
+   Public-domain carols played live with the Web Audio API: music-box melody, soft chord pad, bass,
+   sleigh bells and a little reverb. No audio files, so it works offline and from file://.
+   Browsers only allow sound after a click: the 🎵 button toggles it, and "Enter the party" starts it
+   unless the guest switched it off before (localStorage 'music-v1'). */
+const Music = (() => {
+  // melody: "note:beats" (r = rest), chords: one per bar ("F/G" = half a bar each)
+  const SONGS = [
+    { title:'Jingle Bells', bpm:150, bar:4, bells:2,
+      mel:`G4:1 E5:1 D5:1 C5:1 G4:3 G4:.5 G4:.5 G4:1 E5:1 D5:1 C5:1 A4:4 A4:1 F5:1 E5:1 D5:1 B4:4 G5:1 G5:1 F5:1 D5:1 E5:4
+           G4:1 E5:1 D5:1 C5:1 G4:4 G4:1 E5:1 D5:1 C5:1 A4:3 A4:1 A4:1 F5:1 E5:1 D5:1 G5:1 G5:1 G5:1 G5:1 A5:1 G5:1 F5:1 D5:1 C5:2 r:2
+           E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+           E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4`,
+      chords:'C C C F Dm G G C  C C C F Dm G G C  C C C C F C G G  C C C C F C G C' },
+    { title:'We Wish You a Merry Christmas', bpm:168, bar:3, bells:1, pickup:1,
+      mel:`G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2
+           G4:1 C5:1 C5:1 C5:1 B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 D5:1 E5:1 D5:1 C5:1 G5:1 G4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3`,
+      chords:'C F D G E Am F/G C  C G F G C C F/G C' },
+    { title:'Deck the Halls', bpm:132, bar:4, bells:2,
+      mel:`G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2
+           G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2
+           D5:1.5 E5:.5 F5:1 D5:1 E5:1.5 F5:.5 G5:1 D5:1 E5:.5 F#5:.5 G5:1 A5:.5 B5:.5 C6:1 B5:1 A5:1 G5:2
+           G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5:1 D5:1 C5:2`,
+      chords:'C C G/C G/C  C C G/C G/C  G C D G  C C F G/C' },
+  ];
+  const KEY = 'music-v1', btn = document.getElementById('music-btn'), now = document.getElementById('music-now');
+  const SEMI = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  const midi = n => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); return 12*(+m[3]+1) + SEMI[m[1]] + (m[2]==='#' ? 1 : m[2]==='b' ? -1 : 0); };
+  const hz = m => 440 * Math.pow(2, (m-69)/12);
+  const chordNotes = c => { const m = /^([A-G])(#|b)?(m)?/.exec(c); const root = midi(m[1]+(m[2]||'')+'3'); return [root, root + (m[3] ? 3 : 4), root + 7]; };
+  // pre-parse each song into timed events (beats)
+  SONGS.forEach(s => {
+    let t = 0; s.notes = s.mel.trim().split(/\s+/).map(tok => { const [n, d] = tok.split(':'); const e = { t, d:+d, m: n==='r' ? null : midi(n) }; t += +d; return e; });
+    s.len = t; s.chordList = [];
+    const off = s.pickup || 0;
+    s.chords.trim().split(/\s+/).forEach((c, i) => { const parts = c.split('/'), w = s.bar/parts.length;
+      parts.forEach((p, j) => s.chordList.push({ t: off + i*s.bar + j*w, d: w, notes: chordNotes(p) })); });
+  });
+
+  let carolBus, djBus, djSynth, djLevel = 0, djShown = 0, djActive = false, djT0 = 0, djStep = 0, djOffAt = 0;   // DJ set (dance floor)
+  let ctx = null, master, wet, noiseBuf, on = false, timer = null, song = 0, songStart = 0, nextNote = 0, nextChord = 0, nextBeat = 0;
+  function setup(){
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return false;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
+    carolBus = ctx.createGain(); carolBus.connect(master);                                    // carols (ducked near the dance floor)
+    djBus = ctx.createGain(); djBus.gain.value = 0; djBus.connect(master);                     // DJ set (fades in on the dance floor)
+    djSynth = ctx.createGain(); djSynth.connect(djBus);                                        // DJ bass + synths, pumped by the kick
+    // small hall reverb from a generated impulse
+    const len = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for(let ch=0; ch<2; ch++){ const d = ir.getChannelData(ch); for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
+    const conv = ctx.createConvolver(); conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .28; wet.connect(conv); conv.connect(carolBus);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
+    return true;
+  }
+  const out = (node, dry=1, rev=1) => { const g = ctx.createGain(); g.gain.value = dry; node.connect(g); g.connect(carolBus); if(rev){ const r = ctx.createGain(); r.gain.value = rev; node.connect(r); r.connect(wet); } };
+  function bell(m, t, d){   // music box: sine + bright overtones, fast decay
+    const f = hz(m), g = ctx.createGain(), tail = Math.min(1.6, d*1.1 + .35);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t+.006); g.gain.exponentialRampToValueAtTime(.0008, t+tail);
+    [[1,1,'sine'],[2,.28,'sine'],[3,.08,'triangle'],[4.2,.05,'sine']].forEach(([mul, amp, type]) => {
+      const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.value = f*mul; a.gain.value = amp;
+      o.connect(a); a.connect(g); o.start(t); o.stop(t+tail+.05); });
+    out(g, 1, .9);
+  }
+  function pad(notes, t, d){
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t+.12); g.gain.setValueAtTime(.022, t+d-.08); g.gain.linearRampToValueAtTime(0, t+d+.25);
+    notes.forEach(m => [-6, 6].forEach(det => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m+12); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t+d+.3); }));
+    lp.connect(g); out(g, 1, 1.2);
+  }
+  function bass(m, t, d){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz(m-12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t+.01); g.gain.exponentialRampToValueAtTime(.001, t+Math.min(d, .9));
+    o.connect(g); o.start(t); o.stop(t+d); out(g, 1, .15);
+  }
+  function jingle(t, amp){   // sleigh bells: short burst of high noise
+    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf;
+    hp.type = 'highpass'; hp.frequency.value = 6500; g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(.001, t+.09);
+    s.connect(hp); hp.connect(g); s.start(t, Math.random()*.15, .12); out(g, 1, .4);
+  }
+  /* ---- DJ set: an original four-on-the-floor house loop, 124 BPM, A minor (Am F C G), made live like the carols ---- */
+  const DJ_BPM = 124, DJ_STEP = 60/DJ_BPM/4;
+  const DJ_BARS = [ { root:45, chord:[57,60,64] }, { root:41, chord:[53,57,60] }, { root:48, chord:[55,60,64] }, { root:43, chord:[55,59,62] } ];
+  function noise(t, dur, type, freq, amp, decay, dest, q=1){
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf;
+    f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(.0008, t+decay);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()*.5, dur);
+  }
+  function kick(t){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(46, t+.12);
+    g.gain.setValueAtTime(.95, t); g.gain.exponentialRampToValueAtTime(.001, t+.38);
+    o.connect(g); g.connect(djBus); o.start(t); o.stop(t+.4);
+    noise(t, .02, 'highpass', 3000, .12, .015, djBus);                                          // click
+    djSynth.gain.setValueAtTime(.3, t); djSynth.gain.linearRampToValueAtTime(1, t+.2);           // sidechain pump
+  }
+  function clap(t){ [0, .011, .023].forEach((o, k)=>noise(t+o, .2, 'bandpass', 1300, k===2 ? .32 : .2, k===2 ? .16 : .02, djBus, .9)); }
+  function hat(t, open){ noise(t, open ? .25 : .06, 'highpass', 7600, open ? .085 : .05, open ? .17 : .035, djBus); }
+  function synth(m, t, dur, { type='sawtooth', amp=.1, cut=2400, cutEnd=500, det=[0], dest=djSynth } = {}){
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 4;
+    f.frequency.setValueAtTime(cut, t); f.frequency.exponentialRampToValueAtTime(cutEnd, t+dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t+.005); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    det.forEach(d=>{ const o = ctx.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = d; o.connect(f); o.start(t); o.stop(t+dur+.02); });
+    f.connect(g); g.connect(dest);
+  }
+  function djTick(ahead){
+    while(djT0 + djStep*DJ_STEP < ahead){
+      const st = djStep++, t = djT0 + st*DJ_STEP, i = st % 16, bar = Math.floor(st/16), part = bar % 16, B = DJ_BARS[bar % 4];
+      if(i % 4 === 0) kick(t);
+      if(part >= 2 && (i === 4 || i === 12)) clap(t);
+      if(i % 4 === 2) hat(t, true); else if(i % 2 === 1 && part >= 1) hat(t, false);
+      if(i % 4 === 2) synth(B.root, t, .2, { amp:.22, cut:900, cutEnd:160, det:[0, 8] });       // off-beat bass
+      if(i === 11 || i === 15) synth(B.root+12, t, .1, { amp:.12, cut:1200, cutEnd:200 });
+      if(part >= 4 && [3, 6, 11, 14].includes(i)) B.chord.forEach(m=>synth(m, t, .22, { amp:.045, cut:3200, cutEnd:420, det:[-9, 9] }));   // chord stabs
+      if(part >= 8){ const arp = [0,1,2,1, 2,1,0,2]; synth(B.chord[arp[i % 8]] + 12, t, .12, { type:'square', amp:.022, cut:4200, cutEnd:900 }); }   // arp
+      if(i === 0 && part % 8 === 0) noise(t, 1.4, 'highpass', 5200, .07, 1.3, djBus);          // crash every 8 bars
+    }
+  }
+  // 0 = far from the dance floor, 1 = on it: the DJ set fades in and the carols dip
+  function setDJ(v){
+    v = Math.max(0, Math.min(1, v || 0));
+    if(Math.abs(v - djLevel) < .01 && !(v === 0 && djLevel !== 0)) return;
+    djLevel = v; if(!ctx || !on) return;
+    const t = ctx.currentTime;
+    carolBus.gain.setTargetAtTime(1 - .92*v, t, .35); djBus.gain.setTargetAtTime(v*.9, t, .35);
+    if(v > .01 && !djActive){ djActive = true; djT0 = t + .08; djStep = 0; }
+    if(v <= .01) djOffAt = t + 2;
+    const shown = v > .5 ? 1 : 0; if(shown !== djShown){ djShown = shown; render(); }
+  }
+  function startSong(i, at){
+    song = i % SONGS.length; songStart = at; nextNote = 0; nextChord = 0; nextBeat = 0;
+    if(now && !djShown) now.textContent = SONGS[song].title; if(btn) btn.title = 'Now playing: ' + SONGS[song].title + ' (click to stop)';
+  }
+  function tick(){   // look-ahead scheduler: books notes ~0.4 s ahead
+    const s = SONGS[song], spb = 60 / s.bpm, ahead = ctx.currentTime + .4;
+    if(djActive){ if(djLevel <= .01 && ctx.currentTime > djOffAt) djActive = false; else djTick(ahead); }
+    while(nextNote < s.notes.length && songStart + s.notes[nextNote].t*spb < ahead){
+      const n = s.notes[nextNote++]; if(n.m !== null) bell(n.m, songStart + n.t*spb, n.d*spb); }
+    while(nextChord < s.chordList.length && songStart + s.chordList[nextChord].t*spb < ahead){
+      const c = s.chordList[nextChord++], t = songStart + c.t*spb, d = c.d*spb;
+      pad(c.notes, t, d); bass(c.notes[0], t, d >= 2*spb ? 2*spb : d);
+      if(c.d >= 4 && s.bar === 4) bass(c.notes[2] - 12, t + 2*spb, 2*spb); }   // root on 1, fifth on 3
+    const beats = Math.ceil(s.len);
+    while(nextBeat < beats*2 && songStart + nextBeat*spb/2 < ahead){   // jingle on every off-beat, louder on 2 and 4
+      const b = nextBeat++, t = songStart + b*spb/2;
+      if(s.bells === 2) jingle(t, b % 2 ? .05 : (b/2) % 2 ? .09 : .025); else if(b % 2 === 0 && (b/2) % s.bar !== 0) jingle(t, .05); }
+    if(nextNote >= s.notes.length && ctx.currentTime > songStart + s.len*spb + .2)
+      startSong(song + 1, songStart + (s.len + s.bar) * spb);   // one bar of breath between songs
+  }
+  function render(){ if(!btn) return; btn.setAttribute('aria-pressed', on); btn.classList.toggle('on', on);
+    btn.setAttribute('aria-label', on ? 'Stop Christmas music' : 'Play Christmas music'); if(!on){ btn.title = 'Play Christmas music'; if(now) now.textContent = 'off'; } else if(now) now.textContent = djShown ? 'DJ set 🎧' : SONGS[song].title; }
+  function play(){
+    if(on) return; if(!ctx && !setup()){ toast('This browser can\'t play the music 😢'); return; }
+    on = true; ctx.resume();
+    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(.55, t+1.2);
+    startSong(song, t + .15); djActive = false; const lv = djLevel; djLevel = -1; setDJ(lv);
+    clearInterval(timer); timer = setInterval(tick, 100); tick(); render();
+  }
+  function stop(){
+    if(!on) return; on = false; render();
+    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t+.6);
+    clearInterval(timer); timer = null; setTimeout(() => { if(!on) ctx.suspend(); }, 700);
+  }
+  const pref = () => { try { return localStorage.getItem(KEY); } catch(e){ return null; } };
+  const setPref = v => { try { localStorage.setItem(KEY, v); } catch(e){} };
+  if(btn) btn.addEventListener('click', () => {
+    if(on){ stop(); setPref('off'); }
+    else { play(); setPref('on'); if(on) toast('🎶 Christmas music on'); } });
+  // "Enter the party" (a click, so sound is allowed) starts it, unless the guest switched it off before
+  const enter = document.getElementById('start-walk');
+  if(enter) enter.addEventListener('click', () => { if(pref() !== 'off') play(); });
+  // guests who turned it on last visit: start on their first tap anywhere
+  if(pref() === 'on'){ const first = e => { if(btn && btn.contains(e.target)) return;   // the music button handles its own click
+    removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); play(); };
+    addEventListener('pointerdown', first, true); addEventListener('keydown', first, true); }
+  // pause while the tab is hidden, carry on when it comes back
+  document.addEventListener('visibilitychange', () => { if(!ctx || !on) return;
+    if(document.hidden){ clearInterval(timer); ctx.suspend(); } else { ctx.resume(); startSong(song, ctx.currentTime + .15); if(djActive){ djT0 = ctx.currentTime + .08; djStep = 0; } timer = setInterval(tick, 100); } });
+  render();
+  return { play, stop, setDJ, isOn: () => on, songs: SONGS };
+})();
+window.Music = Music;
 </script>
 
 <!-- 3D map (Three.js from the CDN). If this fails, the page script above shows a friendly fallback. -->
@@ -575,23 +806,24 @@ const K = 0.055;                       // plan px -> world units
 const PW = 470, PH = 605;              // packed layout: rooms sit flush against each other and the outer walls
 const FLOOR_W = PW*K, FLOOR_D = PH*K;   // world x size (plan width), world z size (plan height)
 const toW = (px,py) => new THREE.Vector3((px - PW/2)*K, 0, (py - PH/2)*K);
-// all four VIP rooms are the same size (120 x 90 plan px = 6.6 x 5 m)
+// VIP 1-4 are the same size (120 x 90 plan px = 6.6 x 5 m); VIP 5 on the right wall is a little narrower (100 x 90)
 const PLAN = [
   { id:'vip1',    label:'VIP ROOM 1',    type:'vip',     x:0,   y:0,   w:120, h:90,  door:'z+' },
   { id:'vip2',    label:'VIP ROOM 2',    type:'vip',     x:120, y:0,   w:120, h:90,  door:'z+' },
   { id:'vip4',    label:'VIP ROOM 4',    type:'vip',     x:0,   y:160, w:120, h:90,  door:'x+' },
   { id:'vip3',    label:'VIP ROOM 3',    type:'vip',     x:0,   y:250, w:120, h:90,  door:'x+' },
+  { id:'vip5',    label:'VIP ROOM 5',    type:'vip',     x:370, y:150, w:100, h:90,  door:'z+' },   // right wall, under the dinner room, door onto the dance floor
   { id:'dining',  label:'DINNER / BUFFET',   type:'dining',  x:240, y:0,   w:230, h:150, door:'x-', doorAt:120 },   // door on the hall side, below VIP 2
   { id:'bar',     label:'BAR',           type:'bar',     x:0,   y:340, w:120, h:165, door:'x+' },
   { id:'sitting', label:'SITTING AREA',  type:'sitting', x:155, y:200, w:120, h:260 },
-  { id:'dance',   label:'DANCE FLOOR',   type:'dance',   x:308, y:225, w:162, h:220 },
+  { id:'dance',   label:'DANCE FLOOR',   type:'dance',   x:308, y:240, w:162, h:205 },
   { id:'dj',      label:'DJ',            type:'dj',      x:354, y:445, w:70,  h:60  },
   { id:'resting', label:'RESTING AREA',  type:'resting', x:70,  y:505, w:330, h:100 },
   { id:'washM',   label:'MALE WASHROOM', type:'wash',    x:0,   y:540, w:70,  h:65, tint:0x2E7BFF },
   { id:'washF',   label:'LADIES WASHROOM', type:'wash',  x:400, y:540, w:70,  h:65, tint:0xFF2E88 },
 ];
 const ENTRANCE = { x:0, y:125 };        // doorway on the left wall, in the lobby between VIP 1 and VIP 4
-const TREE_AT  = { x:430, y:188 };      // between the dinner / buffet room and the dance floor
+const TREE_AT  = { x:322, y:195 };      // in the hall left of VIP 5, between the dinner / buffet room and the dance floor
 // guest walking routes (plan px) — drawn as moving gold arrows on the floor
 const ROUTES = [
   [[25,125],[228,120]],             // entrance -> dinner / buffet door (its left side, below VIP 2)
@@ -888,7 +1120,7 @@ const builders = {
       box(1.2, .08, .1, mat(0x111114), 0, -.68, .02, tv);
       box(.08, .02, .02, glow(0x39FF88, 2), .55, -.55, .03, tv);                     // power light
     } else {
-      const vipArt = { vip2:1, vip3:3, vip4:4 }[r.id];
+      const vipArt = { vip2:1, vip3:3, vip4:4, vip5:0 }[r.id];
       picture(art(vipArt), 1.3, .8, g.position.x + .4, 1.85, g.position.z - sz/2 + .2, 0);
     }
   },
@@ -1051,7 +1283,7 @@ tileColors.forEach(c=>{ for(let k=0;k<2;k++) tileMats.push(new THREE.MeshStandar
 let djFront, djLight;
 decorLights.push(entLight);
 
-const SHORT = { vip1:'VIP 1', vip2:'VIP 2', vip3:'VIP 3', vip4:'VIP 4', dining:'BUFFET', sitting:'SITTING', dance:'DANCE', resting:'RESTING', washM:'WC', washF:'WC' };
+const SHORT = { vip1:'VIP 1', vip2:'VIP 2', vip3:'VIP 3', vip4:'VIP 4', vip5:'VIP 5', dining:'BUFFET', sitting:'SITTING', dance:'DANCE', resting:'RESTING', washM:'WC', washF:'WC' };
 PLAN.forEach(r=>{
   const { c, sx, sz } = zoneBox(r);
   const g = new THREE.Group(); g.position.copy(c); scene.add(g); groups[r.id] = g;
@@ -1061,6 +1293,32 @@ PLAN.forEach(r=>{
   const o=new CSS2DObject(mkLabel(r.label, SHORT[r.id])); o.position.set(0, r.door ? WALL_H+.55 : r.type==='wash'?3.4:(r.type==='dj'?4.6:2.6), 0); g.add(o);
 });
 const bar = groups.bar, dj = groups.dj, dance = groups.dance, dining = groups.dining;
+
+/* ---- the bar's name, 'සිහින Villa', as a neon sign on top of its glass wall facing the hall (x+ side, above the door) ---- */
+{
+  const r = PLAN.find(p=>p.id==='bar'), { sx } = zoneBox(r);
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 320;
+  const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const SIN = "'Nirmala UI','Noto Sans Sinhala','Iskoola Pota','Noto Serif Sinhala',sans-serif";
+  function draw(){
+    x.clearRect(0, 0, 1024, 320);
+    x.fillStyle = 'rgba(14,8,20,.92)'; x.beginPath(); x.roundRect(10, 10, 1004, 300, 60); x.fill();
+    x.lineWidth = 10; x.strokeStyle = '#FFC857'; x.shadowColor = '#FFC857'; x.shadowBlur = 30; x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const neon = (txt, font, col, y) => { x.font = font; x.fillStyle = '#fff'; x.shadowColor = col;
+      [40, 20, 6].forEach(b=>{ x.shadowBlur = b; x.fillText(txt, 512, y); }); x.shadowBlur = 0; x.fillStyle = col; x.globalAlpha = .35; x.fillText(txt, 512, y); x.globalAlpha = 1; };
+    neon('සිහින', `700 150px ${SIN}`, '#FF2E88', 132);
+    neon('V I L L A', `800 64px 'Unbounded',${SIN}`, '#22D3EE', 248);
+    tex.needsUpdate = true;
+  }
+  draw(); if(document.fonts) document.fonts.ready.then(draw);   // redraw once the web font has loaded
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.MeshBasicMaterial({ map:tex, transparent:true, toneMapped:false }));   // one-sided: readable from the hall
+  const z = bar.position.z + doorOff(r);   // centred over the door
+  sign.position.set(bar.position.x + sx/2 + .07, WALL_H + .55, z); sign.rotation.y = Math.PI/2;   // faces +x, into the hall
+  scene.add(sign);
+  [-1,1].forEach(s=>box(.05, .5, .05, mat(0x2A2A30,{metalness:.7}), bar.position.x + sx/2, WALL_H + .1, z + s*1.2));   // brackets on the wall top
+  const gl = new THREE.PointLight(0xFF2E88, 3, 5); gl.position.set(bar.position.x + sx/2 + .8, WALL_H + .4, z); scene.add(gl); decorLights.push(gl);
+}
 
 /* ---- CHRISTMAS TREE ---- */
 const tree = new THREE.Group(); tree.position.copy(toW(TREE_AT.x, TREE_AT.y)); scene.add(tree);
@@ -1129,13 +1387,13 @@ const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false;
 scene.add(snow);
 
 /* ---- bobble heads in 3D ---- */
-function addHead(src, parent, pos, line, lying=false){
+function addHead(src, parent, pos, line, lying=false, lines=LINES){
   const wrap=document.createElement('div');
   const sc=document.createElement('div'); sc.className='hs'; wrap.appendChild(sc);   // scaled with camera distance
   const d=document.createElement('div'); d.className='head3d'+(lying?' lying':''); sc.appendChild(d);
   d.style.animationDelay = (Math.random()*2)+'s';
   d.innerHTML = `<img src="${src}" alt=""><div class="bubble">${line}</div>`;
-  d.addEventListener('click', e => { e.stopPropagation(); const b=d.querySelector('.bubble'); b.textContent = rand(LINES); toast(b.textContent); });
+  d.addEventListener('click', e => { e.stopPropagation(); const b=d.querySelector('.bubble'); b.textContent = rand(lines); toast(b.textContent); });
   const o=new CSS2DObject(wrap); o.position.copy(pos); parent.add(o); return o;
 }
 addHead(FACES[0], groups.bar, new THREE.Vector3(0,2.6,1.6), "Cheers! 🥂");
@@ -1570,7 +1828,8 @@ const BG = {
   skirt:new THREE.CylinderGeometry(.15,.29,.47,24), longHair:new THREE.CapsuleGeometry(.1,.2,4,14), lock:new THREE.CapsuleGeometry(.024,.15,3,8),
   tail:new THREE.CapsuleGeometry(.03,.16,3,8), thumb:new THREE.CapsuleGeometry(.011,.03,3,6),
   ring:new THREE.TorusGeometry(.025,.004,6,16), hat:new THREE.ConeGeometry(.115,.27,16), brim:new THREE.TorusGeometry(.1,.024,8,20),
-  glass:new THREE.CylinderGeometry(.028,.023,.1,12), drink:new THREE.CylinderGeometry(.025,.021,.065,12)
+  glass:new THREE.CylinderGeometry(.028,.023,.1,12), drink:new THREE.CylinderGeometry(.025,.021,.065,12),
+  micH:new THREE.CylinderGeometry(.017,.012,.17,10), elfPoint:new THREE.ConeGeometry(.035,.09,4)
 };
 const SKINS = [0x8D5524, 0xA0663B, 0xC68642, 0x6B4226, 0xB07A4F, 0x7A4A2A];
 const HAIRS = [0x1A1110, 0x2B1B14, 0x0E0A08, 0x3B2416];
@@ -1579,12 +1838,15 @@ const WOMEN_DRESSES = [0xB91C1C, 0x141418, 0xDC2626, 0x7F1D1D];              // 
 const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 const CHEEK_MAT = glow(0xFF5C8A, 1.2);
 const buddies = [];
-// opts: woman, hat, glasses, drink (holds a glass in the right hand), hair (style index)
-function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink = false, hair = i } = {}){
+// opts: woman, hat, glasses, drink (holds a glass in the right hand), hair (style index),
+// elf (green elf costume + elf hat, men only), shades (sunglasses), mic (holds a microphone in the right hand)
+const ELF_GREEN = 0x1E8C3A, ELF_RED = 0xD7263D;
+function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink = false, hair = i, elf = false, shades = false, mic = false } = {}){
   const skin = SKINS[i % SKINS.length], hairC = HAIRS[i % HAIRS.length];
-  const top = woman ? WOMEN_DRESSES[i % WOMEN_DRESSES.length] : MEN_SHIRTS[i % MEN_SHIRTS.length];
-  const trousers = woman ? null : (top === 0x16181D ? 0x1E2A44 : 0x15151A);
-  const shoes = woman ? (top === 0x141418 ? 0xB91C1C : 0x141418) : 0x0B0B0B;
+  if(elf){ woman = false; hat = true; }
+  const top = elf ? ELF_GREEN : woman ? WOMEN_DRESSES[i % WOMEN_DRESSES.length] : MEN_SHIRTS[i % MEN_SHIRTS.length];
+  const trousers = woman ? null : elf ? 0x187531 : (top === 0x16181D ? 0x1E2A44 : 0x15151A);
+  const shoes = woman ? (top === 0x141418 ? 0xB91C1C : 0x141418) : elf ? 0x3A2414 : 0x0B0B0B;
   const g = new THREE.Group(); scene.add(g);
 
   // legs: hip -> thigh (+ knee) -> knee joint -> shin -> shoe
@@ -1614,7 +1876,11 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
       P(BG.cube, 0xC9A227, [0,.1,-.128], [.04,.03,.01]),                                         // buckle
       P(BG.waist, top, [0,.21,0], [1.12,1,.8]), P(BG.chest, top, [0,.38,0], [1.22,1,.78]),
       P(BG.collar, shade(top, 1.35), [0,.59,-.005], [1.05,1,1], [Math.PI/2,0,0]));
-    [.2,.3,.4,.5].forEach(y=>body.push(P(BG.sphLo, 0xE8E8E8, [0,y,-.126], [.008,.008,.004])));   // buttons
+    if(elf){   // red pointed elf collar over the shoulders
+      body.push(P(BG.sph, ELF_RED, [0,.545,0], [.2,.045,.15]));
+      for(let k=0;k<7;k++){ const a = (k/6 - .5)*Math.PI*1.1; body.push(P(BG.elfPoint, ELF_RED, [Math.sin(a)*.15,.5,-Math.cos(a)*.115], [1,1,1], [Math.PI, a, 0])); }
+    }
+    [.2,.3,.4,.5].forEach(y=>body.push(elf ? P(BG.sphLo, 0xE8C25A, [0,y,-.128], [.014,.014,.006]) : P(BG.sphLo, 0xE8E8E8, [0,y,-.126], [.008,.008,.004])));   // buttons
     [-1,1].forEach(s=>body.push(P(BG.sph, top, [s*.2,.49,0], [.062,.056,.062])));
   }
   body.push(P(BG.neck, skin, [0,.63,0]));
@@ -1649,11 +1915,16 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
     else H.push(P(BG.sph, hairC, [0,-.085,-.035], [.088,.05,.08]), P(BG.sph, hairC, [0,-.036,-.1], [.03,.008,.01]),   // beard + moustache
       P(BG.sph, hairC, [0,-.01,.05], [.1,.08,.07]));
   }
-  if(glasses){
+  if(glasses || shades){
     [-1,1].forEach(s=>H.push(P(BG.ring, 0x111111, [s*.037,.012,-.108]), P(BG.cube, 0x111111, [s*.068,.015,-.06], [.004,.004,.09])));
     H.push(P(BG.cube, 0x111111, [0,.016,-.108], [.024,.004,.004]));
+    if(shades) [-1,1].forEach(s=>H.push(P(BG.sph, 0x050508, [s*.037,.01,-.106], [.029,.021,.008])));   // dark lenses
   }
-  if(hat) H.push(P(BG.hat, 0xD7263D, [.01,.16,.015], [1,1,1], [-.15,0,-.25]), P(BG.brim, 0xFFFFFF, [0,.095,.005], [1.08,1,1.12], [Math.PI/2,0,0]),
+  if(elf) H.push(P(BG.hat, ELF_GREEN, [0,.2,.04], [1.05,1.55,1.05], [.45,0,0]),                        // floppy elf hat, tip falling back
+    P(BG.brim, ELF_RED, [0,.095,.005], [1.1,1.1,1.6], [Math.PI/2,0,0]),
+    ...[0,1,2,3,4,5,6,7].map(k=>{ const a = k/8*Math.PI*2; return P(BG.elfPoint, ELF_RED, [Math.sin(a)*.11,.135,Math.cos(a)*.11+.005], [.9,.8,.6], [0,a,0]); }),
+    P(BG.sph, 0xFFFFFF, [0,.39,.135], [.032,.032,.032]));
+  else if(hat) H.push(P(BG.hat, 0xD7263D, [.01,.16,.015], [1,1,1], [-.15,0,-.25]), P(BG.brim, 0xFFFFFF, [0,.095,.005], [1.08,1,1.12], [Math.PI/2,0,0]),
     P(BG.sph, 0xFFFFFF, [.065,.27,.03], [.035,.035,.035]));
   M(H, head);
   const cheeks = M([-1,1].map(s=>P(BG.sphLo, 0xFF5C8A, [s*.062,-.03,-.088], [.024,.016,.01])), head, CHEEK_MAT); cheeks.castShadow = false; cheeks.visible = false;
@@ -1662,12 +1933,16 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
   const arms = [], elbows = [];
   [-1,1].forEach(s=>{
     const sj = new THREE.Group(); sj.position.set(s*(woman ? .185 : .215), .5, 0); up.add(sj);
-    M(woman ? [P(BG.sleeve, top), P(BG.upperArm, skin)] : [P(BG.upperArm, top)], sj);
+    const stripes = (geo, r0, r1, len) => { const p = [P(geo, 0xF4F1EA)];   // elf sleeves: white with red rings
+      for(let y=.03; y<len-.02; y+=.055) p.push(P(BG.cuff, ELF_RED, [0,-y,0], [(r0+(r1-r0)*y/len)/.043*1.07, .9, (r0+(r1-r0)*y/len)/.043*1.07])); return p; };
+    M(woman ? [P(BG.sleeve, top), P(BG.upperArm, skin)] : elf ? stripes(BG.upperArm, .05, .042, .28) : [P(BG.upperArm, top)], sj);
     const ej = new THREE.Group(); ej.position.y = -.28; sj.add(ej);
-    const fa = [P(BG.foreArm, woman ? skin : top), P(BG.sph, skin, [0,-.29,0], [.034,.05,.02]), P(BG.sph, skin, [0,-.335,-.004], [.03,.03,.017]),
+    const fa = [...(elf ? stripes(BG.foreArm, .041, .033, .23) : [P(BG.foreArm, woman ? skin : top)]), P(BG.sph, skin, [0,-.29,0], [.034,.05,.02]), P(BG.sph, skin, [0,-.335,-.004], [.03,.03,.017]),
       P(BG.thumb, skin, [-s*.03,-.285,-.018], [1,1,1], [.3,0,s*.5])];
-    if(!woman) fa.push(P(BG.cuff, shade(top, 1.3), [0,-.235,0]));
-    if(s < 0 && !woman) fa.push(P(BG.cuff, 0x222222, [0,-.215,0], [.95,.8,.95]));                 // watch
+    if(!woman && !elf) fa.push(P(BG.cuff, shade(top, 1.3), [0,-.235,0]));
+    if(s < 0 && !woman && !elf) fa.push(P(BG.cuff, 0x222222, [0,-.215,0], [.95,.8,.95]));         // watch
+    if(mic && s > 0) fa.push(P(BG.micH, 0x111114, [0,-.335,-.075], [1,1,1], [Math.PI/2,0,0]),       // microphone in the fist, pointing at the mouth
+      P(BG.cuff, 0x9AA0A6, [0,-.335,-.155], [.62,1,.62], [Math.PI/2,0,0]), P(BG.sph, 0xC4C8CE, [0,-.335,-.18], [.036,.036,.036]));
     if(drink && s > 0) fa.push(P(BG.glass, 0xCFE8F5, [0,-.33,-.05]), P(BG.drink, i%2 ? 0x7A0F24 : 0xE8A317, [0,-.335,-.05]));
     M(fa, ej); arms.push(sj); elbows.push(ej);
   });
@@ -1713,7 +1988,64 @@ function pose(b, p){
     b.bubble = new CSS2DObject(d); b.bubble.position.set(0, 2.3, 0); b.bubble.visible = false; b.g.add(b.bubble);
   });
 }
+/* ---- karaoke corner: the Mic Tysons (two elves who never pass the mic) + a JBL party speaker, left edge of the dance floor ---- */
+const KARAOKE = { speaker:[318,296], elves:[[323,322],[323,346]] };   // plan px; they face the sitting area (-x)
+const micTysons = [];
+{
+  // party speaker: tall black box, two woofers with light rings, orange badge (front = -z, turned to face -x)
+  const spk = new THREE.Group(); spk.position.copy(toW(...KARAOKE.speaker)); spk.rotation.y = Math.PI/2; scene.add(spk);
+  const blk = mat(0x111114, { roughness:.55 }), grill = mat(0x1C1C22, { roughness:.9 });
+  box(.62, 1.15, .46, blk, 0, .575, 0, spk);
+  box(.56, 1.0, .02, grill, 0, .6, -.235, spk);
+  box(.5, .05, .08, mat(0x2A2A30), 0, 1.2, 0, spk); [-1,1].forEach(s=>box(.05, .1, .08, mat(0x2A2A30), s*.25, 1.17, 0, spk));   // carry handle
+  [[.36,.2],[.82,.2]].forEach(([y])=>{
+    const w = cyl(.2,.2,.03, mat(0x0A0A0C,{metalness:.4,roughness:.4}), 0, y, -.25, spk, 24); w.rotation.x = Math.PI/2;
+    const c = cyl(.07,.07,.035, mat(0x2A2A30,{metalness:.6}), 0, y, -.255, spk, 16); c.rotation.x = Math.PI/2;
+  });
+  spk.userData.rings = [.36,.82].map(y=>{ const r = new THREE.Mesh(new THREE.TorusGeometry(.215,.018,8,32), new THREE.MeshBasicMaterial({ color:0xFF2E88, toneMapped:false })); r.position.set(0, y, -.255); spk.add(r); return r; });
+  { const c = document.createElement('canvas'); c.width = 128; c.height = 48; const x = c.getContext('2d');
+    x.fillStyle = '#FF5A00'; x.fillRect(0,0,128,48); x.fillStyle = '#fff'; x.font = '900 34px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JBL', 64, 26);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(.2,.075), new THREE.MeshBasicMaterial({ map:t, toneMapped:false })); logo.position.set(0, 1.05, -.247); logo.rotation.y = Math.PI; spk.add(logo); }
+  const sl = new THREE.PointLight(0xFF2E88, 4, 4); sl.position.set(0, .6, -.8); spk.add(sl); decorLights.push(sl);
+  micTysons.speaker = spk; micTysons.speakerLight = sl;
+  // the two elves: one in sunglasses, one in glasses; each grips a mic
+  [{ shades:true, face:'assets/opt/faces/elf-shades.png', yaw:.3, line:'MY mic. MY rules 🎤' },
+   { glasses:true, face:'assets/opt/faces/elf-glasses.png', yaw:-.3, line:'Next song is also ours 🎶' }].forEach((o, k)=>{
+    const b = makeBuddy(600 + k*3, { elf:true, mic:true, shades:!!o.shades, glasses:!!o.glasses, hair:2 });
+    b.kind = 'karaoke'; b.k = k; b.baseYaw = Math.PI/2 + o.yaw; b.yaw = b.baseYaw; b.away = 0;
+    b.g.position.copy(toW(...KARAOKE.elves[k])); b.g.rotation.y = b.yaw;
+    const head = addHead(o.face, b.g, new THREE.Vector3(0, 2.45, 0), o.line, false, window.MIC_LINES || LINES);
+    labelObjs.push({ o:head, el:head.element, head:head.element.querySelector('.hs'), room:null, w:0, h:0, op:1, lastOp:-1 });
+    b.bubble = head.element.querySelector('.bubble');
+    micTysons.push(b);
+  });
+}
+// singing: sway, mic at the mouth, free hand waving; when the player walks up they turn away and guard the mic
+function karaokeUpdate(b, t, dt){
+  const near = mode === 'walk' && Math.hypot(player.pos.x - b.g.position.x, player.pos.z - b.g.position.z) < 3;
+  if(near && !b.wasNear && b.bubble){ const L = window.MIC_LINES || LINES; b.bubble.textContent = L[Math.floor(Math.random()*L.length)]; }
+  b.wasNear = near;
+  b.away += ((near ? 1 : 0) - b.away) * Math.min(1, dt*5);
+  const turn = Math.atan2(-(player.pos.x - b.g.position.x), -(player.pos.z - b.g.position.z));   // yaw that would face the player
+  const target = near ? turn + Math.PI : b.baseYaw;                                            // back to the player, mic out of reach
+  let d = target - b.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); b.yaw += d * Math.min(1, dt*4); b.g.rotation.y = b.yaw;
+  const beat = t*7 + b.k*1.6, sw = Math.sin(beat), hop = Math.abs(Math.sin(beat/2));
+  b.g.position.y = hop*.025 * (1 - b.away);
+  b.up.rotation.z = sw*.07; b.up.rotation.x = -.06 - b.away*.12;
+  b.head.rotation.x = -.12 + Math.sin(beat)*.08; b.head.rotation.y = .18 + Math.sin(beat*.5)*.1;
+  const wave = b.k ? [ .3 + sw*.25, 0, .5 ] : [ .2, 2.3 + sw*.35, .35 ];   // free (left) arm: point at the crowd / hand up
+  pose(b, { hip:[.06 + sw*.06, .06 - sw*.06], knee:[.18 + hop*.2, .18 + (1-hop)*.2],
+    arm:[wave[0]*(1-b.away) + .5*b.away, .9 - b.away*.25], out:[wave[1]*(1-b.away) + .1*b.away, -.6 - b.away*.3], elbow:[wave[2] + b.away*1.4, 1.9 + b.away*.5 + Math.sin(beat*2)*.05] });
+}
+function speakerUpdate(t){
+  const s = micTysons.speaker; if(!s) return;
+  const beat = Math.pow(Math.abs(Math.sin(t*Math.PI*2.2)), 6), hue = (t*.08) % 1;
+  s.userData.rings.forEach((r, k)=>{ r.material.color.setHSL((hue + k*.15) % 1, 1, .45 + beat*.25); r.scale.setScalar(1 + beat*.06); });
+  micTysons.speakerLight.color.setHSL(hue, 1, .55); micTysons.speakerLight.intensity = 2.5 + beat*4;
+}
 function buddiesUpdate(t, dt){
+  speakerUpdate(t);
   for(const b of buddies){
     if(!b.g.visible) continue;
     if(b.kind === 'walk'){
@@ -1744,6 +2076,7 @@ function buddiesUpdate(t, dt){
       pose(b, { hip:[.1, .3], knee:[.2, .6], arm:[.15, -.1], out:[.35, .3], elbow:[.6, .4] });
       b.head.rotation.set(.15, .4, 0);
     } else if(b.kind === 'wash') washUpdate(b, t, dt);
+    else if(b.kind === 'karaoke') karaokeUpdate(b, t, dt);
   }
 }
 // the washroom gag: jump, turn away, cover up, blush, "Occupied!", and the player gets nudged back out
@@ -1767,8 +2100,8 @@ function washUpdate(b, t, dt){
 }
 /* --- IT Quiz Hunt: glowing "?" markers. Engine, scoring and pop-ups are in the page script (Quiz). --- */
 // where each spot from quiz/questions.js stands on the floor (plan px, same units as PLAN); all walkable
-const SPOTS = { entrance:[85,138], vip1:[100,76], vip2:[180,65], vip3:[92,295], vip4:[92,205], buffet:[316,90], bar:[90,470],
-  sitting:[215,240], sitting2:[215,420], tree:[372,205], dance:[389,300], dance2:[440,400], djside:[330,478], resting:[235,565],
+const SPOTS = { entrance:[85,138], vip1:[100,76], vip2:[180,65], vip3:[92,295], vip4:[92,205], vip5:[440,215], buffet:[316,90], bar:[90,470],
+  sitting:[215,240], sitting2:[215,420], tree:[345,238], dance:[389,300], dance2:[440,400], djside:[330,478], resting:[235,565],
   corridorL:[137,300], corridorR:[291,330], topcorr:[195,178] };
 const LVL_COL = { easy:0x39FF88, medium:0x22D3EE, hard:0xFF2E88 };
 const quizMarkers = [], quizHud = document.getElementById('quiz-hud');
@@ -1944,11 +2277,26 @@ setMode('map'); snapOverview();
 const clock = new THREE.Clock();
 let mapVisible = true, frameN = 0;
 new IntersectionObserver(([e])=>{ mapVisible = window.mapOnScreen = e.isIntersecting; }).observe(mapFrame);
+// DJ music: walking on (or up to) the dance floor / DJ booth fades in the DJ set (page script: Music.setDJ)
+const DJ_AREA = (()=>{ const a = PLAN.find(p=>p.id==='dance'), d = PLAN.find(p=>p.id==='dj');
+  return { x0:Math.min(a.x,d.x), x1:Math.max(a.x+a.w,d.x+d.w), y0:Math.min(a.y,d.y), y1:Math.max(a.y+a.h,d.y+d.h) }; })();
+function djFeed(){
+  if(!window.Music) return;
+  let lv = 0;
+  if(mapVisible && mode === 'walk' && startEl.classList.contains('hide')){
+    const px = player.pos.x/K + PW/2, py = player.pos.z/K + PH/2;
+    const dx = Math.max(DJ_AREA.x0 - px, 0, px - DJ_AREA.x1), dy = Math.max(DJ_AREA.y0 - py, 0, py - DJ_AREA.y1);
+    const m = Math.hypot(dx, dy) * K;                     // metres from the dance floor (0 = on it)
+    lv = Math.max(0, 1 - m/7); lv *= lv;                   // full on the floor, gone ~7 m away
+  }
+  window.Music.setDJ(lv);
+}
 function animate(){
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .1);       // no big jumps after scrolling away or switching tabs
-  if(!mapVisible) return;
+  if(!mapVisible){ if(frameN % 30 === 0) djFeed(); frameN++; return; }
   frameN++;
+  if(frameN % 3 === 0) djFeed();
   if(!entered && frameN % 3) return;               // behind the start card: ~20 fps is plenty
   const t = clock.elapsedTime;
   const beat = (Math.sin(t*8)+1)/2;
