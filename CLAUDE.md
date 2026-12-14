@@ -67,7 +67,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      click floor = walk there, click a far room / zone button = glide to its stand spot (`standFor`).
      Collisions: `buildColliders()` collects every BoxGeometry mesh that touches the floor and is
      ≥0.8 tall (walls, counters, DJ booth…) + the tree; rooms are entered through their door gaps.
-     Top-left label shows where you are (`zoneAt`). Phones get a joystick (walk/strafe) + swipe to look.
+     Top-left label shows where you are (`zoneAt`). Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
+     the left / right edge turns the view (`edgeFrom`); a tap / click that is not a walkable floor spot turns you toward it (`turnTo`).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus).
    - **IT Quiz Hunt:** two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.

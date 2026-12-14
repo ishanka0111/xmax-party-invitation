@@ -762,7 +762,7 @@ function overviewView(){
 /* =====================================================================
    MODES
    intro = short automatic fly-through that ends at the entrance (once per visit)
-   walk  = first-person, like a game. ↑/W ↓/S walk · ←/→ turn · A/D strafe · Shift run · drag to look
+   walk  = first-person, like a game. ↑/W ↓/S walk · ←/→ turn · A/D strafe · Shift run · mouse near an edge or drag to look
            click floor = walk there · click a room = go there. Walls block you. Phones: joystick + swipe.
    map   = bird's-eye view (MapControls) for the whole floor.
    ===================================================================== */
@@ -930,6 +930,19 @@ function setRay(e){ const r = renderer.domElement.getBoundingClientRect(); ndc.s
 function pick(e){ setRay(e); const hit = ray.intersectObjects(pickers, false)[0]; return hit ? hit.object.userData.zone : null; }
 
 let down = null;
+// Laptop: no click needed to turn. Rest the mouse near the left / right edge of the map and the view turns that way
+// (faster nearer the edge), like looking around in a game. The middle of the screen is a dead zone.
+const edge = { x:0 };   // -1..1 turn speed from the mouse position (0 = no turn)
+const EDGE_DEAD = .5;
+function edgeFrom(e){
+  if(e.pointerType !== 'mouse' || mode !== 'walk' || !entered){ edge.x = 0; return 0; }
+  const r = renderer.domElement.getBoundingClientRect(), nx = ((e.clientX-r.left)/r.width)*2-1, ny = (e.clientY-r.top)/r.height;
+  const a = Math.abs(nx);
+  edge.x = a > EDGE_DEAD && ny > .12 && ny < .82 ? Math.sign(nx) * Math.min(1, (a-EDGE_DEAD)/(1-EDGE_DEAD-.04)) : 0;   // skip the button rows top + bottom
+  return edge.x;
+}
+renderer.domElement.addEventListener('pointerleave', ()=>{ edge.x = 0; });
+let turnTo = null;      // tap / click: turn smoothly toward that spot
 renderer.domElement.addEventListener('pointerdown', e=>{
   if(mode==='intro'){ endIntro(); return; }
   if(down) return;                                 // one finger looks; a second finger is ignored
@@ -947,7 +960,8 @@ renderer.domElement.addEventListener('pointermove', e=>{
     }
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  const ex = edgeFrom(e);
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -960,14 +974,18 @@ renderer.domElement.addEventListener('pointerup', e=>{
   }
   if(mode==='map'){ const z = pick(e); if(z) goTo(z); return; }
   if(mode!=='walk') return;
-  // walk mode: click the floor to walk there (a click on a far room = go to that room)
+  // walk mode: click the floor to walk there (a click on a far room = go to that room);
+  // a tap / click anywhere else (a wall, up high, the side of the screen) turns you toward it
   setRay(e);
+  const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
   if(ray.ray.intersectPlane(floorPlane, _hit)){
     const dist = _hit.distanceTo(player.pos);
     const z = pick(e);
     if(z && dist > 9) return goTo(z);
-    walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) };
+    const fx = _hit.x-player.pos.x, fz = _hit.z-player.pos.z;
+    if(clearSight(player.pos, new THREE.Vector3(_hit.x - fx*.05, 0, _hit.z - fz*.05), [.4])){ turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) }; return; }
   }
+  walkTo = null; turnTo = want;
 });
 
 /* --- keyboard (when the map has focus) --- */
@@ -1009,6 +1027,9 @@ function walkUpdate(dt){
   const run = keys.has('shift') ? RUN : WALK;
   if(keys.has('arrowleft') || keys.has('q')) player.yaw += TURN*dt;
   if(keys.has('arrowright')|| keys.has('e')) player.yaw -= TURN*dt;
+  const busy = (Quiz && Quiz.isOpen()) || convo || down;
+  if(edge.x && !busy && !(walkTo && walkTo.teleport)){ player.yaw -= edge.x * TURN * .85 * dt; turnTo = null; }   // mouse resting near an edge
+  if(turnTo !== null){ const a = angDiff(player.yaw, turnTo); player.yaw += a*Math.min(1, dt*6); if(Math.abs(a) < .01 || walkTo || joy.on) turnTo = null; }
   let f = 0, sd = 0, mag = 1;
   if(keys.has('arrowup') || keys.has('w')) f += 1;
   if(keys.has('arrowdown')|| keys.has('s')) f -= 1;
