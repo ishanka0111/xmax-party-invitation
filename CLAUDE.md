@@ -102,7 +102,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      `c.b.g`, so walking, trips, talking and tags keep working. Clips are shared by bone name; the pelvis track is
      scaled per person (`restHip`). `realUpdate` picks the clip from the state (walk, sit/sitTalk, dance, talk, idle).
      Pictures are shrunk on load (`shrinkTex`: 512 px, phones 256 px; ~680 MB of GPU memory at 1024 crashed phones);
-     a lost WebGL context switches to Low and reloads. Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
+     a lost WebGL context switches to Low and reloads. The anonymous extras (DJ, sleepers, washroom people, the elves) are real
+     too on High (`extra-*.glb`, `extraFile`, `attachExtra`, `extrasRealUpdate`; the elves get an elf hat + mic on their bones). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
      `PARTY_LINES`): the named office buddies (first names only, ladies to be added later). `makeBuddy(i,{ch})` gives

@@ -1713,6 +1713,8 @@ async function loadRealPeople(){
     const clips = boss.animations, bossHip = restHip(boss.scene);
     const order = [...chars].sort((a,b)=>(a.name === 'BOSS' ? -1 : b.name === 'BOSS' ? 1 : 0));
     for(const c of order){ const gl = c.name === 'BOSS' ? boss : await load(c.name); if(gl) attachReal(c, gl.scene, clips, bossHip); }
+    // then the anonymous extras: DJ, sleepers, washroom people, the Mic Tyson elves (people/blender/extras.py)
+    for(const b of buddies){ const f = extraFile(b); if(!f) continue; const gl = await load(f); if(gl) attachExtra(b, gl.scene, clips, bossHip); }
   } catch(e){ console.warn('people models', e); }
   finally { realState = 'done'; }
 }
@@ -1726,6 +1728,67 @@ function shrinkTex(t){
   const cv = document.createElement('canvas'); cv.width = Math.round(w*s); cv.height = Math.round(h*s);
   cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // same orientation as the decoded picture (flipY stays as the loader set it)
   t.image = cv; t.needsUpdate = true; if(img.close) img.close();
+}
+function extraFile(b){
+  if(b.char || !b.kind) return null;
+  if(b.kind === 'dj') return 'extra-dj';
+  if(b.kind === 'sleep') return b.woman ? 'extra-sleep1' : 'extra-sleep2';
+  if(b.kind === 'wash') return b.woman ? 'extra-washf' : 'extra-washm';
+  if(b.kind === 'karaoke') return b.k ? 'extra-elf2' : 'extra-elf1';
+  return null;
+}
+// an anonymous extra: same set-up as a named person, but the cartoon's speech bubble / bobble head stays,
+// the elves get an elf hat + a mic in the right hand
+function attachExtra(b, m, clips, bossHip){
+  const g = b.g, k = restHip(m) / bossHip;
+  prepReal(m);
+  for(const ch of g.children) if(!ch.isCSS2DObject) ch.visible = false;
+  g.add(m); m.scale.setScalar(1 / g.scale.x);   // the cartoon group may be scaled: keep the real model life-size
+  if(b.kind === 'karaoke'){
+    m.updateMatrixWorld(true);
+    const head = m.getObjectByName('head'), hand = m.getObjectByName('hand_r');
+    const unit = o => 1 / o.getWorldScale(new THREE.Vector3()).x;   // world metres -> bone units
+    if(head){ const hat = new THREE.Group(), s = unit(head); hat.scale.setScalar(s);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(.12, .36, 16), mat(0x1F8A3A)); cone.position.y = .3; cone.rotation.z = -.35; hat.add(cone);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.115, .03, 8, 20), mat(0xB3122A)); rim.position.y = .13; rim.rotation.x = Math.PI/2; hat.add(rim);
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), mat(0xFFC857, { metalness:.6, roughness:.3 })); bell.position.set(.08, .47, 0); hat.add(bell);
+      head.add(hat); }
+    if(hand){ const mic = new THREE.Group(), s = unit(hand); mic.scale.setScalar(s);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(.018, .013, .17, 10), mat(0x18181C, { metalness:.5, roughness:.4 })); body.position.y = .06; mic.add(body);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 10), mat(0x9A9AA2, { metalness:.8, roughness:.35 })); ball.position.y = .16; mic.add(ball);
+      mic.position.set(0, .07*s, .03*s); hand.add(mic); }
+  }
+  const R = b.real = realMixer(m, clips, k, Math.PI);
+  if(b.kind === 'sleep') R.mix.timeScale = .35;   // lying still, just breathing
+}
+// material fixes shared by every real model
+function prepReal(m){
+  m.rotation.y = Math.PI;   // the models face +z, the people here face -z
+  m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled = false;
+    const mt = o.material; ['map','normalMap','roughnessMap','metalnessMap','emissiveMap'].forEach(key=>shrinkTex(mt[key]));
+    if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
+    mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
+    if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }
+    mt.metalness = 0; });
+}
+function realMixer(m, clips, k){
+  const mix = new THREE.AnimationMixer(m), acts = {};
+  for(const [key, name] of Object.entries(REAL_CLIP)){
+    let clip = THREE.AnimationClip.findByName(clips, name); if(!clip) continue;
+    if(Math.abs(k - 1) > .01){ clip = clip.clone(); const tr = clip.tracks.find(t=>t.name === 'pelvis.position'); if(tr) for(let i=0;i<tr.values.length;i++) tr.values[i] *= k; }
+    acts[key] = mix.clipAction(clip);
+  }
+  return { m, mix, acts, cur:null, k };
+}
+function extrasRealUpdate(t, dt){
+  for(const b of buddies){
+    const R = b.real; if(!R || !b.g.visible) continue;
+    let key = 'idle';
+    if(b.kind === 'dj') key = 'dance';
+    else if(b.kind === 'karaoke') key = b.away > .5 ? 'idle' : 'dance';
+    else if(b.kind === 'wash') key = b.shy ? 'talk' : 'idle';
+    realPlay(b, key); R.mix.update(dt);
+  }
 }
 function attachReal(c, m, clips, bossHip){
   const g = c.b.g, hip = restHip(m), k = hip / bossHip;
@@ -2160,7 +2223,7 @@ function animate(){
   buddiesUpdate(t, dt);
   charsUpdate(t, dt);
   talkUpdate(t, dt);
-  realUpdate(t, dt);
+  realUpdate(t, dt); extrasRealUpdate(t, dt);
   quizMarkers.forEach(m=>{ if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
