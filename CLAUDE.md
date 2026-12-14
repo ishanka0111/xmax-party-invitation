@@ -11,21 +11,28 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 - Tagline sticker: "It's a Friday night!"
 
 ## Tech
-- Plain static site, no build step: `index.html` + `style.css`. index.html has two scripts:
-  a plain `<script>` (page: countdown, menu, calendar, jokes, toast/confetti; its FACES/LINES/rand/toast
-  globals are shared) and the 3D map `<script type="module">`. Keep page features out of the module so
-  the page still works if Three.js can't load (the module sets `window.mapReady`; otherwise a fallback
-  card appears in the map).
+- Plain static site, no build step. Files:
+  - `index.html`: HTML only (head, sections, map frame markup) + the import map and the script tags.
+  - `style.css`: all styles.
+  - `js/page.js`: the page script, a plain `<script>` (countdown, menu, calendar, jokes, toast/confetti, Quiz engine
+    and pop-ups, Music). Its top-level globals (FACES, LINES, rand, toast, Quiz, Music…) are shared with the map.
+  - `map/map.js`: the 3D map, a `<script type="module">` (Three.js). Keep page features out of it so the page still
+    works if Three.js can't load (the module sets `window.mapReady`; otherwise a fallback card appears in the map).
+  - `people/characters.js` (character data + dialog lines) and `quiz/questions.js` (questions + schedule): plain
+    data scripts loaded before the page script.
+- Team split (one owner per file, to avoid merge conflicts): Anurudda = `people/characters.js` (characters, dialogs);
+  Sanjula = `index.html`, `style.css`, `js/page.js` (the website); Ishanka = `map/map.js`, `people/models/`,
+  `people/blender/` (3D map, models, putting Anurudda's ideas into the map). Work on a branch, merge to main by PR.
 - Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px).
   `assets/og.jpg` = 1200×630 link preview, `assets/icon-180.png` = home-screen icon. Originals stay as sources.
 - Hosted on GitHub Pages from main (root): https://sanjula39.github.io/xmax-party-invitation/ ; og:image / og:url in the <head> use that full URL.
 - Three.js 0.170 via import map from jsDelivr; CSS2DRenderer for the zone labels and the
   bobble-head stickers that float in the 3D scene.
-- Must keep working when `index.html` is opened directly from disk (file://), so: no
-  separate JS modules loaded by path, and no image textures loaded into WebGL
-  (use HTML <img> through CSS2DObject instead), unless we switch to a dev server / Vite.
-  One exception: the real-looking people (`people/models/*.glb`) load only over http(s) and only on High
-  graphics; on file:// or Low the cartoon people stay, so the page never depends on them.
+- Needs a web server for the 3D map (a module file does not load from file://): run `tools/serve.ps1` (http://localhost:8765, also on the LAN for phones) or any
+  static server. Opened from disk, the page itself still works and the map shows its fallback card.
+  No image textures loaded into WebGL (use HTML <img> through CSS2DObject, or canvas textures).
+  The real-looking people (`people/models/*.glb`) load only on High graphics; on Low the cartoon people stay,
+  so the page never depends on them.
 
 ## Look & feel (matches the approved poster)
 - Dark night background #0B0710, neon glows: red #FF3B4E (headline), gold #FFC857,
@@ -112,7 +119,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 Started from the Figma file "Office Plan" (A4 frame, 595 x 842 plan px); since 11 Dec the rooms are packed with
 no gaps between rooms or between rooms and the outer walls, so the frame is now PW x PH = 470 x 605 plan px (about 26 x 33 m).
 The bar and the dinner room keep their original places (bar on the left wall below VIP 3, dinner / buffet in the top-right corner).
-The layout lives in the `PLAN` array in index.html (one entry per area, in plan px:
+The layout lives in the `PLAN` array in map/map.js (one entry per area, in plan px:
 x, y, w, h + a `type`). `toW()` turns plan px into world units (K = 0.055): plan top = back wall, plan bottom (washrooms) = front.
 Back wall, left to right: VIP 1, VIP 2, Dinner / Buffet (door 'x-' at doorAt 120, on its hall side below VIP 2). Left wall: VIP 1, entrance lobby (door at ENTRANCE, y 125),
 VIP 4, VIP 3, Bar (doors 'x+'). VIP 1-4 are the same size (120 x 90). Right side: VIP 5 (100 x 90, door 'z+' onto the dance floor) on the

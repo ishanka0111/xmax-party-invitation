@@ -1,0 +1,471 @@
+/* Page script (plain script, loaded by index.html): countdown, menu, calendar, jokes, quiz pop-ups, music, toast.
+   Keep page features here, not in map/map.js, so the page still works if the 3D map cannot load.
+   Its top-level globals (FACES, LINES, rand, toast, toastEl, Quiz, Music…) are shared with the 3D map module. */
+const FACES = ['champagne','sleepy','floor','chill'].map(n => `assets/opt/faces/${n}.png`);
+const LINES = [
+  "Who turned off the deadlines? 🎉","One more drink and I'll fix prod 🍸","DJ, play the deployment song!",
+  "I'm not sleeping, I'm buffering 😴","Unlimited drinks? Say less.","Merge conflict with the dance floor",
+  "Santa says: no Jira tonight","Status: 200 OK 🥳","Ctrl+Z on that dance move pls"
+];
+const rand = a => a[Math.floor(Math.random()*a.length)];
+
+/* ---------------- toast ---------------- */
+const toastEl = document.getElementById('toast');
+let toastT;
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove('show'), 2600); }
+
+/* ---------------- loader ---------------- */
+const hideLoader = () => document.getElementById('loader').classList.add('hide');
+window.addEventListener('load', hideLoader);
+setTimeout(hideLoader, 4000);
+
+/* 3D map fallback: if the map never started (CDN blocked, no WebGL), say so instead of an empty box */
+window.addEventListener('load', ()=>setTimeout(()=>{
+  if(window.mapReady) return;
+  document.querySelector('#map-start .start-card').innerHTML =
+    '<div class="eyebrow">3D party map</div><h3>The map is taking a nap 😴</h3>' +
+    '<p>Your browser or network couldn\'t load the 3D map. Try Chrome or Safari, or another Wi-Fi. Everything else on this page works.</p>' +
+    '<button class="cta" onclick="location.reload()">↻ Try again</button>';
+  document.getElementById('map-start').classList.remove('hide');
+}, 2500));
+
+/* ---------------- phone menu ---------------- */
+{ const btn = document.getElementById('menu-btn'), nav = document.getElementById('site-nav');
+  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); document.body.classList.toggle('menu-open', open); };
+  btn.addEventListener('click', ()=>set(!nav.classList.contains('open')));
+  nav.addEventListener('click', e=>{ if(e.target.closest('a')) set(false); });
+  addEventListener('keydown', e=>{ if(e.key==='Escape') set(false); });
+  // the menu button follows you down the page on phones
+  new IntersectionObserver(([e])=>document.body.classList.toggle('past-hero', !e.isIntersecting), { rootMargin:'-80px 0px 0px 0px' }).observe(document.querySelector('.topbar'));
+}
+
+/* ---------------- page fun ---------------- */
+// random face stickers on perk cards
+document.querySelectorAll('.rand-face').forEach(img=>{ img.src = rand(FACES); img.style.transform = `rotate(${Math.round(Math.random()*30-15)}deg)`; });
+
+// legends speak (click, tap, or Enter / Space with the keyboard)
+document.querySelectorAll('.legend').forEach(l=>{
+  l.addEventListener('click', ()=>toast(l.dataset.say));
+  l.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toast(l.dataset.say); } });
+});
+
+// the Mic Tysons never pass the mic (lines shared with the 3D map: window.MIC_LINES)
+const MIC_LINES = [
+  "Mic? What mic? 🎤", "Sorry, this mic is in a long-term relationship 💍", "Next song is also ours 🎶",
+  "Get your own mic, bro 😤", "We take requests. We don't take turns.", "You can hold the JBL. Not the mic.",
+  "One more song. Then one more. Then one more…", "This mic has root access. You don't. 🔒",
+  "Mic sharing is deprecated since v1.0", "Pull request to share the mic: rejected ❌"
+];
+window.MIC_LINES = MIC_LINES;
+{
+  const ask = document.getElementById('mt-ask'), tries = document.getElementById('mt-tries'); let n = 0;
+  if(ask) ask.addEventListener('click', () => {
+    n++; toast(n >= 7 ? "Fine. Here's the mic… 🎤 …psych! 😂" : MIC_LINES[(n-1) % MIC_LINES.length]);
+    if(n >= 7) confetti(40);
+    tries.textContent = n === 1 ? 'Attempts to get the mic: 1. Success rate: 0%.' : `Attempts to get the mic: ${n}. Success rate: still 0%.`;
+    ask.classList.remove('wiggle'); void ask.offsetWidth; ask.classList.add('wiggle');
+  });
+}
+
+// reveal on scroll
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// countdown to Fri 18 Dec 2026, 6:30 PM Sri Lanka time; then "party time", and the morning after "that's a wrap"
+const PARTY = new Date('2026-12-18T18:30:00+05:30').getTime();
+const WRAP  = new Date('2026-12-19T06:00:00+05:30').getTime();
+const pad = n => String(n).padStart(2,'0');
+let cdTimer;
+function tick(){
+  const now = Date.now();
+  if(now >= PARTY){
+    const cd = document.querySelector('.countdown');
+    cd.classList.add('live');
+    cd.innerHTML = now < WRAP
+      ? '<div class="party-now">🎉 It\'s party time! <span>Get to the dance floor.</span></div>'
+      : '<div class="party-now">That\'s a wrap! 🎄 <span>Thanks for coming. See you next year.</span></div>';
+    clearInterval(cdTimer); return;
+  }
+  const d = (PARTY - now)/1000;
+  document.getElementById('cd-d').textContent = pad(Math.floor(d/86400));
+  document.getElementById('cd-h').textContent = pad(Math.floor(d%86400/3600));
+  document.getElementById('cd-m').textContent = pad(Math.floor(d%3600/60));
+  document.getElementById('cd-s').textContent = pad(Math.floor(d%60));
+}
+cdTimer = setInterval(tick, 1000); tick();
+
+/* ---------------- add to calendar ---------------- */
+{ const EV = { title:'IT Blast Year-End Christmas Party 🎄', start:'20261218T130000Z', end:'20261218T180000Z',   // 6:30 PM – 11:30 PM Sri Lanka time
+    where:'Nugegoda IT Premises',
+    details:'Fun games · unlimited food & drinks · gifts for game winners.\nDress code: men black & blue, women black & red.' };
+  const link = /^https?:/.test(location.href) ? location.href.split('#')[0] : '';
+  const esc = s => s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IT Blast//Christmas Party 2026//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VEVENT','UID:it-blast-xmas-party-2026@itblast','DTSTAMP:20261211T000000Z',
+    'DTSTART:'+EV.start,'DTEND:'+EV.end,'SUMMARY:'+esc(EV.title),'LOCATION:'+esc(EV.where),
+    'DESCRIPTION:'+esc(EV.details + (link ? '\n' + link : '')), ...(link ? ['URL:'+link] : []),
+    'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Party in 2 hours! 🎉','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  document.getElementById('cal-ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  document.getElementById('cal-google').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + '&text=' + encodeURIComponent(EV.title) + '&dates=' + EV.start + '/' + EV.end
+    + '&details=' + encodeURIComponent(EV.details + (link ? '\n' + link : '')) + '&location=' + encodeURIComponent(EV.where);
+  document.getElementById('cal-ics').addEventListener('click', ()=>toast('Saved! Open the file to add it to your calendar 📅'));
+}
+
+// confetti
+function confetti(n=120){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols=['#FF3B4E','#FFC857','#22D3EE','#39FF88','#FF2E88','#A855F7','#fff'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('i'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw'; c.style.background=rand(cols);
+    c.style.animationDuration=(2+Math.random()*2.5)+'s'; c.style.animationDelay=(Math.random()*.6)+'s';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),5500);
+  }
+}
+document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); toast(rand(["See you on the dance floor 🕺","Stretch those dance moves now 💃","Santa squad approves 🎅"])); });
+
+// personal invite links: ...?to=Kasun shows "Hey Kasun, you're invited!" (name kept for this visit)
+(()=>{
+  let name = (new URLSearchParams(location.search).get('to') || '').replace(/[<>"]/g,'').trim().slice(0, 30);
+  try { if(name) sessionStorage.setItem('inviteName', name); else name = sessionStorage.getItem('inviteName') || ''; } catch(e){}
+  if(!name) return;
+  name = name.replace(/\b\w/g, c=>c.toUpperCase());
+  const g = document.getElementById('greet'); g.textContent = `Hey ${name}, you're invited! 🎉`; g.hidden = false;
+  document.title = `${name}, you're invited · IT Blast Christmas Party 2026`;
+})();
+
+/* ================= IT QUIZ HUNT =================
+   Engine + pop-ups live here (plain script); the 3D map module hides the small "?" cards on tables, chairs
+   and in the washrooms and calls Quiz.open(id) when one is touched. Questions + schedule: quiz/questions.js. Add ?quiz=preview to the URL to
+   play every round now (preview answers are stored separately and never count). */
+const Quiz = (()=>{
+  const CFG = window.QUIZ_CONFIG, QS = window.QUIZ_QUESTIONS || [];
+  if(!CFG) return null;
+  const preview = /[?&]quiz=preview\b/.test(location.search);
+  const KEY = preview ? 'quizPreview-v2' : 'quiz-v2';   // v2 = the two-day hunt (17 + 18 Dec): everyone starts from 0
+  const closesAt = new Date(CFG.closes).getTime();
+  const opensAt = r => new Date(r.opens + 'T00:00:00+05:30').getTime();
+  let data; try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ data = {}; }
+  data.answers = data.answers || {};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} };
+  // hint in the progress panel: only the room, the hunt is to find the card in it
+  const ROOM_NAMES = { vip1:'VIP Room 1', vip2:'VIP Room 2', vip3:'VIP Room 3', vip4:'VIP Room 4', vip5:'VIP Room 5', buffet:'the Dinner / Buffet room',
+    bar:'the Bar', sitting:'the Sitting Area', resting:'the Resting Area', washM:'the Male Washroom', washF:'the Ladies Washroom' };
+  const hint = spot => 'Hidden in ' + (ROOM_NAMES[spot.split('-')[0]] || 'the party map');
+  const LEVEL = { easy:'Easy', medium:'Medium', hard:'Hard' };
+  const round = n => CFG.rounds.find(r=>r.n===n);
+  const isClosed = () => !preview && Date.now() >= closesAt;
+  const isOpenRound = r => preview || (Date.now() >= opensAt(r) && !isClosed());
+  const active = () => isClosed() ? [] : QS.filter(q=>isOpenRound(round(q.round)));
+  const result = id => data.answers[id];
+  const total = () => Object.values(data.answers).reduce((s,a)=>s+a.pts, 0);
+  const answeredCount = () => Object.keys(data.answers).length;
+  const day = r => new Date(r.opens+'T12:00:00+05:30').toLocaleDateString('en-GB',{ weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Colombo' });
+  const nextRound = () => CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
+  const listeners = [];
+  const changed = () => { listeners.forEach(f=>f()); renderSection(); };
+  const hooks = {};   // set by the 3D map: onOpen(), onClose(id), goTo(id)
+
+  /* --- pop-up (lives inside the map frame so it also works in full screen) --- */
+  const modal = document.getElementById('quiz-modal'), card = document.getElementById('quiz-card');
+  let cur = null, view = null;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+  function show(){ modal.hidden = false; hooks.onOpen && hooks.onOpen(); }
+  function open(id){
+    const q = QS.find(x=>x.id===id); if(!q) return;
+    view = 'q'; cur = { q, t0: performance.now() };
+    card.replaceChildren();
+    card.append(el('button','qx','✕'));
+    card.lastChild.dataset.close = ''; card.lastChild.setAttribute('aria-label','Close');
+    const meta = el('div','q-meta');
+    meta.append(el('span','q-lvl '+q.level, LEVEL[q.level]), el('span',null,q.topic), el('span',null,'Round '+q.round),
+      el('span','q-pts', CFG.points[q.level] + ' pts' + (result(id) ? '' : ' + speed bonus')));
+    card.append(meta, el('h3','q-text', q.q));
+    const timer = el('div','q-timer'); timer.append(el('i')); card.append(timer);
+    const opts = el('div','q-opts');
+    // options are shown in a shuffled order that stays the same for each question (so the right one isn't always "1")
+    let h = 0; for(const c of q.id) h = (h*31 + c.charCodeAt(0)) >>> 0;
+    const order = q.options.map((_,i)=>i); for(let i = order.length-1; i > 0; i--){ h = (h*1103515245 + 12345) >>> 0; const j = (h >>> 16) % (i+1); [order[i], order[j]] = [order[j], order[i]]; }
+    order.forEach((i,pos)=>{ const b = el('button','q-opt'); b.dataset.i = i; b.append(el('b',null,String(pos+1)), el('span',null,q.options[i])); opts.append(b); });
+    card.append(opts, el('div','q-result'));
+    show();
+    const done = result(id);
+    if(done) showResult(done);
+    else requestAnimationFrame(()=>timer.classList.add('run'));   // bar empties over 30 s = speed bonus window
+    card.querySelector('.q-opt')?.focus({ preventScroll:true });
+  }
+  function choose(i){
+    if(!cur || view!=='q' || result(cur.q.id) || isClosed()) return;
+    const q = cur.q, secs = (performance.now() - cur.t0)/1000, ok = i === q.answer;
+    const bonus = ok ? Math.round(CFG.speedBonus * Math.max(0, Math.min(1, 1 - (secs-5)/25))) : 0;
+    data.answers[q.id] = { ok, pts: ok ? CFG.points[q.level] + bonus : 0, bonus, choice:i, secs: Math.round(secs*10)/10, at: Date.now() };
+    save(); showResult(data.answers[q.id], true);
+    if(ok) confetti(60);
+    changed();
+  }
+  function showResult(a, fresh){
+    const q = cur.q;
+    card.querySelector('.q-timer').classList.add('stop');
+    card.querySelectorAll('.q-opt').forEach(b=>{ const i = +b.dataset.i; b.disabled = true;
+      if(i === q.answer) b.classList.add('right'); else if(i === a.choice) b.classList.add('wrong'); });
+    const res = card.querySelector('.q-result'); res.replaceChildren();
+    res.append(el('div','q-verdict ' + (a.ok ? 'ok' : 'no'),
+      a.ok ? `✅ Correct! +${a.pts} pts` + (a.bonus ? ` (incl. ${a.bonus} speed bonus)` : '') : (fresh ? '❌ Not this time. 0 pts' : '❌ Answered: not quite')));
+    res.append(el('p','q-note', q.note));
+    const btns = el('div','q-btns');
+    const more = el('button','cta','Keep hunting'); more.dataset.close = '';
+    const prog = el('button','ghost','My progress'); prog.dataset.panel = '';
+    btns.append(more, prog); res.append(btns);
+    more.focus({ preventScroll:true });
+  }
+  function panel(){
+    view = 'panel'; cur = null; card.replaceChildren();
+    const x = el('button','qx','✕'); x.dataset.close = ''; x.setAttribute('aria-label','Close'); card.append(x);
+    card.append(el('div','eyebrow', 'IT Quiz Hunt' + (preview ? ' · PREVIEW' : '')));
+    card.append(el('h3','q-title', `${total()} pts`));
+    card.append(el('p','q-sub', `${answeredCount()} of ${QS.length} questions answered` + (isClosed() ? ' · the hunt is over' : '')));
+    const list = el('div','q-rounds');
+    CFG.rounds.forEach(r=>{
+      const box = el('div','q-round');
+      const qs = QS.filter(q=>q.round===r.n);
+      const head = el('div','q-rhead'); head.append(el('b',null,`Round ${r.n} · ${r.name}`), el('span',null, day(r)));
+      box.append(head);
+      if(!isOpenRound(r) && !isClosed()){ box.classList.add('locked'); box.append(el('p','q-lock',`🔒 Opens ${day(r)}`)); }
+      else qs.forEach(q=>{
+        const a = result(q.id), row = el('button','q-row' + (a ? ' done' : ''));
+        row.append(el('span','q-ico', a ? (a.ok ? '✅' : '❌') : '❓'),
+          el('span','q-where', a ? `${q.topic} · ${a.pts} pts` : `${LEVEL[q.level]} · ${hint(q.spot)}`));
+        if(a) row.dataset.view = q.id; else row.disabled = true;   // no "take me there": finding the card is the game
+        box.append(row);
+      });
+      list.append(box);
+    });
+    card.append(list);
+    card.append(el('p','q-foot', isClosed()
+      ? 'Scores are final. Winners are announced at the party! 🏆'
+      : '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts.'));
+    show();
+  }
+  function close(){ if(modal.hidden) return; const id = cur && cur.q.id; modal.hidden = true; cur = null; view = null; hooks.onClose && hooks.onClose(id); }
+  modal.addEventListener('click', e=>{
+    if(e.target === modal || e.target.closest('[data-close]')) return close();
+    const o = e.target.closest('.q-opt'); if(o) return choose(+o.dataset.i);
+    if(e.target.closest('[data-panel]')) return panel();
+    const v = e.target.closest('[data-view]'); if(v) return open(v.dataset.view);
+  });
+
+  /* --- page section: schedule + score --- */
+  function renderSection(){
+    const rounds = document.getElementById('quiz-rounds'); if(!rounds) return;
+    rounds.replaceChildren();
+    CFG.rounds.forEach(r=>{
+      const qs = QS.filter(q=>q.round===r.n), got = qs.filter(q=>result(q.id)).length;
+      const c = el('div','qr' + (isOpenRound(r) ? ' open' : ''));
+      c.append(el('b',null,'Round '+r.n), el('span',null, day(r)),
+        el('i',null, isClosed() ? 'Closed' : !isOpenRound(r) ? '🔒 Locked' : got === qs.length ? '✅ Done' : `${got}/${qs.length} found`));
+      rounds.append(c);
+    });
+    const nr = nextRound();
+    document.getElementById('quiz-score').innerHTML = '';
+    const s = document.getElementById('quiz-score');
+    s.append(el('b',null, `${total()} pts`), el('span',null, isClosed() ? 'The hunt is over — winners at the party!'
+      : active().length ? `${answeredCount()}/${QS.length} answered` + (preview ? ' · preview mode' : '')
+      : nr ? `Round 1 opens ${day(nr)}` : ''));
+  }
+  renderSection();
+  setInterval(()=>{ const n = active().length; if(n !== renderSection._n){ renderSection._n = n; changed(); } }, 30000);   // a new round unlocks while the page is open
+  document.getElementById('quiz-start').addEventListener('click', ()=>{
+    if(window.mapStartHunt) window.mapStartHunt();
+    else { document.getElementById('map').scrollIntoView(); toast('The 3D map couldn\'t load here, so the hunt can\'t start 😢'); }
+  });
+
+  const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
+  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, day, isClosed, preview,
+    isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
+})();
+
+/* ================= CHRISTMAS MUSIC =================
+   Public-domain carols played live with the Web Audio API: music-box melody, soft chord pad, bass,
+   sleigh bells and a little reverb. No audio files, so it works offline and from file://.
+   Browsers only allow sound after a click: the 🎵 button toggles it, and "Enter the party" starts it
+   unless the guest switched it off before (localStorage 'music-v1'). */
+const Music = (() => {
+  // melody: "note:beats" (r = rest), chords: one per bar ("F/G" = half a bar each)
+  const SONGS = [
+    { title:'Jingle Bells', bpm:150, bar:4, bells:2,
+      mel:`G4:1 E5:1 D5:1 C5:1 G4:3 G4:.5 G4:.5 G4:1 E5:1 D5:1 C5:1 A4:4 A4:1 F5:1 E5:1 D5:1 B4:4 G5:1 G5:1 F5:1 D5:1 E5:4
+           G4:1 E5:1 D5:1 C5:1 G4:4 G4:1 E5:1 D5:1 C5:1 A4:3 A4:1 A4:1 F5:1 E5:1 D5:1 G5:1 G5:1 G5:1 G5:1 A5:1 G5:1 F5:1 D5:1 C5:2 r:2
+           E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+           E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4`,
+      chords:'C C C F Dm G G C  C C C F Dm G G C  C C C C F C G G  C C C C F C G C' },
+    { title:'We Wish You a Merry Christmas', bpm:168, bar:3, bells:1, pickup:1,
+      mel:`G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2
+           G4:1 C5:1 C5:1 C5:1 B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 D5:1 E5:1 D5:1 C5:1 G5:1 G4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3`,
+      chords:'C F D G E Am F/G C  C G F G C C F/G C' },
+    { title:'Deck the Halls', bpm:132, bar:4, bells:2,
+      mel:`G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2
+           G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2
+           D5:1.5 E5:.5 F5:1 D5:1 E5:1.5 F5:.5 G5:1 D5:1 E5:.5 F#5:.5 G5:1 A5:.5 B5:.5 C6:1 B5:1 A5:1 G5:2
+           G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5:1 D5:1 C5:2`,
+      chords:'C C G/C G/C  C C G/C G/C  G C D G  C C F G/C' },
+  ];
+  const KEY = 'music-v1', btn = document.getElementById('music-btn'), now = document.getElementById('music-now');
+  const SEMI = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  const midi = n => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); return 12*(+m[3]+1) + SEMI[m[1]] + (m[2]==='#' ? 1 : m[2]==='b' ? -1 : 0); };
+  const hz = m => 440 * Math.pow(2, (m-69)/12);
+  const chordNotes = c => { const m = /^([A-G])(#|b)?(m)?/.exec(c); const root = midi(m[1]+(m[2]||'')+'3'); return [root, root + (m[3] ? 3 : 4), root + 7]; };
+  // pre-parse each song into timed events (beats)
+  SONGS.forEach(s => {
+    let t = 0; s.notes = s.mel.trim().split(/\s+/).map(tok => { const [n, d] = tok.split(':'); const e = { t, d:+d, m: n==='r' ? null : midi(n) }; t += +d; return e; });
+    s.len = t; s.chordList = [];
+    const off = s.pickup || 0;
+    s.chords.trim().split(/\s+/).forEach((c, i) => { const parts = c.split('/'), w = s.bar/parts.length;
+      parts.forEach((p, j) => s.chordList.push({ t: off + i*s.bar + j*w, d: w, notes: chordNotes(p) })); });
+  });
+
+  let carolBus, djBus, djSynth, djLevel = 0, djShown = 0, djActive = false, djT0 = 0, djStep = 0, djOffAt = 0;   // DJ set (dance floor)
+  let ctx = null, master, wet, noiseBuf, on = false, timer = null, song = 0, songStart = 0, nextNote = 0, nextChord = 0, nextBeat = 0;
+  function setup(){
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return false;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
+    carolBus = ctx.createGain(); carolBus.connect(master);                                    // carols (ducked near the dance floor)
+    djBus = ctx.createGain(); djBus.gain.value = 0; djBus.connect(master);                     // DJ set (fades in on the dance floor)
+    djSynth = ctx.createGain(); djSynth.connect(djBus);                                        // DJ bass + synths, pumped by the kick
+    // small hall reverb from a generated impulse
+    const len = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for(let ch=0; ch<2; ch++){ const d = ir.getChannelData(ch); for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3); }
+    const conv = ctx.createConvolver(); conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .28; wet.connect(conv); conv.connect(carolBus);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
+    return true;
+  }
+  const out = (node, dry=1, rev=1) => { const g = ctx.createGain(); g.gain.value = dry; node.connect(g); g.connect(carolBus); if(rev){ const r = ctx.createGain(); r.gain.value = rev; node.connect(r); r.connect(wet); } };
+  function bell(m, t, d){   // music box: sine + bright overtones, fast decay
+    const f = hz(m), g = ctx.createGain(), tail = Math.min(1.6, d*1.1 + .35);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t+.006); g.gain.exponentialRampToValueAtTime(.0008, t+tail);
+    [[1,1,'sine'],[2,.28,'sine'],[3,.08,'triangle'],[4.2,.05,'sine']].forEach(([mul, amp, type]) => {
+      const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.value = f*mul; a.gain.value = amp;
+      o.connect(a); a.connect(g); o.start(t); o.stop(t+tail+.05); });
+    out(g, 1, .9);
+  }
+  function pad(notes, t, d){
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t+.12); g.gain.setValueAtTime(.022, t+d-.08); g.gain.linearRampToValueAtTime(0, t+d+.25);
+    notes.forEach(m => [-6, 6].forEach(det => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m+12); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t+d+.3); }));
+    lp.connect(g); out(g, 1, 1.2);
+  }
+  function bass(m, t, d){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz(m-12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t+.01); g.gain.exponentialRampToValueAtTime(.001, t+Math.min(d, .9));
+    o.connect(g); o.start(t); o.stop(t+d); out(g, 1, .15);
+  }
+  function jingle(t, amp){   // sleigh bells: short burst of high noise
+    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf;
+    hp.type = 'highpass'; hp.frequency.value = 6500; g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(.001, t+.09);
+    s.connect(hp); hp.connect(g); s.start(t, Math.random()*.15, .12); out(g, 1, .4);
+  }
+  /* ---- DJ set: an original four-on-the-floor house loop, 124 BPM, A minor (Am F C G), made live like the carols ---- */
+  const DJ_BPM = 124, DJ_STEP = 60/DJ_BPM/4;
+  const DJ_BARS = [ { root:45, chord:[57,60,64] }, { root:41, chord:[53,57,60] }, { root:48, chord:[55,60,64] }, { root:43, chord:[55,59,62] } ];
+  function noise(t, dur, type, freq, amp, decay, dest, q=1){
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf;
+    f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(.0008, t+decay);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random()*.5, dur);
+  }
+  function kick(t){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(46, t+.12);
+    g.gain.setValueAtTime(.95, t); g.gain.exponentialRampToValueAtTime(.001, t+.38);
+    o.connect(g); g.connect(djBus); o.start(t); o.stop(t+.4);
+    noise(t, .02, 'highpass', 3000, .12, .015, djBus);                                          // click
+    djSynth.gain.setValueAtTime(.3, t); djSynth.gain.linearRampToValueAtTime(1, t+.2);           // sidechain pump
+  }
+  function clap(t){ [0, .011, .023].forEach((o, k)=>noise(t+o, .2, 'bandpass', 1300, k===2 ? .32 : .2, k===2 ? .16 : .02, djBus, .9)); }
+  function hat(t, open){ noise(t, open ? .25 : .06, 'highpass', 7600, open ? .085 : .05, open ? .17 : .035, djBus); }
+  function synth(m, t, dur, { type='sawtooth', amp=.1, cut=2400, cutEnd=500, det=[0], dest=djSynth } = {}){
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 4;
+    f.frequency.setValueAtTime(cut, t); f.frequency.exponentialRampToValueAtTime(cutEnd, t+dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t+.005); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    det.forEach(d=>{ const o = ctx.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = d; o.connect(f); o.start(t); o.stop(t+dur+.02); });
+    f.connect(g); g.connect(dest);
+  }
+  function djTick(ahead){
+    while(djT0 + djStep*DJ_STEP < ahead){
+      const st = djStep++, t = djT0 + st*DJ_STEP, i = st % 16, bar = Math.floor(st/16), part = bar % 16, B = DJ_BARS[bar % 4];
+      if(i % 4 === 0) kick(t);
+      if(part >= 2 && (i === 4 || i === 12)) clap(t);
+      if(i % 4 === 2) hat(t, true); else if(i % 2 === 1 && part >= 1) hat(t, false);
+      if(i % 4 === 2) synth(B.root, t, .2, { amp:.22, cut:900, cutEnd:160, det:[0, 8] });       // off-beat bass
+      if(i === 11 || i === 15) synth(B.root+12, t, .1, { amp:.12, cut:1200, cutEnd:200 });
+      if(part >= 4 && [3, 6, 11, 14].includes(i)) B.chord.forEach(m=>synth(m, t, .22, { amp:.045, cut:3200, cutEnd:420, det:[-9, 9] }));   // chord stabs
+      if(part >= 8){ const arp = [0,1,2,1, 2,1,0,2]; synth(B.chord[arp[i % 8]] + 12, t, .12, { type:'square', amp:.022, cut:4200, cutEnd:900 }); }   // arp
+      if(i === 0 && part % 8 === 0) noise(t, 1.4, 'highpass', 5200, .07, 1.3, djBus);          // crash every 8 bars
+    }
+  }
+  // 0 = far from the dance floor, 1 = on it: the DJ set fades in and the carols dip
+  function setDJ(v){
+    v = Math.max(0, Math.min(1, v || 0));
+    if(Math.abs(v - djLevel) < .01 && !(v === 0 && djLevel !== 0)) return;
+    djLevel = v; if(!ctx || !on) return;
+    const t = ctx.currentTime;
+    carolBus.gain.setTargetAtTime(1 - .92*v, t, .35); djBus.gain.setTargetAtTime(v*.9, t, .35);
+    if(v > .01 && !djActive){ djActive = true; djT0 = t + .08; djStep = 0; }
+    if(v <= .01) djOffAt = t + 2;
+    const shown = v > .5 ? 1 : 0; if(shown !== djShown){ djShown = shown; render(); }
+  }
+  function startSong(i, at){
+    song = i % SONGS.length; songStart = at; nextNote = 0; nextChord = 0; nextBeat = 0;
+    if(now && !djShown) now.textContent = SONGS[song].title; if(btn) btn.title = 'Now playing: ' + SONGS[song].title + ' (click to stop)';
+  }
+  function tick(){   // look-ahead scheduler: books notes ~0.4 s ahead
+    const s = SONGS[song], spb = 60 / s.bpm, ahead = ctx.currentTime + .4;
+    if(djActive){ if(djLevel <= .01 && ctx.currentTime > djOffAt) djActive = false; else djTick(ahead); }
+    while(nextNote < s.notes.length && songStart + s.notes[nextNote].t*spb < ahead){
+      const n = s.notes[nextNote++]; if(n.m !== null) bell(n.m, songStart + n.t*spb, n.d*spb); }
+    while(nextChord < s.chordList.length && songStart + s.chordList[nextChord].t*spb < ahead){
+      const c = s.chordList[nextChord++], t = songStart + c.t*spb, d = c.d*spb;
+      pad(c.notes, t, d); bass(c.notes[0], t, d >= 2*spb ? 2*spb : d);
+      if(c.d >= 4 && s.bar === 4) bass(c.notes[2] - 12, t + 2*spb, 2*spb); }   // root on 1, fifth on 3
+    const beats = Math.ceil(s.len);
+    while(nextBeat < beats*2 && songStart + nextBeat*spb/2 < ahead){   // jingle on every off-beat, louder on 2 and 4
+      const b = nextBeat++, t = songStart + b*spb/2;
+      if(s.bells === 2) jingle(t, b % 2 ? .05 : (b/2) % 2 ? .09 : .025); else if(b % 2 === 0 && (b/2) % s.bar !== 0) jingle(t, .05); }
+    if(nextNote >= s.notes.length && ctx.currentTime > songStart + s.len*spb + .2)
+      startSong(song + 1, songStart + (s.len + s.bar) * spb);   // one bar of breath between songs
+  }
+  function render(){ if(!btn) return; btn.setAttribute('aria-pressed', on); btn.classList.toggle('on', on);
+    btn.setAttribute('aria-label', on ? 'Stop Christmas music' : 'Play Christmas music'); if(!on){ btn.title = 'Play Christmas music'; if(now) now.textContent = 'off'; } else if(now) now.textContent = djShown ? 'DJ set 🎧' : SONGS[song].title; }
+  function play(){
+    if(on) return; if(!ctx && !setup()){ toast('This browser can\'t play the music 😢'); return; }
+    on = true; ctx.resume();
+    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(.55, t+1.2);
+    startSong(song, t + .15); djActive = false; const lv = djLevel; djLevel = -1; setDJ(lv);
+    clearInterval(timer); timer = setInterval(tick, 100); tick(); render();
+  }
+  function stop(){
+    if(!on) return; on = false; render();
+    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t+.6);
+    clearInterval(timer); timer = null; setTimeout(() => { if(!on) ctx.suspend(); }, 700);
+  }
+  const pref = () => { try { return localStorage.getItem(KEY); } catch(e){ return null; } };
+  const setPref = v => { try { localStorage.setItem(KEY, v); } catch(e){} };
+  if(btn) btn.addEventListener('click', () => {
+    if(on){ stop(); setPref('off'); }
+    else { play(); setPref('on'); if(on) toast('🎶 Christmas music on'); } });
+  // "Enter the party" (a click, so sound is allowed) starts it, unless the guest switched it off before
+  const enter = document.getElementById('start-walk');
+  if(enter) enter.addEventListener('click', () => { if(pref() !== 'off') play(); });
+  // guests who turned it on last visit: start on their first tap anywhere
+  if(pref() === 'on'){ const first = e => { if(btn && btn.contains(e.target)) return;   // the music button handles its own click
+    removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); play(); };
+    addEventListener('pointerdown', first, true); addEventListener('keydown', first, true); }
+  // pause while the tab is hidden, carry on when it comes back
+  document.addEventListener('visibilitychange', () => { if(!ctx || !on) return;
+    if(document.hidden){ clearInterval(timer); ctx.suspend(); } else { ctx.resume(); startSong(song, ctx.currentTime + .15); if(djActive){ djT0 = ctx.currentTime + .08; djStep = 0; } timer = setInterval(tick, 100); } });
+  render();
+  return { play, stop, setDJ, isOn: () => on, songs: SONGS };
+})();
+window.Music = Music;
