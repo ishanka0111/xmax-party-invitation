@@ -80,7 +80,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      TV, a picture, a calendar or a washroom mirror. The room builders register the spots with
      `hideAt(id, parent, x, y, z, { note:size, ry })` (`HIDE`; without `note` = a flat card on a table / chair); `laptopAt()`
      adds the extra laptops (bar, DJ, two sitting-area tables). `buildQuizMarkers` puts the notes there, `quizHit` = tap/click
-     (not through walls in walk mode), `quizProximity` opens when you walk up to one facing it, `quizGo` glides to a stand
+     (not through walls in walk mode), `quizProximity` sets `nearNote` when you stand in front of one looking at it: the
+     talk prompt then says "📝 Read the note" (T / Enter / tap opens it; nothing opens by itself), `quizGo` glides to a stand
      spot in front of it. Answered notes disappear. The progress panel only hints the room (no "go" button).
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
@@ -97,7 +98,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      when the map is on screen and graphics are High (http only); each replaces that person's cartoon inside the same
      `c.b.g`, so walking, trips, talking and tags keep working. Clips are shared by bone name; the pelvis track is
      scaled per person (`restHip`). `realUpdate` picks the clip from the state (walk, sit/sitTalk, dance, talk, idle).
-     Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
+     Pictures are shrunk on load (`shrinkTex`: 512 px, phones 256 px; ~680 MB of GPU memory at 1024 crashed phones);
+     a lost WebGL context switches to Low and reloads. Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
      `PARTY_LINES`): the named office buddies (first names only, ladies to be added later). `makeBuddy(i,{ch})` gives

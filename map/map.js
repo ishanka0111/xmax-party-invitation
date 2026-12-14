@@ -1695,11 +1695,22 @@ async function loadRealPeople(){
   finally { realState = 'done'; }
 }
 function restHip(root){ root.updateMatrixWorld(true); const p = root.getObjectByName('pelvis'); return p ? p.getWorldPosition(new THREE.Vector3()).y - root.getWorldPosition(new THREE.Vector3()).y : 0.9; }
+// The models carry 1024 px pictures: 15 people = ~120 of them = ~680 MB of GPU memory, which crashes phones.
+// Shrink each picture once before it reaches the GPU: 512 px on computers, 256 px on phones (~170 / ~45 MB).
+const REAL_TEX = isTouch ? 256 : 512;
+function shrinkTex(t){
+  const img = t && t.image; if(!img || t.userData.shrunk) return;
+  const w = img.width, h = img.height, s = REAL_TEX / Math.max(w, h); t.userData.shrunk = true; if(!(s < 1)) return;
+  const cv = document.createElement('canvas'); cv.width = Math.round(w*s); cv.height = Math.round(h*s);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // same orientation as the decoded picture (flipY stays as the loader set it)
+  t.image = cv; t.needsUpdate = true; if(img.close) img.close();
+}
 function attachReal(c, m, clips, bossHip){
   const g = c.b.g, hip = restHip(m), k = hip / bossHip;
   m.rotation.y = Math.PI;   // the models face +z, the people here face -z
   m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled = false;
-    const mt = o.material; if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
+    const mt = o.material; ['map','normalMap','roughnessMap','metalnessMap','emissiveMap'].forEach(key=>shrinkTex(mt[key]));
+    if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
     // the party is dark: a little self-light from their own colours keeps faces and clothes readable
     mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
     if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }   // beards: near-black like their hair
@@ -1828,7 +1839,7 @@ function openTalk(c){
 function closeTalk(){ if(!convo) return; convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
-  if(!convo){ if(nearChar) openTalk(nearChar); return; }
+  if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
   if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; }   // skip the typing
   if(convo.end) closeTalk();
 }
@@ -1846,16 +1857,18 @@ function talkUpdate(t, dt){
     if(convo.shown >= convo.full.length && talkOpts.hidden && convo.opts.length) talkShowOpts();
     return;
   }
-  // nearest person in front of you, close enough to talk
+  // nearest person in front of you, close enough to talk (or a quiz note you're looking at, if that's closer)
   nearChar = null;
+  let best = 2.4;
   if(walking){
-    let best = 2.4;
     for(const c of chars){ if(c.hidden || c.state === 'walk') continue;
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
-  if(nearChar){ const lbl = `Talk to ${tagName(nearChar)}`; if(talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.querySelector('.n').textContent = lbl; } }
-  if(talkPrompt.hidden !== !nearChar) talkPrompt.hidden = !nearChar;
+  if(nearChar && nearNote && nearNoteD < best) nearChar = null;   // the note wins
+  const lbl = nearChar ? `💬 Talk to ${tagName(nearChar)}` : walking && nearNote ? '📝 Read the note' : null;
+  if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
+  if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
 // keys while the map has focus (called from the map keydown handler)
 function talkKey(k){
@@ -1866,6 +1879,7 @@ function talkKey(k){
     return false;
   }
   if(nearChar && (k === 't' || k === 'enter')){ openTalk(nearChar); return true; }
+  if(nearNote && !talkPrompt.hidden && (k === 't' || k === 'enter')){ Quiz.open(nearNote.q.id); return true; }
   return false;
 }
 
@@ -1935,17 +1949,24 @@ function quizHit(){
   if(mode === 'walk'){ const w = ray.intersectObjects(occluders, false)[0]; if(w && w.distance < h.distance - .6) return null; }
   return h.object.userData.quiz;
 }
-// walk right up to a card (a note: standing in front of it, looking at it) and its question pops up
+// walk up to a note, stand in front of it and look at it: a "Read the note" prompt shows (the talk prompt, T / Enter
+// or tap opens it). Nothing opens by itself, so walking along a wall never pops a question up.
+let nearNote = null, nearNoteD = 0;
+const NOTE_REACH = 1.9;
 function quizProximity(){
+  nearNote = null;
   if(!quizMarkers.length || Quiz.isOpen() || (walkTo && walkTo.teleport)) return;
-  if(quizPending){ const m = quizPending; quizPending = null; if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 3) return Quiz.open(m.q.id); }
-  if(quizCooldown){ if(Math.hypot(quizCooldown.x-player.pos.x, quizCooldown.z-player.pos.z) > 1.6) quizCooldown = null; else return; }
+  if(quizPending){ const m = quizPending; quizPending = null; if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 3) return Quiz.open(m.q.id); }   // tapped from afar: glided here
+  if(mode !== 'walk' || !entered) return;
+  let best = NOTE_REACH;
   for(const m of quizMarkers){
     if(!m.g.visible) continue;
-    const dx = player.pos.x-m.pos.x, dz = player.pos.z-m.pos.z, d = Math.hypot(dx, dz);
-    if(d >= QUIZ_TOUCH) continue;
-    if(m.face && (dx*m.face.x + dz*m.face.z < 0 || dx*Math.sin(player.yaw) + dz*Math.cos(player.yaw) < d*.5)) continue;   // behind it, or just walking past
-    Quiz.open(m.q.id); return;
+    const dx = m.pos.x-player.pos.x, dz = m.pos.z-player.pos.z, d = Math.hypot(dx, dz);
+    if(d >= best) continue;
+    if(m.face && -(dx*m.face.x + dz*m.face.z) < .15) continue;                              // behind it / beside its wall
+    if(d > .35 && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) > .6) continue;       // not looking at it
+    if(d > .6 && !clearSight(player.pos, new THREE.Vector3(m.pos.x - dx/d*.3, 0, m.pos.z - dz/d*.3), [1.6])) continue;   // a wall in between
+    best = d; nearNote = m; nearNoteD = d;
   }
 }
 const sightRay = new THREE.Raycaster();
@@ -2030,7 +2051,7 @@ if(!quality){
 }
 function setQuality(q, manual){
   quality = q; const hi = q==='high';
-  renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : 1.25));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? (isTouch ? 1.5 : 2) : 1.25));   // phones: 1.5 is sharp enough and much lighter
   renderer.shadowMap.enabled = hi; key.castShadow = hi;
   decorLights.forEach(l=>l.visible = hi);
   buddies.forEach(b=>b.g.visible = b.char ? !b.char.hidden : hi || !b.extra);   // Low: fewer extra people (the named characters always come)
@@ -2042,6 +2063,13 @@ function setQuality(q, manual){
   if(manual){ manualQuality = true; try { localStorage.setItem('mapQuality', q); } catch(e){} }
   resize();
 }
+// the phone's GPU gave up (out of memory): remember Low and offer a reload instead of a frozen black map
+renderer.domElement.addEventListener('webglcontextlost', e=>{
+  e.preventDefault();
+  try { localStorage.setItem('mapQuality', 'low'); } catch(err){}
+  toast('The 3D map was too heavy for this phone 😅 Reloading on Low graphics…');
+  setTimeout(()=>location.reload(), 2500);
+});
 qualityBtn.addEventListener('click', ()=>{ setQuality(quality==='high' ? 'low' : 'high', true); toast(quality==='high' ? 'Graphics: High ✨' : 'Graphics: Low (smoother) 🚀'); });
 
 /* --- resize (also catches full screen and the phone overlay) --- */
