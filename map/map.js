@@ -8,8 +8,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
 const mapFrame = document.getElementById('map-frame');
-const isTouch = matchMedia('(hover:none) and (pointer:coarse)').matches;
-const phoneMQ = matchMedia('(max-width:700px), (hover:none) and (pointer:coarse)');   // phones open the map as a fullscreen overlay
+// a phone / tablet: a coarse (finger) pointer, or a touch screen on a small screen (some Android phones wrongly report a mouse)
+const isTouch = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(max-width:900px)').matches);
+const phoneMQ = matchMedia('(max-width:700px), (pointer:coarse)');   // phones open the map as a fullscreen overlay
 if(isTouch) mapFrame.classList.add('touch');
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
