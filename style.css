@@ -124,6 +124,8 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .dcard .k{font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}
 .dcard .v{font-family:'Unbounded',sans-serif;font-weight:800;font-size:clamp(26px,3vw,38px);margin-top:10px;line-height:1.05}
 .dcard .s{color:var(--muted);margin-top:8px}
+.dcard .map-link{display:inline-block;margin-top:14px;color:var(--gold);font-weight:700;text-decoration:none;border-bottom:1px dashed currentColor}
+.dcard .map-link:hover,.dcard .map-link:focus-visible{color:#fff}
 .dcard.hot{background:var(--gold);color:#1A0A0E;border:0}
 .dcard.hot .k{color:#7A3B00}.dcard.hot .s{color:#4A2A00}
 
@@ -148,8 +150,11 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 /* legends */
 .legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:44px}
 .legend{text-align:center;cursor:pointer}
-.legend img{width:min(220px,100%);margin:0 auto;transition:transform .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 12px 20px rgba(0,0,0,.45))}
-.legend:hover img,.legend:focus-visible img{transform:rotate(-8deg) scale(1.08)}
+/* full-body cut-outs stand on a shared floor line (wide lying ones, tall standing ones) */
+.legend .fig{position:relative;height:clamp(170px,19vw,250px);display:flex;align-items:flex-end;justify-content:center}
+.legend .fig::after{content:"";position:absolute;left:18%;right:18%;bottom:-6px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,59,78,.35),transparent)}
+.legend img{position:relative;z-index:1;max-width:100%;max-height:100%;width:auto;height:auto;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 12px 20px rgba(0,0,0,.45))}
+.legend:hover img,.legend:focus-visible img{transform:rotate(-4deg) scale(1.06)}
 .legend:focus-visible{outline:2px solid var(--gold);outline-offset:8px;border-radius:24px}
 .legend h3{font-family:'Unbounded',sans-serif;font-size:17px;margin:18px 0 6px}
 .legend p{margin:0;color:var(--muted);font-size:14px}
@@ -160,6 +165,14 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .mt-photo{position:relative;margin:0;transform:rotate(-2.5deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .mt-photo:hover{transform:rotate(1deg) scale(1.02)}
 .mt-photo img{width:100%;height:auto;border-radius:22px;border:6px solid #fff;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+/* the two elf cut-outs on a little stage, bobbing out of sync like they're mid-chorus */
+.mt-duo{display:flex;justify-content:center;align-items:flex-end;padding:10px 0 26px;transform:none;background:radial-gradient(60% 55% at 50% 62%,rgba(57,255,136,.22),transparent 70%)}
+.mt-duo:hover{transform:scale(1.02)}
+.mt-duo::before{content:"";position:absolute;left:10%;right:10%;bottom:18px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent)}
+.mt-duo .mt-elf{position:relative;width:auto;height:clamp(260px,30vw,400px);max-width:52%;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));transform-origin:50% 100%;animation:sing 1.1s ease-in-out infinite}
+.mt-duo .mt-elf.a{margin-right:-4%;z-index:1}
+.mt-duo .mt-elf.b{margin-left:-4%;animation-delay:-.55s}
+@keyframes sing{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(1.5deg)}}
 .mt-belt{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%) rotate(2deg);white-space:nowrap;background:var(--gold);color:#1A0A0E;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .mt-copy h3{font-family:'Unbounded',sans-serif;font-size:clamp(28px,4vw,44px);line-height:1.05;margin:10px 0 14px}
 .mt-copy h3 em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;color:var(--green);text-shadow:0 0 18px rgba(57,255,136,.45)}
@@ -278,7 +291,10 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .dbox p{margin:0;color:var(--muted)}
 
 /* rsvp */
-.rsvp{text-align:center;border:2px solid var(--gold);border-radius:40px;padding:clamp(40px,6vw,80px) 24px;box-shadow:0 0 50px rgba(255,200,87,.15),inset 0 0 50px rgba(255,200,87,.06)}
+.rsvp{position:relative;text-align:center;border:2px solid var(--gold);border-radius:40px;padding:clamp(40px,6vw,80px) 24px;box-shadow:0 0 50px rgba(255,200,87,.15),inset 0 0 50px rgba(255,200,87,.06)}
+/* the Chief Champagne Officer raising a toast in the corner of "See you there" */
+.join-toast{position:absolute;right:clamp(8px,3vw,40px);bottom:-2px;height:clamp(200px,24vw,300px);width:auto;pointer-events:none;transform:rotate(4deg);transform-origin:50% 100%;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5))}
+@media (max-width:900px){ .join-toast{position:static;display:block;margin:-10px auto 14px;height:170px;transform:none} }
 .rsvp .when{font-weight:600;font-size:clamp(16px,1.6vw,19px);margin:0}
 .join-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px}
 .rsvp .cta{font-size:17px;padding:18px 30px}
