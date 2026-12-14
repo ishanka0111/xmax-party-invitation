@@ -96,8 +96,9 @@ cdTimer = setInterval(tick, 1000); tick();
 
 /* ---------------- add to calendar ---------------- */
 { const EV = { title:'IT Blast Year-End Christmas Party 🎄', start:'20261218T130000Z', end:'20261218T180000Z',   // 6:30 PM – 11:30 PM Sri Lanka time
-    where:'Nugegoda IT Premises',
+    where:'Nugegoda IT Premises', map:'https://maps.app.goo.gl/jUpFYfgbF3HPB21C7',
     details:'Fun games · unlimited food & drinks · gifts for game winners.\nDress code: men black & blue, women black & red.' };
+  EV.details += '\nDirections: ' + EV.map;
   const link = /^https?:/.test(location.href) ? location.href.split('#')[0] : '';
   const esc = s => s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
   const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IT Blast//Christmas Party 2026//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
