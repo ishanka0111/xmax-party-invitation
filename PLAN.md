@@ -6,7 +6,7 @@ Audience: everyone in the office, interns to seniors, opening the link on both p
 ## Decisions made
 | Topic | Decision |
 |---|---|
-| Hosting | Azure Static Web Apps (free tier), deployed from GitHub on every push |
+| Hosting | Vercel (free) + Upstash Redis for the quiz leaderboard, deployed from GitHub on every push (decided 14 Dec; was Azure SWA) |
 | RSVP | Removed; the section becomes a fun "See you there" |
 | 3D map on phones | Lightweight preview card that opens the map fullscreen when tapped (no scroll trap) |
 | Upgrades | Make it reliable and fast · practical info · more fun · personalised invites |
