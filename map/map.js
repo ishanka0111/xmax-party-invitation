@@ -340,9 +340,24 @@ const rugMat = () => rugM ||= new THREE.MeshStandardMaterial({ roughness:.95, ma
   x.fillStyle='#E8B04B'; for(let i=0;i<5;i++){ x.beginPath(); x.arc(50+i*39, h/2, 5, 0, 7); x.fill(); } }) });
 const rug = (g, w, d, x, z) => box(w, .012, d, rugMat(), x, .062, z, g);
 
-/* IT Quiz Hunt hiding places: an anchor ON a table, chair, sofa, sink, toilet… (spot names used in quiz/questions.js) */
+/* IT Quiz Hunt hiding places (spot names used in api/_quiz.js). hideAt(id, parent, x, y, z) = a card lying flat on a
+   table, chair… ; with { note:size, ry } = a yellow sticky note stuck upright on a laptop screen or lid, a TV, a picture,
+   a calendar or a mirror (the note faces the anchor's local +z, turned by ry). */
 const HIDE = {};
-function hideAt(id, parent, x, y, z){ const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); HIDE[id] = o; }
+function hideAt(id, parent, x, y, z, o = {}){ const a = new THREE.Object3D(); a.position.set(x, y, z); a.rotation.y = o.ry || 0; a.userData.note = o.note || 0; parent.add(a); HIDE[id] = a; return a; }
+// a laptop standing on a table / counter: its screen faces local +z (turn it with ry). Returns the lid group:
+// in it, +z = the screen side, -z = the back of the lid (put a note there with { ry:Math.PI })
+function laptopAt(parent, x, y, z, ry = 0){
+  const l = new THREE.Group(); l.position.set(x, y, z); l.rotation.y = ry; parent.add(l);
+  const dark = mat(0x22242A, { roughness:.4 });
+  box(.42, .02, .3, dark, 0, .01, 0, l);                                          // base + keyboard
+  box(.36, .004, .14, mat(0x111114), 0, .022, .02, l);
+  const lid = new THREE.Group(); lid.position.set(0, .02, -.15); lid.rotation.x = -.25; l.add(lid);   // hinge at the back, tilted back
+  box(.42, .28, .015, dark, 0, .14, 0, lid);
+  box(.39, .25, .004, glow(0x60A5FA, 1.2), 0, .14, .009, lid);                   // screen
+  box(.07, .07, .003, glow(0xFFFFFF, .6), 0, .15, -.009, lid);                   // logo on the back
+  return lid;
+}
 
 const builders = {
   vip(g, sx, sz, r){
@@ -373,7 +388,8 @@ const builders = {
     box(.04, .4, 1.3, wood, -.3, .5, 0, desk);                                       // modesty panel
     box(.32, .02, .45, dark, .02, .785, -.15, desk);                                 // laptop base
     const lid = box(.02, .3, .45, dark, -.13, .93, -.15, desk); lid.rotation.z = -.2;
-    box(.005, .26, .41, glow(0x60A5FA, 1.2), -.115, .93, -.15, desk).rotation.z = -.2;   // laptop screen
+    const scrn = box(.005, .26, .41, glow(0x60A5FA, 1.2), -.115, .93, -.15, desk); scrn.rotation.z = -.2;   // laptop screen
+    hideAt(r.id+'-laptop', scrn, .006, -.03, .1, { note:.1, ry:Math.PI/2 });         // sticky note on the screen
     cyl(.08,.1,.02, dark, -.15, .785, .5, desk, 12); box(.03, .35, .03, dark, -.15, .96, .5, desk);
     const shade = cyl(.06,.11,.12, glow(0xFFE2A8, 1.5), -.08, 1.14, .5, desk, 12); shade.rotation.z = .6;
     hideAt(r.id+'-desk', desk, .12, .78, .2);
@@ -392,9 +408,11 @@ const builders = {
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.03), new THREE.MeshBasicMaterial({ map: tvTex(), toneMapped:false })); scr.position.z = .027; tv.add(scr);
       box(1.2, .08, .1, mat(0x111114), 0, -.68, .02, tv);
       box(.08, .02, .02, glow(0x39FF88, 2), .55, -.55, .03, tv);                     // power light
+      hideAt(r.id+'-tv', tv, .72, .36, .032, { note:.16 });
     } else {
       const vipArt = { vip2:1, vip3:3, vip4:4, vip5:0 }[r.id];
-      picture(art(vipArt), 1.3, .8, g.position.x + .4, 1.85, g.position.z - sz/2 + .2, 0);
+      const pic = picture(art(vipArt), 1.3, .8, g.position.x + .4, 1.85, g.position.z - sz/2 + .2, 0);
+      hideAt(r.id+'-art', pic, .45, -.2, .03, { note:.16 });
     }
   },
   dining(g, sx, sz, r){
@@ -423,8 +441,14 @@ const builders = {
     hideAt('buffet-counter', g, -sx*.225, .905, -sz/2+.95);
     for(let k=0;k<8;k++) put('plate', g.position.x - sx*.36, .9 + k*.018, g.position.z - sz/2 + .7);
     for(let a=0;a<5;a++) put('wine', g.position.x + sx*.18 + a*.11, .9, g.position.z - sz/2 + 1.02);
-    picture(art(2), 1, 1, g.position.x, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);                          // wreath above the buffet
-    calendarAt(g.position.x + sx/2 - .2, 1.6, g.position.z + sz*.25, -Math.PI/2);
+    const wreath = picture(art(2), 1, 1, g.position.x, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);           // wreath above the buffet
+    hideAt('buffet-wreath', wreath, .36, -.34, .03, { note:.15 });
+    const cal = calendarAt(g.position.x + sx/2 - .2, 1.6, g.position.z + sz*.25, -Math.PI/2);
+    hideAt('buffet-calendar', cal, .1, -.17, .03, { note:.12 });
+    const dArt1 = picture(art(1), 1.2, .8, g.position.x - sx*.42, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);   // back wall, left of the buffet
+    hideAt('buffet-art1', dArt1, -.4, -.18, .03, { note:.15 });
+    const dArt2 = picture(art(5), 1.2, .9, g.position.x + sx/2 - .2, 1.75, g.position.z - sz*.15, -Math.PI/2, 0x5A3A22);   // right (outer) wall
+    hideAt('buffet-art2', dArt2, .4, -.22, .03, { note:.15 });
     const l=new THREE.PointLight(0xFFD9A0, 18, 14); l.position.set(0,3,0); g.add(l); decorLights.push(l);
   },
   bar(g, sx, sz, r){
@@ -444,6 +468,10 @@ const builders = {
       if(i%3===2){ putL(g,'wine', x, 1.2, cz+.42); putL(g,'wineFill', x, 1.2, cz+.42); }
       else { putL(g,'tumbler', x, 1.2, cz+.42); if(i%2===0) putL(g,'beer', x, 1.2, cz+.42); } }
     vaseAt(g.position.x, 1.2, g.position.z + cz - .1, .9);
+    // the bar's laptop (playlist + tab), screen to the barman: a note on the back of the lid, facing the room
+    hideAt('bar-laptop', laptopAt(g, 1.0, 1.2, cz-.05, Math.PI), .11, .12, -.014, { note:.1, ry:Math.PI });
+    const bArt = picture(art(0), 1.3, .9, g.position.x - sx/2 + .2, 1.75, g.position.z + sz*.22, Math.PI/2, 0x111111);   // left (outer) wall
+    hideAt('bar-art', bArt, .42, -.2, .03, { note:.15 });
     hideAt('bar-counter', g, -.95, 1.205, cz-.05);
     // high tables in front of the counter
     if(sz > 6) [[-1.3,.4],[-1.3,2.6],[.9,1.5]].forEach(([x,z],ti)=>{ hideAt('bar-table'+(ti+1), g, x+.05, 1.08, z-.2);cyl(.42,.42,.05, mat(0x1a1a1a,{metalness:.6,roughness:.3}), x, 1.05, z, g, 20); cyl(.05,.05,1.05, mat(0x888888,{metalness:.8}), x, .52, z, g, 8); cyl(.25,.25,.03, mat(0x333333), x, .015, z, g, 16);
@@ -462,7 +490,9 @@ const builders = {
         cyl(.5,.5,.32, mat(0x111111,{metalness:.5}), px, .16, zz-side*.35, g);
         cyl(.05,.05,.25, glow(0x22D3EE,3), px, .45, zz-side*.35, g, 8);
         rug(g, 3.2, 2.3, px, zz);
-        const sn = i*2 + (side>0 ? 2 : 1); hideAt('sitting-table'+sn, g, px+.2, .325, zz-side*.2); hideAt('sitting-sofa'+sn, g, px+.8, .465, zz+side*.5);
+        const sn = i*2 + (side>0 ? 2 : 1); if(sn === 1 || sn === 4)   // two of the coffee tables have a laptop (screen to the sofa, a note on the back of the lid)
+          hideAt('sitting-laptop'+(sn === 1 ? 1 : 2), laptopAt(g, px+.05, .32, zz-side*.15, side > 0 ? 0 : Math.PI), -.11, .12, -.014, { note:.1, ry:Math.PI });
+        hideAt('sitting-sofa'+sn, g, px+.8, .465, zz+side*.5);
         putL(g,'tumbler', px-.28, .32, zz-side*.25); putL(g,'beer', px-.28, .32, zz-side*.25);
         putL(g,'wine', px+.26, .32, zz-side*.45); putL(g,'wineFill', px+.26, .32, zz-side*.45);
         putL(g,'plate', px+.05, .32, zz-side*.62, 0, .8);
@@ -504,6 +534,7 @@ const builders = {
     box(sx, .5, sz, mat(0x141018), 0, .25, 0, g);
     box(sx*.7, 1.1, .9, mat(0x0d0d10), 0, 1.05, 0, g);
     djFront = box(sx*.7, .9, .05, glow(0x22D3EE,.7), 0, 1.0, -.46, g);       // faces the dance floor (-z side)
+    hideAt('dj-laptop', laptopAt(g, 0, 1.6, .12), .11, .12, -.014, { note:.1, ry:Math.PI });   // DJ's laptop: the note is on the lid, facing the dance floor
     [-.6,.6].forEach(x=>decks.push(cyl(.33,.33,.06,mat(0x222222,{metalness:.5}),x,1.64,0,g)));
     [-sx/2-.5, sx/2+.5].forEach(x=>{ box(1,2.2,.9,mat(0x111111),x,1.1,0,g); const c=cyl(.34,.34,.05,glow(0xFF2E88,1),x,1.0,-.47,g); c.rotation.x=Math.PI/2; speakers.push(c); const t=cyl(.18,.18,.05,glow(0xFF2E88,1),x,1.7,-.47,g); t.rotation.x=Math.PI/2; speakers.push(t); });
     [0xFF2E88,0x22D3EE,0xA855F7,0x39FF88].forEach((c,i)=>{
@@ -548,6 +579,7 @@ const builders = {
       cyl(.03,.035,.1, mat(0xFF8FB1), wx+s*.18, .87, wz+.2, g, 10);
       hideAt(r.id+'-sink'+(s<0?1:2), g, wx-s*.05, .825, wz-.22);
       box(.03,.7,.55, mat(0xBFD9E8, { metalness:1, roughness:.05, emissive:0x223344, emissiveIntensity:.5 }), s*(sx/2-.18), 1.55, wz, g);
+      hideAt(r.id+'-mirror'+(s<0?1:2), g, s*(sx/2-.2), 1.72, wz+.13, { note:.12, ry:-s*Math.PI/2 });   // note stuck on the mirror
       box(.04,.05,.5, glow(0xFFF3D6,2.5), s*(sx/2-.19), 1.98, wz, g);
     });
     const d=document.createElement('div'); d.className='zlabel'; d.style.borderColor='#'+r.tint.toString(16).padStart(6,'0'); d.textContent = r.tint===0x2E7BFF ? '🚹' : '🚺';
@@ -635,13 +667,17 @@ const chevrons = [];
   const IN = .17, right = FLOOR_W/2 - IN;
   const wx = px => toW(px, 0).x, wz = py => toW(0, py).z, partZ = toW(0, PARTITION_Y).z;
   // the back and left walls are all rooms now; hall pictures go on the right wall along the dance floor
-  picture(art(4), 1.4, 1, right, 1.7, wz(290), -Math.PI/2, 0x111111);
-  picture(art(0), 1.3, .95, right, 1.7, wz(385), -Math.PI/2, 0x111111);
+  hideAt('hall-art1', picture(art(4), 1.4, 1, right, 1.7, wz(290), -Math.PI/2, 0x111111), .48, -.3, .03, { note:.15 });
+  hideAt('hall-art2', picture(art(0), 1.3, .95, right, 1.7, wz(385), -Math.PI/2, 0x111111), -.45, -.28, .03, { note:.15 });
   // partition: the hall side faces -z, the resting side faces +z (between the door gaps)
-  picture(art(5), 1.2, .9, wx(217), 1.7, partZ - .14, Math.PI, 0xC9A227);
-  calendarAt(wx(312), 1.6, partZ - .14, Math.PI);
-  picture(art(3), 1.3, .95, wx(217), 1.7, partZ + .14, 0, 0xFFFFFF);
-  calendarAt(wx(340), 1.6, partZ + .14, 0);
+  hideAt('hall-art3', picture(art(5), 1.2, .9, wx(217), 1.7, partZ - .14, Math.PI, 0xC9A227), .42, -.26, .03, { note:.15 });
+  hideAt('hall-calendar', calendarAt(wx(312), 1.6, partZ - .14, Math.PI), .1, -.17, .03, { note:.12 });
+  hideAt('resting-art1', picture(art(3), 1.3, .95, wx(217), 1.7, partZ + .14, 0, 0xFFFFFF), -.45, -.28, .03, { note:.15 });
+  hideAt('resting-calendar', calendarAt(wx(340), 1.6, partZ + .14, 0), .1, -.17, .03, { note:.12 });
+  // resting area: two more on the front (outer) wall
+  const front = FLOOR_D/2 - IN;
+  hideAt('resting-art2', picture(art(1), 1.2, .85, wx(150), 1.7, front, Math.PI, 0xFFFFFF), .4, -.24, .03, { note:.15 });
+  hideAt('resting-art3', picture(art(2), .9, .9, wx(320), 1.7, front, Math.PI, 0x5A3A22), -.3, -.3, .03, { note:.15 });
   // plants (solid: you walk round them)
   [[105,102],[461,490]].forEach(([x,y])=>plantAt(x, y, .9));
   // balloon bunches
@@ -1833,9 +1869,10 @@ function talkKey(k){
   return false;
 }
 
-/* --- IT Quiz Hunt: small "?" cards hidden ON tables, chairs, sofas, washroom sinks and toilets (HIDE anchors
-   from the room builders, spot names in quiz/questions.js). No beams or rings: finding them is the game.
-   Touch / click a card (or walk right into it) and its question opens; an answered card is gone.
+/* --- IT Quiz Hunt: yellow "?" sticky notes stuck on laptop screens and lids, the VIP 1 TV, pictures, calendars and
+   washroom mirrors (or a flat card on a table / chair): the HIDE anchors from the room builders, spot names in
+   api/_quiz.js. No beams or rings: finding them is the game.
+   Touch / click a note (or walk up to it, facing it) and its question opens; an answered note is gone.
    Engine, scoring and pop-ups are in the page script (Quiz). --- */
 const quizMarkers = [], quizHud = document.getElementById('quiz-hud');
 let quizCooldown = null, quizPending = null, huntPending = false;   // quizCooldown = where a pop-up was closed: nothing auto-opens until the player steps away
@@ -1846,20 +1883,40 @@ function quizCardTex(){   // cream card with a red "?" drawn on a canvas (no ima
   x.fillStyle = '#E0112B'; x.font = '900 70px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 52);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function quizNoteTex(){   // yellow sticky note with a hand-drawn red "?" and a darker glue strip at the top
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#FFE45C'; x.fillRect(0,0,128,128); x.fillStyle = '#F2C94C'; x.fillRect(0,0,128,22);
+  x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0,122,128,6);
+  x.fillStyle = '#D7263D'; x.font = 'italic 900 88px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 76);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function buildQuizMarkers(){
   if(!Quiz || !Quiz.questions.length || quizMarkers.length) return;
   scene.updateMatrixWorld(true);
   const tex = quizCardTex(), cardGeo = new THREE.BoxGeometry(.22, .012, .16), hitGeo = new THREE.BoxGeometry(.55, .45, .55);
   const edge = new THREE.MeshStandardMaterial({ color:0xFFC857, emissive:0xFFC857, emissiveIntensity:.4 });
   const hitMat = new THREE.MeshBasicMaterial({ visible:false });   // bigger invisible touch area, easier to tap on a phone
+  const noteTex = quizNoteTex(), noteGeo = new THREE.PlaneGeometry(1, 1);
   Quiz.questions.forEach((q,i)=>{
     const a = HIDE[q.spot]; if(!a){ console.warn('quiz: unknown hiding spot', q.spot); return; }
-    const pos = a.getWorldPosition(new THREE.Vector3());
-    const top = new THREE.MeshStandardMaterial({ color:0xffffff, map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.6 });
-    const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = ((i*37)%13/13 - .5)*1.4; g.visible = false; scene.add(g);   // lies a bit askew, like it was dropped there
-    const card = new THREE.Mesh(cardGeo, [edge, edge, top, edge, edge, edge]); card.position.y = .006; g.add(card);
-    const hit = new THREE.Mesh(hitGeo, hitMat); hit.position.y = .12; hit.userData.quiz = q.id; g.add(hit);
-    quizMarkers.push({ q, g, top, hit, pos, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
+    const pos = a.getWorldPosition(new THREE.Vector3()), tilt = (i*37)%13/13 - .5;
+    const g = new THREE.Group(); g.position.copy(pos); g.visible = false; scene.add(g);
+    let top, hit, face = null;
+    if(a.userData.note){   // sticky note, upright, a little crooked
+      const sz = a.userData.note, hs = Math.max(.3, sz*2.4);
+      g.quaternion.copy(a.getWorldQuaternion(new THREE.Quaternion())); g.rotateZ(tilt*.5);
+      top = new THREE.MeshStandardMaterial({ color:0xffffff, map:noteTex, emissive:0xffffff, emissiveMap:noteTex, emissiveIntensity:.6 });
+      const note = new THREE.Mesh(noteGeo, top); note.scale.set(sz, sz, 1); note.position.z = .002; g.add(note);
+      hit = new THREE.Mesh(hitGeo, hitMat); hit.scale.set(hs/.55, hs/.45, .3/.55); g.add(hit);
+      face = new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion); face.y = 0; face.normalize();   // which way it looks (on the floor)
+    } else {               // flat card lying askew on a table / chair, like it was dropped there
+      g.rotation.y = tilt*1.4;
+      top = new THREE.MeshStandardMaterial({ color:0xffffff, map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.6 });
+      const card = new THREE.Mesh(cardGeo, [edge, edge, top, edge, edge, edge]); card.position.y = .006; g.add(card);
+      hit = new THREE.Mesh(hitGeo, hitMat); hit.position.y = .12; g.add(hit);
+    }
+    hit.userData.quiz = q.id;
+    quizMarkers.push({ q, g, top, hit, pos, face, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
   });
   Quiz.onChange(refreshQuiz); refreshQuiz();
   Quiz.hooks.onOpen  = ()=>{ keys.clear(); joy.reset(); walkTo = null; };
@@ -1878,13 +1935,17 @@ function quizHit(){
   if(mode === 'walk'){ const w = ray.intersectObjects(occluders, false)[0]; if(w && w.distance < h.distance - .6) return null; }
   return h.object.userData.quiz;
 }
-// walk right into a card and its question pops up
+// walk right up to a card (a note: standing in front of it, looking at it) and its question pops up
 function quizProximity(){
   if(!quizMarkers.length || Quiz.isOpen() || (walkTo && walkTo.teleport)) return;
   if(quizPending){ const m = quizPending; quizPending = null; if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 3) return Quiz.open(m.q.id); }
   if(quizCooldown){ if(Math.hypot(quizCooldown.x-player.pos.x, quizCooldown.z-player.pos.z) > 1.6) quizCooldown = null; else return; }
   for(const m of quizMarkers){
-    if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < QUIZ_TOUCH){ Quiz.open(m.q.id); return; }
+    if(!m.g.visible) continue;
+    const dx = player.pos.x-m.pos.x, dz = player.pos.z-m.pos.z, d = Math.hypot(dx, dz);
+    if(d >= QUIZ_TOUCH) continue;
+    if(m.face && (dx*m.face.x + dz*m.face.z < 0 || dx*Math.sin(player.yaw) + dz*Math.cos(player.yaw) < d*.5)) continue;   // behind it, or just walking past
+    Quiz.open(m.q.id); return;
   }
 }
 const sightRay = new THREE.Raycaster();
@@ -1901,7 +1962,9 @@ function quizGo(id){
   const d = new THREE.Vector3(player.pos.x-m.pos.x, 0, player.pos.z-m.pos.z); if(d.lengthSq() < 1e-4) d.set(1,0,0); d.normalize();
   let st = null;   // a free spot near the card (towards the player first, then around it), so the card stays in view
   for(const r of [1.8, 1.3, 1, .8]) for(let k = 0; k < 16 && !st; k++){ const a = Math.atan2(d.z, d.x) + (k%2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/8;
-    const p = m.floor.clone().add(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r)); if(!blocked(p.x, p.z) && clearSight(p, m.floor, [1.6])) st = p; }   // eye height only: the card lies on a counter or sink that would block a knee-high ray
+    const p = m.floor.clone().add(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r));
+    if(m.face && (p.x-m.pos.x)*m.face.x + (p.z-m.pos.z)*m.face.z < r*.5) continue;   // a note: stand in front of it, not behind its wall
+    if(!blocked(p.x, p.z) && clearSight(p, m.floor, [1.6])) st = p; }   // eye height only: the card lies on a counter or sink that would block a knee-high ray
   if(!st){ console.warn('quiz: no free stand spot near', m.q.spot); st = m.floor.clone(); }
   quizCooldown = null; quizPending = m;
   walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:st, yaw0:player.yaw, yaw1:yawTo(st, m.floor), pitch0:player.pitch };

@@ -75,11 +75,12 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      #quiz-board + top 5 in the progress pop-up). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
      scores in localStorage `quiz-v2`. `?quiz=preview` opens all rounds (`quizPreview-v2`, never on the leaderboard;
      live site needs `&key=QUIZ_PREVIEW_KEY`, Vercel preview deployments don't). No glowing
-     markers on purpose: each question is a small cream "?" card hidden ON a table, chair, sofa, bean bag, bar stool or a
-     washroom sink / toilet. The room builders register the hiding spots with `hideAt(id, parent, x, y, z)` (`HIDE`, names
-     like vip1-desk, buffet-chair4, washM-toilet1); `buildQuizMarkers` puts the cards there, `quizHit` = tap/click (not
-     through walls in walk mode), `quizProximity` opens when you walk into one, `quizGo` glides to a stand spot. Answered
-     cards disappear. The progress panel only hints the room (no "go" button).
+     markers on purpose: each question is a yellow "?" sticky note on a laptop (screen, or the back of the lid), the VIP 1
+     TV, a picture, a calendar or a washroom mirror. The room builders register the spots with
+     `hideAt(id, parent, x, y, z, { note:size, ry })` (`HIDE`; without `note` = a flat card on a table / chair); `laptopAt()`
+     adds the extra laptops (bar, DJ, two sitting-area tables). `buildQuizMarkers` puts the notes there, `quizHit` = tap/click
+     (not through walls in walk mode), `quizProximity` opens when you walk up to one facing it, `quizGo` glides to a stand
+     spot in front of it. Answered notes disappear. The progress panel only hints the room (no "go" button).
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
      canvas textures (no image files). Washrooms have tiles, toilets in stalls, sinks + mirrors. Plants are solid (`decorColliders`).

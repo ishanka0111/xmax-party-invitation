@@ -192,7 +192,7 @@ const Quiz = (()=>{
 
   // hint in the progress panel: only the room, the hunt is to find the card in it
   const ROOM_NAMES = { vip1:'VIP Room 1', vip2:'VIP Room 2', vip3:'VIP Room 3', vip4:'VIP Room 4', vip5:'VIP Room 5', buffet:'the Dinner / Buffet room',
-    bar:'the Bar', sitting:'the Sitting Area', resting:'the Resting Area', washM:'the Male Washroom', washF:'the Ladies Washroom' };
+    bar:'the Bar', sitting:'the Sitting Area', resting:'the Resting Area', dj:'the DJ booth', hall:'the main hall', washM:'the Male Washroom', washF:'the Ladies Washroom' };
   const hint = spot => 'Hidden in ' + (ROOM_NAMES[spot.split('-')[0]] || 'the party map');
   const LEVEL = { easy:'Easy', medium:'Medium', hard:'Hard' };
   const round = n => CFG.rounds.find(r=>r.n===n);
