@@ -3,6 +3,10 @@
 A funny one-page invitation website with a walkable 3D office party, an IT Quiz Hunt and a shared leaderboard.
 Party: Fri 18 Dec 2026, from 6:30 PM, Nugegoda IT Premises.
 
+- Live: https://xmax-party-invitation.vercel.app/
+- Repo: https://github.com/ishanka0111/xmax-party-invitation (the old `Sanjula39/xmax-party-invitation` is no longer live).
+  Moving an old clone over: `git remote set-url origin https://github.com/ishanka0111/xmax-party-invitation.git` then `git pull`.
+
 ## Run it locally
 
 ```powershell

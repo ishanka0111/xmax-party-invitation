@@ -27,9 +27,10 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   Work on a branch, merge to main by PR. README.md has the run / deploy steps.
 - Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px).
   `assets/og.jpg` = 1200×630 link preview, `assets/icon-180.png` = home-screen icon. Originals stay as sources.
-- Hosting: Vercel (static files + `api/` functions) with Upstash Redis for the quiz (setup in README.md). Still also on
-  GitHub Pages (https://sanjula39.github.io/xmax-party-invitation/), where the quiz runs offline; og:image / og:url in the
-  <head> still use that URL: switch them to the Vercel URL once it is live.
+- Repo: https://github.com/ishanka0111/xmax-party-invitation (main = live). Collaborators: Sanjula, Anurudda.
+- Hosting: Vercel, https://xmax-party-invitation.vercel.app/ (static files + `api/` functions, deploys main on every
+  push, a preview URL per PR) with Upstash Redis for the quiz (setup in README.md). og:image / og:url use that URL.
+  The old repo Sanjula39/xmax-party-invitation (and its GitHub Pages copy) is no longer the live site.
 - Three.js 0.170 via import map from jsDelivr; CSS2DRenderer for the zone labels and the
   bobble-head stickers that float in the 3D scene.
 - Needs a web server for the 3D map (a module file does not load from file://): run `tools/serve.ps1` (http://localhost:8765, also on the LAN for phones) or any
