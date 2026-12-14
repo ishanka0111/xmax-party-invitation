@@ -1,0 +1,8 @@
+{
+  "redirects": [
+    { "source": "/api/_:file*", "destination": "/", "permanent": false },
+    { "source": "/people/blender/:file*", "destination": "/", "permanent": false },
+    { "source": "/CLAUDE.md", "destination": "/", "permanent": false },
+    { "source": "/PLAN.md", "destination": "/", "permanent": false }
+  ]
+}

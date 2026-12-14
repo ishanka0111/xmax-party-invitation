@@ -197,6 +197,29 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .quiz-score{display:flex;flex-direction:column}
 .quiz-score b{font:800 30px 'Unbounded',sans-serif;text-shadow:0 0 14px var(--purple)}
 .quiz-score span{color:var(--muted);font-size:14px}
+/* shared leaderboard (page section + small one in the quiz pop-up) */
+.quiz-board{margin-top:16px;padding:18px 22px;border-radius:24px;background:rgba(255,200,87,.07);border:1px solid rgba(255,200,87,.35)}
+.quiz-board[hidden]{display:none}
+.qb-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.qb-head b{font:800 16px 'Unbounded',sans-serif;color:var(--gold)}
+.qb-head span{color:var(--muted);font-size:13px}
+.qb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.qb-list li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.qb-list li.me{background:rgba(34,211,238,.14);outline:1px solid rgba(34,211,238,.5)}
+.qb-list li.gap{margin-top:8px}
+.qb-list li.qb-empty{display:block;color:var(--muted);text-align:center}
+.qb-rank{font-weight:800;font-size:15px}
+.qb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qb-pts{font-family:'Unbounded',sans-serif;font-size:13px;color:var(--gold)}
+.qb-list.mini li{padding:6px 10px;font-size:14px}
+.q-mini{margin:4px 0 14px}
+.q-minihead{font-weight:800;font-size:13px;color:var(--gold);margin-bottom:6px}
+.q-who{background:none;border:0;padding:0;margin-top:4px;color:var(--cyan);font:inherit;font-size:13px;cursor:pointer}
+.q-name{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.q-name input{flex:1 1 180px;min-width:0;padding:12px 16px;border-radius:999px;border:1px solid rgba(34,211,238,.5);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px}
+.q-name input:focus{outline:2px solid var(--cyan);outline-offset:2px}
+.q-opt.sending{opacity:.7;animation:qpulse .8s ease-in-out infinite alternate}
+@keyframes qpulse{to{opacity:.35}}
 /* in-map HUD + pop-up */
 .quiz-hud{position:absolute;z-index:5;top:66px;left:16px;font-weight:700;border-color:rgba(34,211,238,.6);color:#fff;background:rgba(11,7,16,.8)}
 .quiz-hud[hidden]{display:none}

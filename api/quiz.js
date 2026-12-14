@@ -1,0 +1,27 @@
+/* GET /api/quiz?player=<id>[&preview=1&key=..]
+   Every question's id, round, spot, level and topic (the map hides a card for each), but the question text and
+   options only for rounds that are open now. Never the answers, except for questions this player already
+   answered (their result, the right answer and the note). Also the player's saved name. */
+const { CFG, QS, hasRedis, redis, isOpen, isPreview, validPlayer, send, handler } = require('./_lib.js');
+
+module.exports = handler('GET', async (req, res) => {
+  const now = Date.now(), preview = isPreview(req), pid = req.query.player;
+  if(!hasRedis && !preview) return send(res, 503, { error: 'storage' });
+  const mine = {}; let name = '';
+  if(!preview && validPlayer(pid)){
+    const [flat, n] = await redis(['HGETALL', 'ans:' + pid], ['HGET', 'names', pid]);
+    for(let i = 0; i < (flat || []).length; i += 2) mine[flat[i]] = JSON.parse(flat[i + 1]);
+    name = n || '';
+  }
+  const questions = QS.map(q => {
+    const out = { id: q.id, round: q.round, spot: q.spot, level: q.level, topic: q.topic };
+    if(isOpen(q, now, preview) || mine[q.id]){ out.q = q.q; out.options = q.options; }
+    if(mine[q.id]) out.result = { ...mine[q.id], answer: q.answer, note: q.note };
+    return out;
+  });
+  send(res, 200, {
+    now, preview, name,
+    config: { rounds: CFG.rounds, closes: CFG.closes, points: CFG.points, speedBonus: CFG.speedBonus },
+    questions
+  });
+});

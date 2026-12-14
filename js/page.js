@@ -138,32 +138,73 @@ document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); t
 
 /* ================= IT QUIZ HUNT =================
    Engine + pop-ups live here (plain script); the 3D map module hides the small "?" cards on tables, chairs
-   and in the washrooms and calls Quiz.open(id) when one is touched. Questions + schedule: quiz/questions.js. Add ?quiz=preview to the URL to
-   play every round now (preview answers are stored separately and never count). */
+   and in the washrooms and calls Quiz.open(id) when one is touched (it waits for Quiz.ready).
+   Online (Vercel): questions come from /api/quiz without answers, every answer is checked and stored by
+   /api/answer, the shared leaderboard is /api/leaderboard. The player has a random id + a name (localStorage).
+   Offline (no API, e.g. tools/serve.ps1 or file://): the page loads api/_quiz.js itself and keeps scores in
+   this browser, so questions can be tested locally. Add ?quiz=preview to the URL to play every round now
+   (preview answers are never stored on the leaderboard; on the live site it also needs &key=...). */
 const Quiz = (()=>{
-  const CFG = window.QUIZ_CONFIG, QS = window.QUIZ_QUESTIONS || [];
-  if(!CFG) return null;
-  const preview = /[?&]quiz=preview\b/.test(location.search);
-  const KEY = preview ? 'quizPreview-v2' : 'quiz-v2';   // v2 = the two-day hunt (17 + 18 Dec): everyone starts from 0
-  const closesAt = new Date(CFG.closes).getTime();
-  const opensAt = r => new Date(r.opens + 'T00:00:00+05:30').getTime();
-  let data; try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ data = {}; }
-  data.answers = data.answers || {};
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} };
+  const params = new URLSearchParams(location.search);
+  let preview = params.get('quiz') === 'preview';   // online: the server decides (a wrong key plays normally)
+  const askPreview = preview, pkey = params.get('key') || '';
+  let CFG = null, online = false, skew = 0, busy = false;
+  const QS = [];                                     // filled by load(); the map keeps this same array
+  const now = () => Date.now() + skew;               // server clock, so rounds unlock for everyone at once
+  const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+               set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+  const me = ls.get('quiz-player') || {};
+  if(!me.id) me.id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+  const saveMe = () => ls.set('quiz-player', me); saveMe();
+  const KEY = () => preview ? 'quizPreview-v2' : 'quiz-v2';   // local results: offline mode and preview
+  let data = { answers:{} };
+  const keepLocal = () => !online || preview;
+  const save = () => { if(keepLocal()) ls.set(KEY(), data); };
+
+  /* --- talking to the API --- */
+  const qp = () => `player=${encodeURIComponent(me.id)}` + (askPreview ? `&preview=1&key=${encodeURIComponent(pkey)}` : '');
+  async function api(path, post){
+    const r = await fetch('api/' + path + (path.includes('?') ? '&' : '?') + qp(), post
+      ? { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(post) } : { cache:'no-store' });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw Object.assign(new Error(j.error || r.status), { status:r.status });
+    return j;
+  }
+  function useServer(j){
+    skew = j.now - Date.now(); CFG = j.config; preview = !!j.preview;
+    QS.length = 0; QS.push(...j.questions);
+    if(!preview){ data = { answers:{} }; QS.forEach(q=>{ if(q.result) data.answers[q.id] = q.result; }); }
+    if(j.name && !me.name){ me.name = j.name; saveMe(); }
+  }
+  async function load(){
+    if(location.protocol !== 'file:'){
+      try { useServer(await api('quiz')); online = true; }
+      catch(e){ /* no API here: offline */ }
+    }
+    if(!online){
+      if(!window.QUIZ_QUESTIONS) await new Promise(ok=>{ const s = document.createElement('script'); s.src = 'api/_quiz.js'; s.onload = s.onerror = ok; document.head.append(s); });
+      if(!window.QUIZ_QUESTIONS) return;   // nothing to play
+      CFG = window.QUIZ_CONFIG; QS.push(...window.QUIZ_QUESTIONS);
+    }
+    if(keepLocal()){ data = ls.get(KEY()) || {}; data.answers = data.answers || {}; }
+  }
+  const reload = () => online ? api('quiz').then(j=>{ useServer(j); changed(); }).catch(()=>{}) : Promise.resolve();
+
   // hint in the progress panel: only the room, the hunt is to find the card in it
   const ROOM_NAMES = { vip1:'VIP Room 1', vip2:'VIP Room 2', vip3:'VIP Room 3', vip4:'VIP Room 4', vip5:'VIP Room 5', buffet:'the Dinner / Buffet room',
     bar:'the Bar', sitting:'the Sitting Area', resting:'the Resting Area', washM:'the Male Washroom', washF:'the Ladies Washroom' };
   const hint = spot => 'Hidden in ' + (ROOM_NAMES[spot.split('-')[0]] || 'the party map');
   const LEVEL = { easy:'Easy', medium:'Medium', hard:'Hard' };
   const round = n => CFG.rounds.find(r=>r.n===n);
-  const isClosed = () => !preview && Date.now() >= closesAt;
-  const isOpenRound = r => preview || (Date.now() >= opensAt(r) && !isClosed());
-  const active = () => isClosed() ? [] : QS.filter(q=>isOpenRound(round(q.round)));
+  const opensAt = r => new Date(r.opens + 'T00:00:00+05:30').getTime();
+  const isClosed = () => !!CFG && !preview && now() >= new Date(CFG.closes).getTime();
+  const isOpenRound = r => preview || (now() >= opensAt(r) && !isClosed());
+  const active = () => !CFG || isClosed() ? [] : QS.filter(q=>q.q && isOpenRound(round(q.round)));
   const result = id => data.answers[id];
   const total = () => Object.values(data.answers).reduce((s,a)=>s+a.pts, 0);
   const answeredCount = () => Object.keys(data.answers).length;
   const day = r => new Date(r.opens+'T12:00:00+05:30').toLocaleDateString('en-GB',{ weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Colombo' });
-  const nextRound = () => CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
+  const nextRound = () => CFG && CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
   const listeners = [];
   const changed = () => { listeners.forEach(f=>f()); renderSection(); };
   const hooks = {};   // set by the 3D map: onOpen(), onClose(id), goTo(id)
@@ -172,13 +213,25 @@ const Quiz = (()=>{
   const modal = document.getElementById('quiz-modal'), card = document.getElementById('quiz-card');
   let cur = null, view = null;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+  const closeBtn = () => { const x = el('button','qx','✕'); x.dataset.close = ''; x.setAttribute('aria-label','Close'); return x; };
   function show(){ modal.hidden = false; hooks.onOpen && hooks.onOpen(); }
+  // first card: ask for a name (it goes on the leaderboard)
+  function askName(then){
+    view = 'name'; cur = null; card.replaceChildren(closeBtn());
+    card.append(el('div','eyebrow','IT Quiz Hunt'), el('h3','q-title','Who\'s hunting?'),
+      el('p','q-sub','Your name goes on the leaderboard, so the team knows who to cheer for.'));
+    const f = el('form','q-name'), inp = el('input'), go = el('button','cta','Start hunting');
+    inp.maxLength = 24; inp.placeholder = 'Your name'; inp.autocomplete = 'name'; inp.value = me.name || ''; inp.required = true;
+    f.append(inp, go); card.append(f);
+    f.addEventListener('submit', e=>{ e.preventDefault(); const n = inp.value.replace(/\s+/g,' ').trim();
+      if(n.length < 2){ inp.focus(); return; } me.name = n.slice(0, 24); saveMe(); then(); });
+    show(); setTimeout(()=>inp.focus({ preventScroll:true }), 50);
+  }
   function open(id){
-    const q = QS.find(x=>x.id===id); if(!q) return;
+    const q = QS.find(x=>x.id===id); if(!q || !q.q) return;
+    if(online && !preview && !me.name && !result(id)) return askName(()=>open(id));
     view = 'q'; cur = { q, t0: performance.now() };
-    card.replaceChildren();
-    card.append(el('button','qx','✕'));
-    card.lastChild.dataset.close = ''; card.lastChild.setAttribute('aria-label','Close');
+    card.replaceChildren(closeBtn());
     const meta = el('div','q-meta');
     meta.append(el('span','q-lvl '+q.level, LEVEL[q.level]), el('span',null,q.topic), el('span',null,'Round '+q.round),
       el('span','q-pts', CFG.points[q.level] + ' pts' + (result(id) ? '' : ' + speed bonus')));
@@ -193,27 +246,37 @@ const Quiz = (()=>{
     show();
     const done = result(id);
     if(done) showResult(done);
-    else requestAnimationFrame(()=>timer.classList.add('run'));   // bar empties over 30 s = speed bonus window
+    else {
+      requestAnimationFrame(()=>timer.classList.add('run'));   // bar empties over 30 s = speed bonus window
+      if(online && !preview) api('open', { player:me.id, id }).catch(()=>{});   // the server times the speed bonus
+    }
     card.querySelector('.q-opt')?.focus({ preventScroll:true });
   }
   function choose(i){
-    if(!cur || view!=='q' || result(cur.q.id) || isClosed()) return;
-    const q = cur.q, secs = (performance.now() - cur.t0)/1000, ok = i === q.answer;
-    const bonus = ok ? Math.round(CFG.speedBonus * Math.max(0, Math.min(1, 1 - (secs-5)/25))) : 0;
-    data.answers[q.id] = { ok, pts: ok ? CFG.points[q.level] + bonus : 0, bonus, choice:i, secs: Math.round(secs*10)/10, at: Date.now() };
-    save(); showResult(data.answers[q.id], true);
-    if(ok) confetti(60);
-    changed();
+    if(!cur || view!=='q' || result(cur.q.id) || isClosed() || busy) return;
+    const q = cur.q, secs = (performance.now() - cur.t0)/1000;
+    const done = a => { data.answers[q.id] = a; save(); if(cur && cur.q === q) showResult(a, true); if(a.ok) confetti(60); changed(); Board.refresh(); };
+    if(online){
+      busy = true; card.querySelectorAll('.q-opt').forEach(b=>{ b.disabled = true; if(+b.dataset.i === i) b.classList.add('sending'); });
+      api('answer', { player:me.id, name:me.name, id:q.id, choice:i, secs:Math.round(secs*10)/10 })
+        .then(a=>{ busy = false; done(a); })
+        .catch(e=>{ busy = false;
+          card.querySelectorAll('.q-opt').forEach(b=>{ b.disabled = false; b.classList.remove('sending'); });
+          toast(e.status === 403 ? 'This round is closed 🔒' : 'Couldn\'t send your answer. Check the connection and try again 📶'); });
+      return;
+    }
+    const ok = i === q.answer, bonus = ok ? Math.round(CFG.speedBonus * Math.max(0, Math.min(1, 1 - (secs-5)/25))) : 0;
+    done({ ok, pts: ok ? CFG.points[q.level] + bonus : 0, bonus, choice:i, secs: Math.round(secs*10)/10, at: Date.now() });
   }
   function showResult(a, fresh){
-    const q = cur.q;
+    const q = cur.q, right = a.answer != null ? a.answer : q.answer, note = a.note != null ? a.note : q.note;
     card.querySelector('.q-timer').classList.add('stop');
-    card.querySelectorAll('.q-opt').forEach(b=>{ const i = +b.dataset.i; b.disabled = true;
-      if(i === q.answer) b.classList.add('right'); else if(i === a.choice) b.classList.add('wrong'); });
+    card.querySelectorAll('.q-opt').forEach(b=>{ const i = +b.dataset.i; b.disabled = true; b.classList.remove('sending');
+      if(i === right) b.classList.add('right'); else if(i === a.choice) b.classList.add('wrong'); });
     const res = card.querySelector('.q-result'); res.replaceChildren();
     res.append(el('div','q-verdict ' + (a.ok ? 'ok' : 'no'),
-      a.ok ? `✅ Correct! +${a.pts} pts` + (a.bonus ? ` (incl. ${a.bonus} speed bonus)` : '') : (fresh ? '❌ Not this time. 0 pts' : '❌ Answered: not quite')));
-    res.append(el('p','q-note', q.note));
+      a.ok ? `✅ Correct! +${a.pts} pts` + (a.bonus ? ` (incl. ${a.bonus} speed bonus)` : '') : (fresh && !a.again ? '❌ Not this time. 0 pts' : '❌ Answered: not quite')));
+    if(note) res.append(el('p','q-note', note));
     const btns = el('div','q-btns');
     const more = el('button','cta','Keep hunting'); more.dataset.close = '';
     const prog = el('button','ghost','My progress'); prog.dataset.panel = '';
@@ -221,11 +284,17 @@ const Quiz = (()=>{
     more.focus({ preventScroll:true });
   }
   function panel(){
-    view = 'panel'; cur = null; card.replaceChildren();
-    const x = el('button','qx','✕'); x.dataset.close = ''; x.setAttribute('aria-label','Close'); card.append(x);
+    if(!CFG){ toast('The quiz can\'t load right now 😢'); return; }
+    view = 'panel'; cur = null; card.replaceChildren(closeBtn());
     card.append(el('div','eyebrow', 'IT Quiz Hunt' + (preview ? ' · PREVIEW' : '')));
     card.append(el('h3','q-title', `${total()} pts`));
-    card.append(el('p','q-sub', `${answeredCount()} of ${QS.length} questions answered` + (isClosed() ? ' · the hunt is over' : '')));
+    const sub = el('p','q-sub', `${answeredCount()} of ${QS.length} questions answered` + (isClosed() ? ' · the hunt is over' : ''));
+    if(online && !preview && me.name){
+      const who = el('button','q-who', `Playing as ${me.name} ✏️`); who.type = 'button'; who.dataset.rename = '';
+      sub.append(document.createElement('br'), who);
+    }
+    card.append(sub);
+    if(online){ const mini = el('div','q-mini'); card.append(mini); Board.into(mini, 5); }
     const list = el('div','q-rounds');
     CFG.rounds.forEach(r=>{
       const box = el('div','q-round');
@@ -237,7 +306,7 @@ const Quiz = (()=>{
         const a = result(q.id), row = el('button','q-row' + (a ? ' done' : ''));
         row.append(el('span','q-ico', a ? (a.ok ? '✅' : '❌') : '❓'),
           el('span','q-where', a ? `${q.topic} · ${a.pts} pts` : `${LEVEL[q.level]} · ${hint(q.spot)}`));
-        if(a) row.dataset.view = q.id; else row.disabled = true;   // no "take me there": finding the card is the game
+        if(a && q.q) row.dataset.view = q.id; else row.disabled = true;   // no "take me there": finding the card is the game
         box.append(row);
       });
       list.append(box);
@@ -245,7 +314,7 @@ const Quiz = (()=>{
     card.append(list);
     card.append(el('p','q-foot', isClosed()
       ? 'Scores are final. Winners are announced at the party! 🏆'
-      : '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts.'));
+      : online ? '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts.' : '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts. (Scores are kept in this browser only here.)'));
     show();
   }
   function close(){ if(modal.hidden) return; const id = cur && cur.q.id; modal.hidden = true; cur = null; view = null; hooks.onClose && hooks.onClose(id); }
@@ -253,13 +322,15 @@ const Quiz = (()=>{
     if(e.target === modal || e.target.closest('[data-close]')) return close();
     const o = e.target.closest('.q-opt'); if(o) return choose(+o.dataset.i);
     if(e.target.closest('[data-panel]')) return panel();
+    if(e.target.closest('[data-rename]')) return askName(()=>{ panel(); api('rename', { player:me.id, name:me.name }).then(()=>Board.refresh()).catch(()=>{}); });
     const v = e.target.closest('[data-view]'); if(v) return open(v.dataset.view);
   });
 
   /* --- page section: schedule + score --- */
   function renderSection(){
-    const rounds = document.getElementById('quiz-rounds'); if(!rounds) return;
-    rounds.replaceChildren();
+    const rounds = document.getElementById('quiz-rounds'), s = document.getElementById('quiz-score'); if(!rounds) return;
+    rounds.replaceChildren(); s.replaceChildren();
+    if(!CFG){ s.append(el('b',null,'🧠'), el('span',null, loaded ? 'The quiz can\'t load right now. Try again later.' : 'Loading the quiz…')); return; }
     CFG.rounds.forEach(r=>{
       const qs = QS.filter(q=>q.round===r.n), got = qs.filter(q=>result(q.id)).length;
       const c = el('div','qr' + (isOpenRound(r) ? ' open' : ''));
@@ -268,22 +339,71 @@ const Quiz = (()=>{
       rounds.append(c);
     });
     const nr = nextRound();
-    document.getElementById('quiz-score').innerHTML = '';
-    const s = document.getElementById('quiz-score');
     s.append(el('b',null, `${total()} pts`), el('span',null, isClosed() ? 'The hunt is over — winners at the party!'
-      : active().length ? `${answeredCount()}/${QS.length} answered` + (preview ? ' · preview mode' : '')
+      : active().length ? `${answeredCount()}/${QS.length} answered` + (preview ? ' · preview mode' : '') + (online && !preview && me.name ? ` · ${me.name}` : '')
       : nr ? `Round 1 opens ${day(nr)}` : ''));
   }
+  let loaded = false;
   renderSection();
-  setInterval(()=>{ const n = active().length; if(n !== renderSection._n){ renderSection._n = n; changed(); } }, 30000);   // a new round unlocks while the page is open
+  const ready = load().then(()=>{ loaded = true; changed(); });
+  // a new round unlocks while the page is open: fetch its questions (online) and show the new cards
+  setInterval(()=>{ if(!CFG) return;
+    const due = QS.filter(q=>isOpenRound(round(q.round))).length, have = active().length;
+    if(due && !isClosed() && due !== have) reload();
+    else if(have !== renderSection._n){ renderSection._n = have; changed(); }
+  }, 30000);
   document.getElementById('quiz-start').addEventListener('click', ()=>{
     if(window.mapStartHunt) window.mapStartHunt();
     else { document.getElementById('map').scrollIntoView(); toast('The 3D map couldn\'t load here, so the hunt can\'t start 😢'); }
   });
 
   const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
-  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, day, isClosed, preview,
+  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, day, isClosed, get preview(){ return preview; }, ready,
+    isOnline: () => online, player: me, api, el,
     isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
+})();
+
+/* ================= LEADERBOARD (shared, online only) =================
+   Top 10 in the quiz section (refreshed every minute while it's on screen and after each answer) and a
+   top 5 + "you" in the quiz progress pop-up. Hidden when there's no API (offline mode). */
+const Board = (()=>{
+  const box = document.getElementById('quiz-board'), list = document.getElementById('quiz-board-list'), sub = document.getElementById('quiz-board-sub');
+  let last = null, busy = null, seen = false;
+  const el = Quiz.el;
+  function rows(target, d, n){
+    target.replaceChildren();
+    if(!d.top.length){ target.append(el('li','qb-empty','No scores yet. Be the first! 🚀')); return; }
+    d.top.slice(0, n).forEach(r=>{
+      const li = el('li', r.me ? 'me' : ''); const medal = ['🥇','🥈','🥉'][r.rank-1];
+      li.append(el('span','qb-rank', medal || '#' + r.rank), el('span','qb-name', r.name + (r.me ? ' (you)' : '')), el('b','qb-pts', r.pts + ' pts'));
+      target.append(li);
+    });
+    if(d.me && !d.top.slice(0, n).some(r=>r.me)){
+      const li = el('li','me gap'); li.append(el('span','qb-rank','#' + d.me.rank), el('span','qb-name','You'), el('b','qb-pts', d.me.pts + ' pts'));
+      target.append(li);
+    }
+  }
+  function refresh(){
+    if(!Quiz.isOnline()) return Promise.resolve(null);
+    if(busy) return busy;
+    busy = Quiz.api('leaderboard').then(d=>{ last = d; busy = null;
+      box.hidden = false; rows(list, d, 10);
+      sub.textContent = d.closed ? 'Final scores 🏁' : `${d.players} ${d.players === 1 ? 'hunter' : 'hunters'} so far`;
+      return d; }).catch(()=>{ busy = null; return null; });
+    return busy;
+  }
+  // the small board in the pop-up
+  function into(target, n){
+    const ol = el('ol','qb-list mini'); target.replaceChildren(el('div','q-minihead','🏆 Leaderboard'), ol);
+    if(last) rows(ol, last, n);
+    refresh().then(d=>{ if(d) rows(ol, d, n); });
+  }
+  Quiz.ready.then(()=>{ if(!Quiz.isOnline()) return;
+    refresh();
+    new IntersectionObserver(es=>{ seen = es[0].isIntersecting; if(seen) refresh(); }).observe(box.parentElement);
+    setInterval(()=>{ if(seen && !document.hidden) refresh(); }, 60000);
+  });
+  return { refresh, into };
 })();
 
 /* ================= CHRISTMAS MUSIC =================

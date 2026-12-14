@@ -18,14 +18,18 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
     and pop-ups, Music). Its top-level globals (FACES, LINES, rand, toast, Quiz, Music…) are shared with the map.
   - `map/map.js`: the 3D map, a `<script type="module">` (Three.js). Keep page features out of it so the page still
     works if Three.js can't load (the module sets `window.mapReady`; otherwise a fallback card appears in the map).
-  - `people/characters.js` (character data + dialog lines) and `quiz/questions.js` (questions + schedule): plain
-    data scripts loaded before the page script.
-- Team split (one owner per file, to avoid merge conflicts): Anurudda = `people/characters.js` (characters, dialogs);
-  Sanjula = `index.html`, `style.css`, `js/page.js` (the website); Ishanka = `map/map.js`, `people/models/`,
-  `people/blender/` (3D map, models, putting Anurudda's ideas into the map). Work on a branch, merge to main by PR.
+  - `people/characters.js` (character data + dialog lines): plain data script loaded before the page script.
+  - `api/`: the quiz API (Vercel serverless functions, plain Node, no npm packages) + `api/_quiz.js` = questions,
+    answers and schedule (also loaded by the page in offline mode). `vercel.json` blocks direct downloads of `api/_*`.
+- Team split (one owner per file, to avoid merge conflicts): Anurudda = `people/characters.js` (characters, dialogs),
+  `api/_quiz.js` (quiz questions); Sanjula = `index.html`, `style.css`, `js/page.js` (the website); Ishanka =
+  `map/map.js`, `people/models/`, `people/blender/`, the API (3D map, models, putting Anurudda's ideas into the map).
+  Work on a branch, merge to main by PR. README.md has the run / deploy steps.
 - Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px).
   `assets/og.jpg` = 1200×630 link preview, `assets/icon-180.png` = home-screen icon. Originals stay as sources.
-- Hosted on GitHub Pages from main (root): https://sanjula39.github.io/xmax-party-invitation/ ; og:image / og:url in the <head> use that full URL.
+- Hosting: Vercel (static files + `api/` functions) with Upstash Redis for the quiz (setup in README.md). Still also on
+  GitHub Pages (https://sanjula39.github.io/xmax-party-invitation/), where the quiz runs offline; og:image / og:url in the
+  <head> still use that URL: switch them to the Vercel URL once it is live.
 - Three.js 0.170 via import map from jsDelivr; CSS2DRenderer for the zone labels and the
   bobble-head stickers that float in the 3D scene.
 - Needs a web server for the 3D map (a module file does not load from file://): run `tools/serve.ps1` (http://localhost:8765, also on the LAN for phones) or any
@@ -64,14 +68,18 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus).
    - **IT Quiz Hunt:** two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
-     Questions + schedule in `quiz/questions.js` (plain script, loaded before the page script). Engine/pop-ups = `Quiz`
-     in the page script (localStorage `quiz-v2`; `?quiz=preview` opens all rounds, stored as `quizPreview-v2`). No glowing
+     Questions + answers + schedule in `api/_quiz.js`. Engine/pop-ups = `Quiz` in `js/page.js` (waits on `Quiz.ready`).
+     Online: `/api/quiz` (cards without answers, text only for open rounds), `/api/open` (speed-bonus timer), `/api/answer`
+     (checked + stored once on the server), `/api/leaderboard`, `/api/rename`; Redis keys in `api/_lib.js`. The player
+     has a random id + a typed name (localStorage `quiz-player`). `Board` = the shared leaderboard (page section
+     #quiz-board + top 5 in the progress pop-up). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
+     scores in localStorage `quiz-v2`. `?quiz=preview` opens all rounds (`quizPreview-v2`, never on the leaderboard;
+     live site needs `&key=QUIZ_PREVIEW_KEY`, Vercel preview deployments don't). No glowing
      markers on purpose: each question is a small cream "?" card hidden ON a table, chair, sofa, bean bag, bar stool or a
      washroom sink / toilet. The room builders register the hiding spots with `hideAt(id, parent, x, y, z)` (`HIDE`, names
      like vip1-desk, buffet-chair4, washM-toilet1); `buildQuizMarkers` puts the cards there, `quizHit` = tap/click (not
      through walls in walk mode), `quizProximity` opens when you walk into one, `quizGo` glides to a stand spot. Answered
-     cards disappear. The progress panel only hints the room (no "go" button). Scores are local only until the Azure
-     backend (PLAN.md Phase 4).
+     cards disappear. The progress panel only hints the room (no "go" button).
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
      canvas textures (no image files). Washrooms have tiles, toilets in stalls, sinks + mirrors. Plants are solid (`decorColliders`).

@@ -1,18 +1,20 @@
-/* IT Quiz Hunt — questions + schedule.
+/* IT Quiz Hunt — questions, answers + schedule (Anurudda's file).
+   Lives in api/ so the answers stay on the server: the site gets the questions from /api/quiz (without answers,
+   and only for rounds that are open) and every answer is checked by /api/answer. vercel.json blocks direct
+   downloads of this file. Local testing without the API (tools/serve.ps1): the page loads this file itself and
+   plays offline (scores stay in that browser).
    The hunt runs on two days only: round 1 on Thu 17 Dec, round 2 on Fri 18 Dec (party day, until 5 PM).
    Each question is a small card hidden ON something in the 3D map (a table, a chair, a sofa, a washroom
-   sink or toilet…). Touch / click the card and its question opens. spot = which object it lies on: the
-   hiding spots are made by hideAt() in the room builders in index.html (e.g. vip1-table, vip1-desk,
-   vip1-chair, vip1-sofa, buffet-table1..6, buffet-chair1..6, buffet-counter, bar-counter, bar-stool1..4,
-   bar-table1..3, sitting-table1..4, sitting-sofa1..4, washM-sink1..2, washM-toilet1..2, washF-…,
-   resting-beanbag1..8). Keep every question of a round on its own spot.
+   sink or toilet…). spot = which object it lies on: the hiding spots are made by hideAt() in the room builders
+   in map/map.js (e.g. vip1-table, vip1-desk, vip1-chair, vip1-sofa, buffet-table1..6, buffet-chair1..6,
+   buffet-counter, bar-counter, bar-stool1..4, bar-table1..3, sitting-table1..4, sitting-sofa1..4,
+   washM-sink1..2, washM-toilet1..2, washF-…, resting-beanbag1..8). Keep every question of a round on its own spot.
+   id must stay unique and never change once the round is open (scores are stored by id).
    level = easy | medium | hard, 4 options and the index (0–3) of the right one.
    "DB Review" questions come from what our own DB pull-request reviews keep asking for
-   (no internal table / procedure names on purpose: the site is public).
-   NOTE: while the site has no server, the answers live in this file. When the Azure backend is added,
-   the answers move to the server and this file keeps only the questions. */
+   (no internal table / procedure names on purpose: the site is public). */
 
-window.QUIZ_CONFIG = {
+globalThis.QUIZ_CONFIG = {
   // each round unlocks at 00:00 Sri Lanka time on its date; round 1 stays playable on the 18th too
   rounds: [
     { n:1, opens:'2026-12-17', name:'Thursday' },
@@ -23,7 +25,7 @@ window.QUIZ_CONFIG = {
   speedBonus: 50                            // extra points for answering fast (full bonus under 5 s, none after 30 s)
 };
 
-window.QUIZ_QUESTIONS = [
+globalThis.QUIZ_QUESTIONS = [
   /* ========== Round 1 · Thu 17 Dec ========== */
   { id:'r1q1', round:1, spot:'vip1-table', level:'easy', topic:'Web',
     q:'What does the HTTP status code 404 mean?',
@@ -148,3 +150,6 @@ window.QUIZ_QUESTIONS = [
     options:['Lower environments like QA and UAT','Directly in Production, on a Friday','Only on the developer\'s laptop','Nowhere, SQL never fails'], answer:0,
     note:'QA → UAT → Prod. That\'s what all those pipelines are for.' }
 ];
+
+// the API (Node) reads it with require(); the page (offline mode) loads it as a plain script
+if(typeof module !== "undefined") module.exports = { config: globalThis.QUIZ_CONFIG, questions: globalThis.QUIZ_QUESTIONS };

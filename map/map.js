@@ -1847,7 +1847,7 @@ function quizCardTex(){   // cream card with a red "?" drawn on a canvas (no ima
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function buildQuizMarkers(){
-  if(!Quiz) return;
+  if(!Quiz || !Quiz.questions.length || quizMarkers.length) return;
   scene.updateMatrixWorld(true);
   const tex = quizCardTex(), cardGeo = new THREE.BoxGeometry(.22, .012, .16), hitGeo = new THREE.BoxGeometry(.55, .45, .55);
   const edge = new THREE.MeshStandardMaterial({ color:0xFFC857, emissive:0xFFC857, emissiveIntensity:.4 });
@@ -1993,7 +1993,7 @@ function resize(){
 new ResizeObserver(resize).observe(host);
 
 buildColliders();
-buildQuizMarkers();
+if(Quiz) Quiz.ready.then(buildQuizMarkers);   // questions come from the API (or api/_quiz.js offline)
 player.pos.copy(START);
 setQuality(quality);
 setMode('map'); snapOverview();

@@ -100,6 +100,10 @@
     </div>
     <div class="quiz-rounds" id="quiz-rounds"></div>
     <div class="quiz-bar"><div class="quiz-score" id="quiz-score"></div><button class="cta" id="quiz-start">🧠 Start hunting</button></div>
+    <div class="quiz-board" id="quiz-board" hidden>
+      <div class="qb-head"><b>🏆 Leaderboard</b><span id="quiz-board-sub"></span></div>
+      <ol class="qb-list" id="quiz-board-list"></ol>
+    </div>
   </div>
 </section>
 
@@ -265,7 +269,6 @@
 </button>
 <div class="toast" id="toast"></div>
 
-<script src="quiz/questions.js"></script>
 <script src="people/characters.js"></script>
 <!-- Page script: a plain script, so the whole page (countdown, menu, jokes, calendar) works
      even when the 3D map below can't load (blocked CDN, no WebGL). Its globals (FACES, LINES,
