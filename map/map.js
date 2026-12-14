@@ -2043,16 +2043,20 @@ document.getElementById('start-walk').addEventListener('click', ()=>{
 
 /* --- graphics quality: auto (device + frame rate) with a manual High / Low switch --- */
 const qualityBtn = document.getElementById('quality-btn');
+// Phones have no switch: they start on High tuned for phones (small pictures, no shadows, pixel ratio 1.5) and drop to
+// Low by themselves (remembered in 'mapQualityPhone') if the frame rate is too low or the GPU runs out of memory.
 let quality = null, manualQuality = false, fpsWatch = null;
-try { const q = localStorage.getItem('mapQuality'); if(q==='high' || q==='low'){ quality = q; manualQuality = true; } } catch(e){}
+const QKEY = isTouch ? 'mapQualityPhone' : 'mapQuality';
+if(isTouch){ try { if(localStorage.getItem(QKEY) === 'low') quality = 'low'; } catch(e){} quality = quality || 'high'; }
+else try { const q = localStorage.getItem(QKEY); if(q==='high' || q==='low'){ quality = q; manualQuality = true; } } catch(e){}
 if(!quality){
-  const weak = isTouch || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
   quality = weak ? 'low' : 'high';
 }
 function setQuality(q, manual){
   quality = q; const hi = q==='high';
   renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? (isTouch ? 1.5 : 2) : 1.25));   // phones: 1.5 is sharp enough and much lighter
-  renderer.shadowMap.enabled = hi; key.castShadow = hi;
+  const shadows = hi && !isTouch; renderer.shadowMap.enabled = shadows; key.castShadow = shadows;   // phones: no shadows
   decorLights.forEach(l=>l.visible = hi);
   buddies.forEach(b=>b.g.visible = b.char ? !b.char.hidden : hi || !b.extra);   // Low: fewer extra people (the named characters always come)
   hemi.intensity = hi ? .85 : 1.7;   // High: a bit dimmer so the club + room lights stand out
@@ -2060,16 +2064,17 @@ function setQuality(q, manual){
   if(hi && mapSeen) loadRealPeople();   // real-looking people only on High (Low keeps the light cartoon people)
   scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate = true); });
   qualityBtn.innerHTML = `⚙ <span class="t">Graphics: </span>${hi ? 'High' : 'Low'}`;
-  if(manual){ manualQuality = true; try { localStorage.setItem('mapQuality', q); } catch(e){} }
+  if(manual || isTouch){ if(!isTouch) manualQuality = true; try { localStorage.setItem(QKEY, q); } catch(e){} }   // phones remember an automatic drop to Low
   resize();
 }
 // the phone's GPU gave up (out of memory): remember Low and offer a reload instead of a frozen black map
 renderer.domElement.addEventListener('webglcontextlost', e=>{
   e.preventDefault();
-  try { localStorage.setItem('mapQuality', 'low'); } catch(err){}
+  try { localStorage.setItem(QKEY, 'low'); } catch(err){}
   toast('The 3D map was too heavy for this phone 😅 Reloading on Low graphics…');
   setTimeout(()=>location.reload(), 2500);
 });
+if(isTouch) qualityBtn.style.display = 'none';   // phones: no High / Low switch (automatic)
 qualityBtn.addEventListener('click', ()=>{ setQuality(quality==='high' ? 'low' : 'high', true); toast(quality==='high' ? 'Graphics: High ✨' : 'Graphics: Low (smoother) 🚀'); });
 
 /* --- resize (also catches full screen and the phone overlay) --- */
@@ -2140,7 +2145,7 @@ function animate(){
   // first seconds after entering: drop to Low graphics if this device can't keep up
   if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
     if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;
-      if(fps < 40 && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }
+      if(fps < (isTouch ? 24 : 40) && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }   // phones: a lower bar, they run fine at 30
   renderer.render(scene,camera);
   labelRenderer.render(scene,camera);
 }

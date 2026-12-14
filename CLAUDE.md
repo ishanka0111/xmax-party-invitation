@@ -55,7 +55,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    sessionStorage) that lands in walk mode at START. Phones (`phoneMQ`) open the map as a fixed fullscreen
    overlay (`setFull`, ✕ closes and shows the card again so swipes scroll the page); desktop gets a ⛶ button
    (Fullscreen API). Graphics quality High/Low (`setQuality`): auto from device + first 4 s FPS, manual
-   switch saved in localStorage. Walk mode shows `walkOnly` (upper walls, front wall, ceiling at CEIL,
+   switch saved in localStorage (computers only). Phones (`isTouch`) have no switch: High tuned for phones (256 px
+   pictures, no shadows, pixel ratio 1.5), dropping to Low by itself under 24 fps or on a lost WebGL context
+   (remembered in `mapQualityPhone`). Walk mode shows `walkOnly` (upper walls, front wall, ceiling at CEIL,
    string lights); bird's-eye hides it and shows the GPU snow. Labels (`updateLabels`): fade with distance,
    hidden behind walls in walk mode (own room's walls ignored), overlap culling, short text on narrow
    screens (`mkLabel` full/short), bobble heads scale with distance.
