@@ -1350,6 +1350,8 @@ function pose(b, p){
   PLAN.filter(p=>p.type==='wash').forEach(r=>{
     const z = zoneBox(r), b = makeBuddy(n++, { woman: r.id==='washF' }); b.kind = 'wash';
     b.g.position.set(z.c.x, 0, z.c.z + z.sz/2 - .8);
+    // ladies: she sits on the left toilet (seat .48 high, facing the door); the shy gag happens without getting up
+    if(r.id === 'washF'){ b.seated = true; b.seat = new THREE.Vector3(z.c.x - (z.sx/2 - .55), 0, z.c.z + z.sz/2 - .55 - .02); b.g.position.copy(b.seat); }
     b.box = z; b.out = z.c.clone().add(new THREE.Vector3(0,0,-z.sz/2 - 1.4)); b.look = zoneBox(PLAN.find(p=>p.id==='resting')).c;
     const d = document.createElement('div'); d.className = 'zlabel shy-bubble'; d.textContent = 'Occupied! 🙈 Knock first!';
     b.bubble = new CSS2DObject(d); b.bubble.position.set(0, 2.3, 0); b.bubble.visible = false; b.g.add(b.bubble);
@@ -1430,6 +1432,19 @@ function buddiesUpdate(t, dt){
 function washUpdate(b, t, dt){
   const inside = mode === 'walk' && Math.abs(player.pos.x-b.box.c.x) < b.box.sx/2 && Math.abs(player.pos.z-b.box.c.z) < b.box.sz/2;
   if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🙈 Occupied! Knock first!'); }
+  if(b.seated){   // on the toilet: stays seated; when you walk in she covers up and shoos you out
+    // the real sitting clip puts the hips .25 behind its feet and .48 up: shift so they rest on the seat
+    b.g.rotation.y = 0; b.g.position.set(b.seat.x, b.real ? .1 : .48 - HIP_Y*b.g.scale.y, b.seat.z - (b.real ? .27 : 0)); b.up.position.y = HIP_Y; b.up.rotation.set(b.shy ? .25 : 0, 0, 0);
+    b.head.rotation.set(b.shy ? .35 : .1, b.shy ? 0 : Math.sin(t*.5)*.3, 0);   // idle: scrolling her phone, looking around now and then
+    pose(b, b.shy ? { hip:[1.5,1.5], knee:[1.5,1.5], arm:[.95,.95], out:[-.55,-.55], elbow:[1.3,1.3] }
+                  : { hip:[1.5,1.5], knee:[1.5,1.5], arm:[.55,.55], out:[-.1,-.1], elbow:[1.5,1.5] });
+    if(!b.shy) return;
+    const k = t - b.shy;
+    if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){ b.nudged = true;
+      walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:b.out.clone(), yaw0:player.yaw, yaw1:yawTo(b.out, b.look), pitch0:player.pitch }; }
+    if(!inside && b.nudged && k > 3){ b.shy = 0; b.bubble.visible = false; b.cheeks.visible = false; }
+    return;
+  }
   if(!b.shy){   // idle: humming, looking around
     b.head.rotation.set(0, Math.sin(t*.8)*.4, 0); b.g.rotation.y = 0;
     pose(b, { hip:[0,0], knee:[0,0], arm:[Math.sin(t*2)*.08, -Math.sin(t*2)*.08], elbow:[.15,.15] }); return;
@@ -1786,7 +1801,7 @@ function extrasRealUpdate(t, dt){
     let key = 'idle';
     if(b.kind === 'dj') key = 'dance';
     else if(b.kind === 'karaoke') key = b.away > .5 ? 'idle' : 'dance';
-    else if(b.kind === 'wash') key = b.shy ? 'talk' : 'idle';
+    else if(b.kind === 'wash') key = b.seated ? (b.shy ? 'sitTalk' : 'sit') : b.shy ? 'talk' : 'idle';
     realPlay(b, key); R.mix.update(dt);
   }
 }

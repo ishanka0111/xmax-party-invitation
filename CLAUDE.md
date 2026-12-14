@@ -93,7 +93,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      shoulders, elbows, neck), no real photos. Men: blue/black shirts with collar, buttons, belt, watch; women: red/black
      dresses + heels; hair styles, beards, glasses, some hold a drink. Each body segment is one merged mesh with vertex
      colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. Anonymous extras: DJ,
-     sleepers (`b.extra` = hidden on Low), one per washroom. Washroom gag `washUpdate`: shy, office-safe, player
+     sleepers (`b.extra` = hidden on Low), one per washroom. Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
      nudged back out.
    - **Real-looking people** (`loadRealPeople`, `attachReal`, `realUpdate`): Blender + MPFB (MakeHuman) models,
      one Draco GLB each in `people/models/` (~0.5 MB, BOSS 1.3 MB with the shared clips MP_Walk, MP_WalkFormal,
