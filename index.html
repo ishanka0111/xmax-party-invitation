@@ -90,12 +90,12 @@
   <div class="wrap reveal">
     <div class="eyebrow">IT Quiz Hunt · win gifts</div>
     <h2>Find the questions. <em>Win</em> the gifts.</h2>
-    <p class="lead">Glowing <b class="q-mark">?</b> beams are hidden around the 3D party map. Walk up to one, answer the IT question, collect points. New questions unlock every day until the party.</p>
+    <p class="lead">Two days only: <b>Thu 17</b> and <b>Fri 18 Dec</b>. Little <b class="q-mark">?</b> question cards are hidden on tables, chairs, sofas… even in the washrooms of the 3D party map. Find one, touch it, answer the IT question, collect points.</p>
     <div class="quiz-how">
-      <div class="qh"><span>🔍</span><h3>Find</h3><p>Walk the 3D map and follow the glowing beams.</p></div>
+      <div class="qh"><span>🔍</span><h3>Find</h3><p>Walk the 3D map and look on tables, chairs and in the washrooms.</p></div>
       <div class="qh"><span>🧠</span><h3>Answer</h3><p>.NET, Angular, SQL, Azure, AI… and a few silly ones. One try each.</p></div>
       <div class="qh"><span>⚡</span><h3>Score</h3><p>Easy 100 · Medium 200 · Hard 300, plus up to 50 for answering fast.</p></div>
-      <div class="qh"><span>🏆</span><h3>Win</h3><p>Top scores at 5:00 PM on Fri 18 Dec win gifts at the party.</p></div>
+      <div class="qh"><span>🏆</span><h3>Win</h3><p>15 cards on Thu, 15 new ones on Fri. Top scores at 5:00 PM on Fri 18 Dec win gifts.</p></div>
     </div>
     <div class="quiz-rounds" id="quiz-rounds"></div>
     <div class="quiz-bar"><div class="quiz-score" id="quiz-score"></div><button class="cta" id="quiz-start">🧠 Start hunting</button></div>
@@ -128,6 +128,8 @@
     </div>
     <button class="zone-btn skip" id="skip-intro" hidden>Skip intro ⏭</button>
     <button class="zone-btn quiz-hud" id="quiz-hud" hidden>🧠 Quiz</button>
+    <button class="talk-prompt" id="talk-prompt" type="button" hidden>💬 <span class="n">Talk</span> <kbd>T</kbd></button>
+    <div class="talk-box" id="talk-box" hidden role="dialog" aria-live="polite"><div class="talk-name"></div><div class="talk-text"></div><div class="talk-opts" hidden></div></div>
     <div class="quiz-modal" id="quiz-modal" hidden><div class="quiz-card" id="quiz-card" role="dialog" aria-modal="true" aria-label="Quiz question"></div></div>
     <div class="joystick" id="joystick" aria-label="Walk joystick"><div class="knob"></div></div>
     <div class="map-help" aria-label="Controls"><b>Walk</b> ↑/W ↓/S · turn ← → · step A/D · run Shift<br><b>Mouse</b> drag = look · click floor = walk there · click room = go in</div>
@@ -235,6 +237,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="quiz/questions.js"></script>
+<script src="people/characters.js"></script>
 <!-- Page script: a plain script, so the whole page (countdown, menu, jokes, calendar) works
      even when the 3D map below can't load (blocked CDN, no WebGL). Its globals (FACES, LINES,
      rand, toast, toastEl) are shared with the 3D map module. -->
@@ -357,23 +360,23 @@ document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); t
 })();
 
 /* ================= IT QUIZ HUNT =================
-   Engine + pop-ups live here (plain script); the 3D map module adds the glowing "?" markers and
-   calls Quiz.open(id). Questions + schedule: quiz/questions.js. Add ?quiz=preview to the URL to
+   Engine + pop-ups live here (plain script); the 3D map module hides the small "?" cards on tables, chairs
+   and in the washrooms and calls Quiz.open(id) when one is touched. Questions + schedule: quiz/questions.js. Add ?quiz=preview to the URL to
    play every round now (preview answers are stored separately and never count). */
 const Quiz = (()=>{
   const CFG = window.QUIZ_CONFIG, QS = window.QUIZ_QUESTIONS || [];
   if(!CFG) return null;
   const preview = /[?&]quiz=preview\b/.test(location.search);
-  const KEY = preview ? 'quizPreview-v1' : 'quiz-v1';
+  const KEY = preview ? 'quizPreview-v2' : 'quiz-v2';   // v2 = the two-day hunt (17 + 18 Dec): everyone starts from 0
   const closesAt = new Date(CFG.closes).getTime();
   const opensAt = r => new Date(r.opens + 'T00:00:00+05:30').getTime();
   let data; try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ data = {}; }
   data.answers = data.answers || {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} };
-  const SPOT_NAMES = { entrance:'by the Entrance', vip1:'in VIP Room 1', vip2:'in VIP Room 2', vip3:'in VIP Room 3', vip4:'in VIP Room 4',
-    buffet:'in the Dinner / Buffet room', bar:'in front of the Bar', sitting:'in the Sitting Area', sitting2:'at the far end of the Sitting Area',
-    tree:'next to the Christmas Tree', dance:'on the Dance Floor', dance2:'in the corner of the Dance Floor', djside:'next to the DJ',
-    resting:'in the Resting Area', corridorL:'in the left corridor', corridorR:'in the right corridor', topcorr:'in the top corridor' };
+  // hint in the progress panel: only the room, the hunt is to find the card in it
+  const ROOM_NAMES = { vip1:'VIP Room 1', vip2:'VIP Room 2', vip3:'VIP Room 3', vip4:'VIP Room 4', buffet:'the Dinner / Buffet room',
+    bar:'the Bar', sitting:'the Sitting Area', resting:'the Resting Area', washM:'the Male Washroom', washF:'the Ladies Washroom' };
+  const hint = spot => 'Hidden in ' + (ROOM_NAMES[spot.split('-')[0]] || 'the party map');
   const LEVEL = { easy:'Easy', medium:'Medium', hard:'Hard' };
   const round = n => CFG.rounds.find(r=>r.n===n);
   const isClosed = () => !preview && Date.now() >= closesAt;
@@ -456,8 +459,8 @@ const Quiz = (()=>{
       else qs.forEach(q=>{
         const a = result(q.id), row = el('button','q-row' + (a ? ' done' : ''));
         row.append(el('span','q-ico', a ? (a.ok ? '✅' : '❌') : '❓'),
-          el('span','q-where', a ? `${q.topic} · ${a.pts} pts` : `${LEVEL[q.level]} · ${SPOT_NAMES[q.spot] || q.spot}`));
-        if(!a && !isClosed()) row.dataset.go = q.id; else row.dataset.view = q.id;
+          el('span','q-where', a ? `${q.topic} · ${a.pts} pts` : `${LEVEL[q.level]} · ${hint(q.spot)}`));
+        if(a) row.dataset.view = q.id; else row.disabled = true;   // no "take me there": finding the card is the game
         box.append(row);
       });
       list.append(box);
@@ -473,7 +476,6 @@ const Quiz = (()=>{
     if(e.target === modal || e.target.closest('[data-close]')) return close();
     const o = e.target.closest('.q-opt'); if(o) return choose(+o.dataset.i);
     if(e.target.closest('[data-panel]')) return panel();
-    const g = e.target.closest('[data-go]'); if(g){ close(); hooks.goTo && hooks.goTo(g.dataset.go); return; }
     const v = e.target.closest('[data-view]'); if(v) return open(v.dataset.view);
   });
 
@@ -823,17 +825,23 @@ function calendarTex(){ return calTex ||= canvasTex(256, 368, (x,w,h)=>{   // De
   } }); }
 const calendarAt = (x, y, z, ry) => { const c = picture(calendarTex(), .42, .6, x, y, z, ry, 0xffffff); const n = new THREE.Mesh(new THREE.SphereGeometry(.02,6,4), mat(0x888888)); n.position.set(0, .36, .03); c.add(n); return c; };
 let tvT = null;
-function tvTex(){ return tvT ||= canvasTex(512, 288, (x,w,h)=>{   // a smart-TV home screen for VIP room 1
-  const g = x.createLinearGradient(0,0,w,h); g.addColorStop(0,'#1B1040'); g.addColorStop(.6,'#3B1F7A'); g.addColorStop(1,'#0E3A5C'); x.fillStyle = g; x.fillRect(0,0,w,h);
-  for(let i=0;i<50;i++){ x.fillStyle = 'rgba(255,255,255,'+(.15+(i%4)*.12)+')'; x.beginPath(); x.arc((i*97)%w, (i*53)%(h*.55), 1+(i%3)*.6, 0, 7); x.fill(); }
-  x.textAlign = 'left'; x.fillStyle = '#FFC857'; x.font = '900 34px system-ui, sans-serif'; x.fillText('IT BLAST TV', 26, 52);
-  x.fillStyle = '#fff'; x.font = '18px system-ui, sans-serif'; x.fillText('Fri 18 Dec · Party mode on 🎄', 26, 82);
-  x.textAlign = 'right'; x.font = 'bold 22px system-ui, sans-serif'; x.fillText('6:30 PM', w-24, 46);
-  [['Party mix','#FF2E88'],['Karaoke','#22D3EE'],['Quiz hunt','#39FF88'],['Photos','#FFC857']].forEach(([t,c],i)=>{
-    const bx = 26 + i*120, by = 150; x.fillStyle = c; x.globalAlpha = .9; x.fillRect(bx, by, 104, 78); x.globalAlpha = 1;
-    x.fillStyle = '#120A22'; x.font = 'bold 16px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText(t, bx+10, by+66);
-    if(i===0){ x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(bx-3, by-3, 110, 84); } });
-  x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '14px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('Now playing: Year-End Party Mix', 26, 262);
+function tvTex(){ return tvT ||= canvasTex(512, 288, (x,w,h)=>{   // VIP room 1 TV: BOSS is on a video meeting (generic call screen)
+  x.fillStyle = '#16161C'; x.fillRect(0,0,w,h);
+  x.fillStyle = '#24242E'; x.fillRect(0,0,w,30); x.fillStyle = '#fff'; x.font = 'bold 14px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('📞  Year-end sync · 4 people', 12, 20);
+  x.textAlign = 'right'; x.fillStyle = '#FF5C5C'; x.fillText('● REC  12:48', w-12, 20);
+  const tiles = [['IT','#7C3AED','Team IT'],['DB','#0EA5E9','DB team'],['QA','#22C55E','QA team'],['🎄','#F59E0B','Party crew']];
+  tiles.forEach(([ini,c,name],i)=>{
+    const tw = 240, th = 108, bx = 12 + (i%2)*(tw+8), by = 38 + Math.floor(i/2)*(th+8);
+    x.fillStyle = '#2C2C38'; x.fillRect(bx, by, tw, th);
+    if(i===0){ x.strokeStyle = '#39FF88'; x.lineWidth = 3; x.strokeRect(bx+1.5, by+1.5, tw-3, th-3); }   // speaking
+    x.fillStyle = c; x.beginPath(); x.arc(bx+tw/2, by+th/2-6, 30, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 24px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(ini, bx+tw/2, by+th/2+2);
+    x.font = '13px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText(name, bx+8, by+th-8);
+  });
+  // call controls
+  [['🎤','#3A3A48'],['📷','#3A3A48'],['💬','#3A3A48'],['✋','#3A3A48'],['📞','#E53935']].forEach(([ic,c],i)=>{
+    const cx = w/2 - 112 + i*56, cy = 271; x.fillStyle = c; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill();
+    x.font = '13px system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(ic, cx, cy+5); });
 }); }
 let rugTex = null;
 let rugM = null;
@@ -842,6 +850,10 @@ const rugMat = () => rugM ||= new THREE.MeshStandardMaterial({ roughness:.95, ma
   x.fillStyle='#1E3A8A'; for(let i=0;i<5;i++){ const cx = 50 + i*39; x.beginPath(); x.moveTo(cx, h/2-26); x.lineTo(cx+16, h/2); x.lineTo(cx, h/2+26); x.lineTo(cx-16, h/2); x.fill(); }
   x.fillStyle='#E8B04B'; for(let i=0;i<5;i++){ x.beginPath(); x.arc(50+i*39, h/2, 5, 0, 7); x.fill(); } }) });
 const rug = (g, w, d, x, z) => box(w, .012, d, rugMat(), x, .062, z, g);
+
+/* IT Quiz Hunt hiding places: an anchor ON a table, chair, sofa, sink, toilet… (spot names used in quiz/questions.js) */
+const HIDE = {};
+function hideAt(id, parent, x, y, z){ const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); HIDE[id] = o; }
 
 const builders = {
   vip(g, sx, sz, r){
@@ -856,10 +868,12 @@ const builders = {
     box(3.2, .5, .8, mat(0x4C1D95), 0, .25, 0, lounge);          // sofa seat
     box(3.2, .7, .2, mat(0x5B21B6), 0, .6, -.35, lounge);        // sofa back
     [-1,1].forEach(s=>box(.2, .62, .8, mat(0x5B21B6), s*1.6, .31, 0, lounge));   // arm rests
+    hideAt(r.id+'-sofa', lounge, -1.05, .505, .05);
     const tz = tvRoom ? -.35 : -sz/2+1.85;
     cyl(.45,.45,.35, mat(0x111111,{metalness:.6}), .4, .18, tz, g);               // coffee table
     cyl(.07,.07,.3, glow(0xFFC857,3), .4, .5, tz, g, 8);                           // candle
     rug(g, 3.4, 2.2, .4, tz + (tvRoom ? .4 : -.2));
+    hideAt(r.id+'-table', g, .22, .36, tz-.24);
     putL(g,'wine', .18,.355,tz+.08, 0); putL(g,'wineFill', .18,.355,tz+.08, 0); putL(g,'wine', .6,.355,tz-.15, 0);
     vaseAt(g.position.x+.64, .355, g.position.z+tz+.16, .8, 0xFFC857);
     // office corner on the left wall: desk, laptop, desk lamp, office chair
@@ -873,6 +887,7 @@ const builders = {
     box(.005, .26, .41, glow(0x60A5FA, 1.2), -.115, .93, -.15, desk).rotation.z = -.2;   // laptop screen
     cyl(.08,.1,.02, dark, -.15, .785, .5, desk, 12); box(.03, .35, .03, dark, -.15, .96, .5, desk);
     const shade = cyl(.06,.11,.12, glow(0xFFE2A8, 1.5), -.08, 1.14, .5, desk, 12); shade.rotation.z = .6;
+    hideAt(r.id+'-desk', desk, .12, .78, .2);
     // office chair, facing the desk
     const ch = new THREE.Group(); ch.position.set(.75, 0, 0); ch.rotation.y = Math.PI/2; desk.add(ch);
     for(let i=0;i<5;i++){ const leg = box(.04, .04, .3, dark, 0, .06, 0, ch); leg.rotation.y = i/5*Math.PI*2; leg.translateZ(.15); }
@@ -880,6 +895,7 @@ const builders = {
     box(.5, .08, .48, mat(0x1E1E26), 0, .5, 0, ch);                                  // seat
     box(.48, .58, .07, mat(0x1E1E26), 0, .86, .24, ch);                              // back rest
     [-1,1].forEach(s=>box(.05, .05, .3, dark, s*.26, .68, .02, ch));                 // arm rests
+    hideAt(r.id+'-chair', ch, 0, .545, -.04);
     if(tvRoom){
       // big smart TV on the back wall (about 85 inch), with a sound bar under it
       const tv = new THREE.Group(); tv.position.set(.4, 1.55, -sz/2+.22); g.add(tv);
@@ -905,6 +921,7 @@ const builders = {
       const t=new THREE.Group(); t.position.set(-sx/2 + padL + (sx-padL)/nx*(a+.5), 0, -sz/2 + 1.3 + (sz-1.3)/nz*(b+.5)); g.add(t);
       cyl(1,1,.08,mat(0xF4EBD9),0,.95,0,t); cyl(.08,.08,.9,mat(0x444444,{metalness:.7}),0,.45,0,t,8);
       const tx = g.position.x + t.position.x, tz = g.position.z + t.position.z;
+      const tn = a*nz + b + 1; hideAt('buffet-table'+tn, t, -.3, .995, .32); hideAt('buffet-chair'+tn, t, tn%2 ? -1.4 : 1.4, .595, 0);
       for(let k=0;k<6;k++){ const an=k/6*Math.PI*2; box(.42,.08,.42,mat(0xFF3B4E),Math.cos(an)*1.4,.55,Math.sin(an)*1.4,t);
         put('plate', tx+Math.cos(an)*.7, .99, tz+Math.sin(an)*.7);                                            // dinner plate
         put('plate', tx+Math.cos(an)*.7, 1.008, tz+Math.sin(an)*.7, 0, .6);                                    // side plate on top
@@ -914,6 +931,7 @@ const builders = {
       vaseAt(tx+.28, .99, tz-.1, .9);
     }
     // buffet: plate stacks at one end, glasses at the other
+    hideAt('buffet-counter', g, -sx*.225, .905, -sz/2+.95);
     for(let k=0;k<8;k++) put('plate', g.position.x - sx*.36, .9 + k*.018, g.position.z - sz/2 + .7);
     for(let a=0;a<5;a++) put('wine', g.position.x + sx*.18 + a*.11, .9, g.position.z - sz/2 + 1.02);
     picture(art(2), 1, 1, g.position.x, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);                          // wreath above the buffet
@@ -931,14 +949,15 @@ const builders = {
     box(sx*.85, 2, .35, mat(0x3A2616), 0, 1.3, -sz/2+.3, g);
     const cols=[0x2E9E5B,0xB7432F,0xE8B04B,0x4A7BD8,0xC9C2B0]; const n=Math.floor(sx*.85/.42);
     for(let i=0;i<n;i++){ const c=rand(cols); cyl(.11,.13,.5,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.6,transparent:true,opacity:.85}), -sx*.85/2+.25+i*.42, 1.9, -sz/2+.5, g, 10); }
-    const ns=Math.floor(sx*.85/1.2); for(let i=0;i<ns;i++){ const s=new THREE.Group(); s.position.set(-sx*.85/2+.6+i*1.2,0,cz+1.2); g.add(s); cyl(.3,.3,.1,mat(0xFF3B4E),0,.8,0,s); cyl(.05,.05,.8,mat(0x888888,{metalness:.8}),0,.4,0,s,8); }
+    const ns=Math.floor(sx*.85/1.2); for(let i=0;i<ns;i++){ const s=new THREE.Group(); s.position.set(-sx*.85/2+.6+i*1.2,0,cz+1.2); g.add(s); hideAt('bar-stool'+(i+1), s, 0, .855, 0); cyl(.3,.3,.1,mat(0xFF3B4E),0,.8,0,s); cyl(.05,.05,.8,mat(0x888888,{metalness:.8}),0,.4,0,s,8); }
     // drinks on the counter: beers + cocktails along the front edge, a vase in the middle
     for(let i=0;i<10;i++){ const x = -sx*.85/2 + .35 + i*(sx*.85-.7)/9;
       if(i%3===2){ putL(g,'wine', x, 1.2, cz+.42); putL(g,'wineFill', x, 1.2, cz+.42); }
       else { putL(g,'tumbler', x, 1.2, cz+.42); if(i%2===0) putL(g,'beer', x, 1.2, cz+.42); } }
     vaseAt(g.position.x, 1.2, g.position.z + cz - .1, .9);
+    hideAt('bar-counter', g, -.95, 1.205, cz-.05);
     // high tables in front of the counter
-    if(sz > 6) [[-1.3,.4],[-1.3,2.6],[.9,1.5]].forEach(([x,z])=>{ cyl(.42,.42,.05, mat(0x1a1a1a,{metalness:.6,roughness:.3}), x, 1.05, z, g, 20); cyl(.05,.05,1.05, mat(0x888888,{metalness:.8}), x, .52, z, g, 8); cyl(.25,.25,.03, mat(0x333333), x, .015, z, g, 16);
+    if(sz > 6) [[-1.3,.4],[-1.3,2.6],[.9,1.5]].forEach(([x,z],ti)=>{ hideAt('bar-table'+(ti+1), g, x+.05, 1.08, z-.2);cyl(.42,.42,.05, mat(0x1a1a1a,{metalness:.6,roughness:.3}), x, 1.05, z, g, 20); cyl(.05,.05,1.05, mat(0x888888,{metalness:.8}), x, .52, z, g, 8); cyl(.25,.25,.03, mat(0x333333), x, .015, z, g, 16);
       putL(g,'tumbler', x-.12, 1.075, z); putL(g,'beer', x-.12, 1.075, z); putL(g,'wine', x+.15, 1.075, z+.1); putL(g,'wineFill', x+.15, 1.075, z+.1); });
     const l=new THREE.PointLight(0xFFC857, 20, 12); l.position.set(0,2.6,cz+.7); g.add(l); decorLights.push(l);
   },
@@ -954,6 +973,7 @@ const builders = {
         cyl(.5,.5,.32, mat(0x111111,{metalness:.5}), px, .16, zz-side*.35, g);
         cyl(.05,.05,.25, glow(0x22D3EE,3), px, .45, zz-side*.35, g, 8);
         rug(g, 3.2, 2.3, px, zz);
+        const sn = i*2 + (side>0 ? 2 : 1); hideAt('sitting-table'+sn, g, px+.2, .325, zz-side*.2); hideAt('sitting-sofa'+sn, g, px+.8, .465, zz+side*.5);
         putL(g,'tumbler', px-.28, .32, zz-side*.25); putL(g,'beer', px-.28, .32, zz-side*.25);
         putL(g,'wine', px+.26, .32, zz-side*.45); putL(g,'wineFill', px+.26, .32, zz-side*.45);
         putL(g,'plate', px+.05, .32, zz-side*.62, 0, .8);
@@ -1006,8 +1026,9 @@ const builders = {
   resting(g, sx, sz){
     zoneFloor(g, sx, sz, 0x39FF88, .1);
     const cols=[0xFFC857,0xFF3B4E,0x22D3EE,0xA855F7,0x39FF88];
-    for(let i=0;i<8;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12), mat(cols[i%5])); b.scale.y=.6; b.position.set(-sx/2+1+(i%4)*(sx-2)/3, .33, i<4?-sz*.2:sz*.2); b.castShadow=true; g.add(b); }
-    [[-sx/2+.6,-sz/2+.6],[sx/2-.6,-sz/2+.6]].forEach(([x,z])=>{ cyl(.3,.25,.6,mat(0x6B4226),x,.3,z,g,10); const pl=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),mat(0x2E9E5B)); pl.position.set(x,1.1,z); g.add(pl); });
+    for(let i=0;i<8;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12), mat(cols[i%5])); b.scale.y=.6; b.position.set(-sx/2+1+(i%4)*(sx-2)/3, .33, i<4?-sz*.2:sz*.2); b.castShadow=true; g.add(b); hideAt('resting-beanbag'+(i+1), g, b.position.x, .665, b.position.z); }
+    [[-sx/2+.6,sz/2-.6],[sx/2-.6,sz/2-.6]].forEach(   // back corners: the front ones would block the way to the washrooms
+      ([x,z])=>{ cyl(.3,.25,.6,mat(0x6B4226),x,.3,z,g,10); const pl=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),mat(0x2E9E5B)); pl.position.set(x,1.1,z); g.add(pl); });
     const zz=document.createElement('div'); zz.className='zlabel'; zz.textContent='💤 shhh'; const o=new CSS2DObject(zz); o.position.set(0,1.6,0); g.add(o);
     rug(g, sx*.72, sz*.28, 0, 0);
   },
@@ -1027,6 +1048,7 @@ const builders = {
       const seat = new THREE.Mesh(new THREE.TorusGeometry(.18,.035,8,22), white); seat.rotation.x = Math.PI/2; seat.scale.y = 1.3; seat.position.set(tx,.48,tz-.06); g.add(seat);
       box(.46,.42,.18, white, tx, .72, tz+.27, g); box(.5,.04,.21, white, tx, .95, tz+.27, g);     // cistern + lid
       cyl(.02,.02,.03, chrome, tx+.15, .97, tz+.27, g, 8);                                         // flush button
+      hideAt(r.id+'-toilet'+(s<0?1:2), g, tx-.08, .975, tz+.27);
       const roll = cyl(.055,.055,.1, white, s*(sx/2-.22), .75, tz-.3, g, 12); roll.rotation.z = Math.PI/2;   // toilet roll
       box(.05, 1.7, 1.25, stallM, s*(sx/2-1.1), 1.0, sz/2-.65, g);                                  // stall wall
       // sink: vanity, basin, tap, soap, mirror, little light
@@ -1035,6 +1057,7 @@ const builders = {
       cyl(.17,.12,.08, white, wx, .86, wz, g, 18);
       cyl(.015,.015,.16, chrome, wx+s*.2, .96, wz, g, 8); box(.13,.025,.025, chrome, wx+s*.14, 1.03, wz, g);
       cyl(.03,.035,.1, mat(0xFF8FB1), wx+s*.18, .87, wz+.2, g, 10);
+      hideAt(r.id+'-sink'+(s<0?1:2), g, wx-s*.05, .825, wz-.22);
       box(.03,.7,.55, mat(0xBFD9E8, { metalness:1, roughness:.05, emissive:0x223344, emissiveIntensity:.5 }), s*(sx/2-.18), 1.55, wz, g);
       box(.04,.05,.5, glow(0xFFF3D6,2.5), s*(sx/2-.19), 1.98, wz, g);
     });
@@ -1379,9 +1402,9 @@ renderer.domElement.addEventListener('pointercancel', endDown);
 renderer.domElement.addEventListener('pointerup', e=>{
   if(!down || e.pointerId!==down.id) return; const moved = down.moved; down = null;
   if(moved > 6) return;
-  if(quizMarkers.length && (mode==='walk' || mode==='map')){   // tapped a quiz "?" marker?
-    setRay(e); const h = ray.intersectObjects(quizMarkers.filter(m=>m.g.visible).map(m=>m.sp), false)[0];
-    if(h) return quizGo(h.object.userData.quiz);
+  if(quizMarkers.length && (mode==='walk' || mode==='map')){   // touched a hidden quiz card?
+    setRay(e); const id = quizHit();
+    if(id) return quizGo(id);
   }
   if(mode==='map'){ const z = pick(e); if(z) goTo(z); return; }
   if(mode!=='walk') return;
@@ -1406,6 +1429,7 @@ mapFrame.addEventListener('keydown', e=>{
     if(k==='escape') Quiz.close(); else if(/^[1-4]$/.test(k) && Quiz.view()==='q') Quiz.chooseAt(+k-1);
     return;
   }
+  if(talkKey(k)){ e.preventDefault(); return; }   // talking to someone (T / Enter, 1-3, Esc)
   if(k==='escape' && mapFrame.classList.contains('full')){ setFull(false); return; }
   if(mode==='intro'){ if(NAV.includes(k) || k===' ' || k==='enter'){ e.preventDefault(); endIntro(); } return; }
   if(NAV.includes(k)){ e.preventDefault(); keys.add(k); if(k!=='shift') walkTo=null; fly=null; }
@@ -1546,7 +1570,8 @@ function clubUpdate(t){
    Clothes follow the dress code: men in blue / black shirts with collar, buttons, belt and dark trousers;
    women in red / black dresses with heels. Joints: hips, knees, shoulders, elbows, neck.
    Every body segment is ONE merged mesh with vertex colours (~11 draw calls a person) to stay phone-friendly.
-   Kinds: walkers on the guest routes, dancers, a DJ, sitters, sleepers, and one person in each washroom. */
+   Extras here: a DJ, sleepers, and one shy person in each washroom. The named party characters (people/characters.js)
+   are built with the same makeBuddy (ch: own clothes, hair, beard, build, accessories); see PARTY CHARACTERS below. */
 const HIP_Y = .92;
 const PERSON_MAT = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.6, emissive:0x2A1E18, emissiveIntensity:.6 });   // a little self-light so faces aren't lost in the dark
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
@@ -1579,12 +1604,18 @@ const WOMEN_DRESSES = [0xB91C1C, 0x141418, 0xDC2626, 0x7F1D1D];              // 
 const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 const CHEEK_MAT = glow(0xFF5C8A, 1.2);
 const buddies = [];
-// opts: woman, hat, glasses, drink (holds a glass in the right hand), hair (style index)
-function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink = false, hair = i } = {}){
-  const skin = SKINS[i % SKINS.length], hairC = HAIRS[i % HAIRS.length];
-  const top = woman ? WOMEN_DRESSES[i % WOMEN_DRESSES.length] : MEN_SHIRTS[i % MEN_SHIRTS.length];
-  const trousers = woman ? null : (top === 0x16181D ? 0x1E2A44 : 0x15151A);
-  const shoes = woman ? (top === 0x141418 ? 0xB91C1C : 0x141418) : 0x0B0B0B;
+// body shapes for the party characters (people/characters.js): w = width, h = height, belly, gym = broad chest
+const BUILDS = { medium:{w:1,h:1}, 'tall-slim':{w:.9,h:1.07}, 'tall-big':{w:1.13,h:1.06,belly:1.15}, 'very-tall-gym':{w:1.1,h:1.1,gym:true},
+  'medium-big':{w:1.16,h:1,belly:1.3}, short:{w:1,h:.92}, 'short-big':{w:1.15,h:.92,belly:1.3} };
+// opts: woman, hat, glasses, drink (holds a glass in the right hand), hair (style index), ch (a party character: own look)
+function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink = false, hair = i, ch = null } = {}){
+  const C = ch, has = k => !!C && C.extras.includes(k), bd = BUILDS[C && C.build] || BUILDS.medium;
+  if(C){ woman = C.gender === 'f'; glasses = has('specs'); }
+  const skin = SKINS[i % SKINS.length], hairC = C && +C.age[0] >= 5 ? 0x9C9893 : HAIRS[i % HAIRS.length];
+  const top = C && C.topColor ? new THREE.Color(C.topColor).getHex() : woman ? WOMEN_DRESSES[i % WOMEN_DRESSES.length] : MEN_SHIRTS[i % MEN_SHIRTS.length];
+  const trousers = woman ? null : C ? (C.pants === 'denim' ? 0x2F4A73 : 0x15151A) : (top === 0x16181D ? 0x1E2A44 : 0x15151A);
+  const tee = !!C && C.top === 'tshirt', tucked = !C || !!C.tucked, shortSl = tee || (!!C && C.sleeves === 'short');
+  const shoes = woman ? (top === 0x141418 ? 0xB91C1C : 0x141418) : tee ? 0xE9E9E6 : 0x0B0B0B;   // T-shirt + denim: white sneakers
   const g = new THREE.Group(); scene.add(g);
 
   // legs: hip -> thigh (+ knee) -> knee joint -> shin -> shoe
@@ -1610,12 +1641,19 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
       P(BG.necklace, 0xE8C25A, [0,.565,-.02], [1,1,1], [Math.PI/2-.35,0,0]));
     [-1,1].forEach(s=>body.push(P(BG.sph, top, [s*.172,.49,0], [.056,.05,.058])));
   } else {
-    body.push(P(BG.pelvis, trousers, [0,.03,0], [1.2,1,.85]), P(BG.belt, 0x0B0B0B, [0,.1,0], [1.12,1,.82]),
-      P(BG.cube, 0xC9A227, [0,.1,-.128], [.04,.03,.01]),                                         // buckle
-      P(BG.waist, top, [0,.21,0], [1.12,1,.8]), P(BG.chest, top, [0,.38,0], [1.22,1,.78]),
-      P(BG.collar, shade(top, 1.35), [0,.59,-.005], [1.05,1,1], [Math.PI/2,0,0]));
-    [.2,.3,.4,.5].forEach(y=>body.push(P(BG.sphLo, 0xE8E8E8, [0,y,-.126], [.008,.008,.004])));   // buttons
-    [-1,1].forEach(s=>body.push(P(BG.sph, top, [s*.2,.49,0], [.062,.056,.062])));
+    body.push(P(BG.pelvis, trousers, [0,.03,0], [1.2,1,.85]));
+    if(tucked) body.push(P(BG.belt, 0x0B0B0B, [0,.1,0], [1.12,1,.82]), P(BG.cube, 0xC9A227, [0,.1,-.128], [.04,.03,.01]));   // belt + buckle
+    else body.push(P(BG.belt, top, [0,.075,0], [1.16,2.6,.86]));                                  // untucked: the hem hangs over the belt
+    body.push(P(BG.waist, top, [0,.21,0], [1.12,1,.8]), P(BG.chest, top, [0,.38,0], bd.gym ? [1.36,1.05,.84] : [1.22,1,.78]));
+    if(bd.belly) body.push(P(BG.sph, top, [0,.19,-.045], [.155*bd.belly,.16,.14*bd.belly]));      // tummy
+    if(tee) body.push(P(BG.collar, shade(top, 1.3), [0,.6,-.005], [.95,.95,1], [Math.PI/2,0,0]));  // crew neck
+    else {
+      body.push(P(BG.collar, shade(top, 1.35), [0,.59,-.005], [1.05,1,1], [Math.PI/2,0,0]));
+      [.2,.3,.4,.5].forEach(y=>body.push(P(BG.sphLo, top === 0xF2F2F2 ? 0x9AA3AD : 0xE8E8E8, [0,y,-.126], [.008,.008,.004])));   // buttons
+    }
+    if(C && C.pockets) [-1,1].forEach(s=>body.push(P(BG.cube, shade(top, 1.4), [s*.075,.44,-.12], [.065,.07,.008])));   // chest pockets
+    if(has('necklace')) body.push(P(BG.necklace, 0xE8C25A, [0,.57,-.03], [1.1,1.1,1], [Math.PI/2-.3,0,0]));
+    [-1,1].forEach(s=>body.push(P(BG.sph, top, [s*.2,.49,0], bd.gym ? [.075,.066,.072] : [.062,.056,.062])));
   }
   body.push(P(BG.neck, skin, [0,.63,0]));
   M(body, up);
@@ -1636,10 +1674,29 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
     if(woman) H.push(P(BG.cube, 0x111111, [s*.037,.026,-.1], [.03,.004,.006], [0,0,s*-.1]));     // lashes
   });
   const style = woman ? hair % 3 : hair % 3;
-  if(!hat || woman){
+  if(C && !woman){
+    const hs = C.hair;
+    if(hs === 'balding') H.push(P(BG.sph, hairC, [0,-.03,.05], [.112,.07,.088]));                 // sides + back only
+    else {
+      const thin = hs === 'combed';                                                               // combed back, low volume
+      H.push(P(BG.hemi, hairC, [0,.005,.012], thin ? [.11,.116,.121] : [.113,.13,.122], [thin ? -.32 : -.2,0,0]));
+      if(hs === 'wavy'){ H.push(P(BG.sph, hairC, [0,-.05,.06], [.124,.14,.1]));
+        [-1,1].forEach(s=>H.push(P(BG.sph, hairC, [s*.102,-.065,.01], [.04,.09,.06])));
+        [[-.05,.112,-.06],[.05,.12,-.035],[0,.13,.02],[-.07,.1,.04]].forEach(p=>H.push(P(BG.sphLo, hairC, p, [.05,.035,.05]))); }
+      else if(hs === 'midlong'){ H.push(P(BG.sph, hairC, [0,-.06,.055], [.108,.12,.085]));
+        [-1,1].forEach(s=>H.push(P(BG.sph, hairC, [s*.1,-.05,0], [.03,.08,.05]))); }
+      else H.push(P(BG.sph, hairC, [0,-.01,.045], [.1,.1,.08]));                                   // short back
+    }
+    const bc = shade(hairC, .9);
+    if(C.beard === 'full') H.push(P(BG.sph, bc, [0,-.09,-.03], [.1,.078,.09]), P(BG.sph, bc, [0,-.036,-.1], [.034,.009,.011]));
+    else if(C.beard === 'short') H.push(P(BG.sph, bc, [0,-.085,-.035], [.088,.05,.08]), P(BG.sph, bc, [0,-.036,-.1], [.03,.008,.01]));
+    else if(C.beard === 'trim') H.push(P(BG.sph, bc, [0,-.08,-.038], [.084,.04,.076]), P(BG.sph, bc, [0,-.036,-.1], [.026,.006,.009]));
+    if(has('airpods')) [-1,1].forEach(s=>H.push(P(BG.sph, 0xFFFFFF, [s*.112,-.012,-.008], [.011,.017,.011])));
+  } else if(!hat || woman){
     if(!(!woman && style === 2)) H.push(P(BG.hemi, hairC, [0,.005,.01], [.113,.13,.122], [-.2,0,0]));   // top hair (bald + beard style has none)
   }
-  if(woman){
+  if(C && !woman){ /* own hair + beard above */ }
+  else if(woman){
     if(style === 0){ H.push(P(BG.longHair, hairC, [0,-.12,.05], [1.12,1,.66])); [-1,1].forEach(s=>H.push(P(BG.lock, hairC, [s*.098,-.07,-.015]))); }
     else if(style === 1){ H.push(P(BG.sph, hairC, [0,.02,.11], [.045,.045,.045]), P(BG.tail, hairC, [0,-.08,.14], [1,1,1], [.3,0,0])); }
     else H.push(P(BG.sph, hairC, [0,.11,.06], [.056,.05,.056]));
@@ -1662,16 +1719,20 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
   const arms = [], elbows = [];
   [-1,1].forEach(s=>{
     const sj = new THREE.Group(); sj.position.set(s*(woman ? .185 : .215), .5, 0); up.add(sj);
-    M(woman ? [P(BG.sleeve, top), P(BG.upperArm, skin)] : [P(BG.upperArm, top)], sj);
+    const bare = woman || shortSl;   // short sleeves: skin below the sleeve
+    M(bare ? [P(BG.sleeve, top, [0,0,0], woman ? [1,1,1] : [1.05,1.35,1.05]), P(BG.upperArm, skin)] : [P(BG.upperArm, top)], sj);
     const ej = new THREE.Group(); ej.position.y = -.28; sj.add(ej);
-    const fa = [P(BG.foreArm, woman ? skin : top), P(BG.sph, skin, [0,-.29,0], [.034,.05,.02]), P(BG.sph, skin, [0,-.335,-.004], [.03,.03,.017]),
+    const fa = [P(BG.foreArm, bare ? skin : top), P(BG.sph, skin, [0,-.29,0], [.034,.05,.02]), P(BG.sph, skin, [0,-.335,-.004], [.03,.03,.017]),
       P(BG.thumb, skin, [-s*.03,-.285,-.018], [1,1,1], [.3,0,s*.5])];
-    if(!woman) fa.push(P(BG.cuff, shade(top, 1.3), [0,-.235,0]));
-    if(s < 0 && !woman) fa.push(P(BG.cuff, 0x222222, [0,-.215,0], [.95,.8,.95]));                 // watch
+    if(!bare) fa.push(P(BG.cuff, shade(top, 1.3), [0,-.235,0]));
+    if(s < 0 && !woman && (!C || has('watch') || has('smartwatch'))) fa.push(P(BG.cuff, 0x222222, [0,-.215,0], [.95,.8,.95]));   // watch
+    if(s < 0 && has('smartwatch')) fa.push(P(BG.cube, 0x0E2A3A, [0,-.215,-.042], [.032,.036,.01]));                         // smart watch face
+    if(s > 0 && has('ring')) fa.push(P(BG.ring, 0xE8C25A, [0,-.318,-.012], [.5,.5,.5], [0,Math.PI/2,0]));
     if(drink && s > 0) fa.push(P(BG.glass, 0xCFE8F5, [0,-.33,-.05]), P(BG.drink, i%2 ? 0x7A0F24 : 0xE8A317, [0,-.335,-.05]));
     M(fa, ej); arms.push(sj); elbows.push(ej);
   });
   if(woman) g.scale.setScalar(.94);
+  if(C){ g.scale.set(bd.w, bd.h, bd.w); head.scale.set(1/bd.w, 1/bd.h, 1/bd.w); }   // body shape; the head keeps its size
   const b = { g, up, head, legs, knees, arms, elbows, cheeks, ph: i*1.37, woman }; buddies.push(b); return b;
 }
 // pose: [left, right] values. hip/arm = swing forward (+) / back (-), out = raise the arm sideways,
@@ -1686,19 +1747,9 @@ function pose(b, p){
   }
 }
 {
-  let n = 0;
-  // walkers: back and forth along the guest routes
-  ROUTES.forEach(([[ax,ay],[bx,by]], i)=>{ const b = makeBuddy(n++, { hat: i===0, drink: i%2===0 }); b.a = toW(ax,ay); b.b = toW(bx,by); b.len = b.a.distanceTo(b.b); b.kind = 'walk'; b.ph = i*.31; b.extra = i >= 2; });
-  // dancers, each with their own moves
-  const dz = zoneBox(PLAN.find(p=>p.id==='dance'));
-  [[-.25,-.25],[.25,-.1],[-.2,.25],[.22,.3],[0,.02]].forEach(([fx,fz], k)=>{ const b = makeBuddy(n++, { hat: k===2 }); b.kind = 'dance'; b.style = k % 3; b.extra = k >= 3;
-    b.g.position.set(dz.c.x+fx*dz.sx, 0, dz.c.z+fz*dz.sz); });
+  let n = 20;   // (the named party characters use 0..19, see PARTY CHARACTERS below)
   // DJ behind the decks (decks face the dance floor = -z)
   { const z = zoneBox(PLAN.find(p=>p.id==='dj')); const b = makeBuddy(n++, { woman:false, hat:true }); b.kind = 'dj'; b.g.position.set(z.c.x, .5, z.c.z+.75); }
-  // sitters on the sitting-area sofas, facing their coffee table
-  { const z = zoneBox(PLAN.find(p=>p.id==='sitting')); const cnt = Math.max(2, Math.floor(z.sx/4.2));
-    [[0,-1],[cnt-1,1],[0,1]].forEach(([i,side],k)=>{ const b = makeBuddy(n++, { drink:true }); b.kind = 'sit'; b.extra = k === 2;
-      b.g.position.set(z.c.x - z.sx/2 + z.sx/cnt*(i+.5), .52 - HIP_Y, z.c.z + side*z.sz*.27 + side*.6); b.g.rotation.y = side < 0 ? Math.PI : 0; }); }
   // sleepers lying back on bean bags in the resting area (hips on the bag, body along the yaw)
   { const z = zoneBox(PLAN.find(p=>p.id==='resting'));
     [[1,-1,1.9],[2,1,-1.4]].forEach(([i,s,ry],k)=>{ const b = makeBuddy(n++, { hat:true }); b.kind = 'sleep'; b.extra = k === 1;
@@ -1715,30 +1766,10 @@ function pose(b, p){
 }
 function buddiesUpdate(t, dt){
   for(const b of buddies){
-    if(!b.g.visible) continue;
-    if(b.kind === 'walk'){
-      const raw = ((t*.9/b.len) + b.ph) % 2, f = raw < 1 ? raw : 2-raw, dir = raw < 1 ? 1 : -1;
-      b.g.position.lerpVectors(b.a, b.b, f);
-      b.g.rotation.y = dir > 0 ? yawTo(b.a, b.b) : yawTo(b.b, b.a);
-      const s = t*6.5 + b.ph*5, sw = Math.sin(s), c = Math.cos(s);
-      pose(b, { hip:[sw*.42, -sw*.42], knee:[.15 + .55*Math.max(0, c), .15 + .55*Math.max(0, -c)], arm:[-sw*.4, sw*.4], elbow:[.3, .3] });
-      b.up.position.y = HIP_Y + Math.abs(c)*.02; b.up.rotation.y = sw*.08;
-    } else if(b.kind === 'dance'){
-      const d = t*8 + b.ph, sw = Math.sin(d), hop = Math.abs(Math.sin(d/2));
-      b.g.rotation.y = Math.sin(t*1.3 + b.ph)*1.1 + b.ph;
-      b.g.position.y = hop*.06; b.up.rotation.z = sw*.1;
-      const legs = { hip:[.15 + sw*.15, .15 - sw*.15], knee:[.3 + hop*.3, .3 + (1-hop)*.3] };
-      if(b.style === 0) pose(b, { ...legs, arm:[0, 0], out:[2.5 + sw*.35, 2.5 - sw*.35], elbow:[.3, .3] });             // hands up!
-      else if(b.style === 1) pose(b, { ...legs, arm:[.6 + sw*.6, .6 - sw*.6], elbow:[1.7, 1.7] });                      // fists pumping
-      else pose(b, { ...legs, arm:[.2, 0], out:[.2, 2.6 + sw*.25], elbow:[1.5, .1] });                                 // disco point
-      b.head.rotation.x = Math.sin(d)*.12;
-    } else if(b.kind === 'dj'){
+    if(!b.g.visible || b.char) continue;   // party characters: charsUpdate
+    if(b.kind === 'dj'){
       b.head.rotation.x = Math.sin(t*8)*.18; b.up.rotation.z = Math.sin(t*4)*.05;
       pose(b, { hip:[0,0], knee:[.1 + Math.abs(Math.sin(t*4))*.15, .1 + Math.abs(Math.sin(t*4))*.15], arm:[.9, 0], out:[0, 2.6 + Math.sin(t*4)*.3], elbow:[1.0 + Math.sin(t*8)*.1, .3] });
-    } else if(b.kind === 'sit'){
-      const talk = Math.max(0, Math.sin(t*1.5 + b.ph));
-      pose(b, { hip:[1.5, 1.5], knee:[1.5, 1.5], arm:[.45, .45 + talk*.6], out:[.05, .1], elbow:[.7, .8 + talk*.6] });
-      b.head.rotation.y = Math.sin(t*.7 + b.ph)*.5;
     } else if(b.kind === 'sleep'){
       b.up.scale.set(1, 1, 1 + Math.sin(t*1.6 + b.ph)*.05);   // breathing
       pose(b, { hip:[.1, .3], knee:[.2, .6], arm:[.15, -.1], out:[.35, .3], elbow:[.6, .4] });
@@ -1760,94 +1791,529 @@ function washUpdate(b, t, dt){
   b.g.rotation.y += angDiff(b.g.rotation.y, away) * Math.min(1, dt*8);
   b.head.rotation.set(.35, 0, 0); b.up.rotation.x = .2;                            // head down, hunched, embarrassed
   pose(b, { hip:[.12, .12], knee:[.3, .3], arm:[.95, .95], out:[-.55, -.55], elbow:[1.3, 1.3] });   // both hands cover up in front
-  if(k > 1.2 && !b.nudged){ b.nudged = true;
+  if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){   // wait while a washroom quiz card is being answered b.nudged = true;
     walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:b.out.clone(), yaw0:player.yaw, yaw1:yawTo(b.out, b.look), pitch0:player.pitch }; }
   if(!inside && b.nudged && k > 3){   // player is out: back to normal
     b.shy = 0; b.bubble.visible = false; b.cheeks.visible = false; b.up.rotation.x = 0; b.g.position.y = 0; }
 }
-/* --- IT Quiz Hunt: glowing "?" markers. Engine, scoring and pop-ups are in the page script (Quiz). --- */
-// where each spot from quiz/questions.js stands on the floor (plan px, same units as PLAN); all walkable
-const SPOTS = { entrance:[85,138], vip1:[100,76], vip2:[180,65], vip3:[92,295], vip4:[92,205], buffet:[316,90], bar:[90,470],
-  sitting:[215,240], sitting2:[215,420], tree:[372,205], dance:[389,300], dance2:[440,400], djside:[330,478], resting:[235,565],
-  corridorL:[137,300], corridorR:[291,330], topcorr:[195,178] };
-const LVL_COL = { easy:0x39FF88, medium:0x22D3EE, hard:0xFF2E88 };
+/* ================= PARTY CHARACTERS: our office buddies (people/characters.js) =================
+   Each one has a home (where they hang out + what they do there) and now and then takes a trip: buffet,
+   bar, dance floor, the tree (selfie), a VIP room, the washroom (a while in a stall, then washes hands) or
+   over to a friend for a chat, then walks back home. They find their way round walls and furniture and
+   through the doors on a walk grid (buildNav + navPath, A*). A name tag floats over every head and turns
+   into a speech bubble when they talk: chats between neighbours, or when you walk up to them. */
+const CH_DEFS = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
+const CH_LINES = typeof PARTY_LINES !== 'undefined' ? PARTY_LINES : {};
+const chars = [];
+const zb = id => zoneBox(PLAN.find(p=>p.id===id));
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pickOne = a => a[Math.floor(Math.random()*a.length)];
+const faceYaw = (from, to) => yawTo(from, to);
+
+// where people stand / sit (world). Sitting-area sofas: same maths as builders.sitting
+function sofaSeat(col, side, off){
+  const z = zb('sitting'), n = Math.max(2, Math.floor(z.sx/4.2));
+  return { pos:new THREE.Vector3(z.c.x - z.sx/2 + z.sx/n*(col+.5) + off, 0, z.c.z + side*z.sz*.27 + side*.6), yaw: side < 0 ? Math.PI : 0, sit:true };
+}
+const BAR_TABLES = [[-1.3,.4],[-1.3,2.6],[.9,1.5]];   // high tables in the bar (room-local), as in builders.bar
+function barSpot(ti, ang){ const z = zb('bar'), [x,y] = BAR_TABLES[ti], tc = new THREE.Vector3(z.c.x+x, 0, z.c.z+y);
+  const pos = tc.clone().add(new THREE.Vector3(Math.cos(ang)*.72, 0, Math.sin(ang)*.72)); return { pos, yaw:faceYaw(pos, tc) }; }
+const HOME_SLOTS = (()=>{
+  const v = zb('vip1'), d = zb('dance');
+  return {
+    vip1: [{ pos:new THREE.Vector3(v.c.x+.4, 0, v.c.z - v.sz/2 + 1.35), yaw:0 }],              // in front of the TV
+    bar: [0, 2.1, 4.2].map(a=>barSpot(2, a)),                                                    // round one high table
+    dance: [[-.28,-.3],[.25,-.28],[0,-.06],[-.3,.12],[.3,.1],[-.12,.34],[.2,.36],[0,.2]].map(([fx,fz])=>({ pos:new THREE.Vector3(d.c.x+fx*d.sx, 0, d.c.z+fz*d.sz), yaw:Math.PI*.5 })),
+    sitting: [sofaSeat(0,-1,-.8), sofaSeat(0,-1,0), sofaSeat(0,-1,.8), sofaSeat(1,-1,0), sofaSeat(1,1,-.6), sofaSeat(1,1,.6), sofaSeat(0,1,0)]
+  };
+})();
+
+/* --- walk grid: walls (colliders) + furniture people walk round; A* with corner-safe diagonals --- */
+let nav = null;
+function buildNav(){
+  const S = .2, nx = Math.ceil(FLOOR_W/S), nz = Math.ceil(FLOOR_D/S), solid = new Uint8Array(nx*nz), boxes = [];
+  colliders.forEach(c=>boxes.push({ x0:c.x0+RADIUS-.22, x1:c.x1-RADIUS+.22, z0:c.z0+RADIUS-.22, z1:c.z1-RADIUS+.22 }));
+  const skip = new Set(), bb = new THREE.Box3();
+  buddies.forEach(b=>b.g.traverse(o=>skip.add(o))); quizMarkers.forEach(m=>m.g.traverse(o=>skip.add(o)));
+  scene.updateMatrixWorld(true);
+  scene.traverse(o=>{
+    if(!o.isMesh || o.isInstancedMesh || skip.has(o) || [].concat(o.material)[0].transparent || o.geometry.type === 'PlaneGeometry') return;
+    bb.setFromObject(o); const area = (bb.max.x-bb.min.x)*(bb.max.z-bb.min.z);
+    if(bb.max.y > .3 && bb.max.y < 1.35 && bb.min.y < 1 && area > .2 && area < 16) boxes.push({ x0:bb.min.x-.22, x1:bb.max.x+.22, z0:bb.min.z-.22, z1:bb.max.z+.22 });
+  });
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){
+    const x = -FLOOR_W/2 + (i+.5)*S, z = -FLOOR_D/2 + (j+.5)*S;
+    if(Math.abs(x) > FLOOR_W/2-.3 || Math.abs(z) > FLOOR_D/2-.3 || boxes.some(c=>x>c.x0 && x<c.x1 && z>c.z0 && z<c.z1)) solid[i+j*nx] = 1;
+  }
+  nav = { S, nx, nz, solid, g:new Float32Array(nx*nz), from:new Int32Array(nx*nz), mark:new Uint32Array(nx*nz), stamp:0 };
+}
+const navIx = x => Math.min(nav.nx-1, Math.max(0, Math.floor((x+FLOOR_W/2)/nav.S)));
+const navIz = z => Math.min(nav.nz-1, Math.max(0, Math.floor((z+FLOOR_D/2)/nav.S)));
+const navW = k => new THREE.Vector3(-FLOOR_W/2 + (k%nav.nx+.5)*nav.S, 0, -FLOOR_D/2 + (Math.floor(k/nav.nx)+.5)*nav.S);
+function navFree(i, j){   // nearest walkable cell (spiral out)
+  const { nx, nz, solid } = nav;
+  for(let r=0;r<25;r++) for(let a=-r;a<=r;a++) for(let b=-r;b<=r;b++){
+    if(Math.max(Math.abs(a),Math.abs(b)) !== r) continue;
+    const I = i+a, J = j+b; if(I<0 || J<0 || I>=nx || J>=nz) continue;
+    if(!solid[I+J*nx]) return I+J*nx;
+  }
+  return -1;
+}
+function navSees(a, b){   // straight line between two world points crosses no solid cell?
+  const d = a.distanceTo(b), n = Math.ceil(d/(nav.S*.5));
+  for(let k=1;k<n;k++){ const f = k/n; if(nav.solid[navIx(a.x+(b.x-a.x)*f) + navIz(a.z+(b.z-a.z)*f)*nav.nx]) return false; }
+  return true;
+}
+function navPath(a, b){
+  if(!nav) buildNav();
+  const { nx, nz, solid, g, from, mark } = nav, st = ++nav.stamp;
+  const s = navFree(navIx(a.x), navIz(a.z)), e = navFree(navIx(b.x), navIz(b.z)); if(s < 0 || e < 0) return null;
+  const ex = e % nx, ez = Math.floor(e/nx), hq = k => { const dx = Math.abs(k%nx-ex), dz = Math.abs(Math.floor(k/nx)-ez); return Math.max(dx,dz) + .414*Math.min(dx,dz); };
+  const heap = [[hq(s), s]], closed = new Set(); g[s] = 0; from[s] = -1; mark[s] = st;
+  const push = it => { heap.push(it); let i = heap.length-1; while(i){ const p = (i-1)>>1; if(heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if(heap.length){ heap[0] = last; let i = 0;
+    for(;;){ const l = i*2+1, r = l+1; let m = i; if(l < heap.length && heap[l][0] < heap[m][0]) m = l; if(r < heap.length && heap[r][0] < heap[m][0]) m = r; if(m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  let found = false;
+  while(heap.length){
+    const [, k] = pop(); if(closed.has(k)) continue; closed.add(k);
+    if(k === e){ found = true; break; }
+    const i = k % nx, j = Math.floor(k/nx);
+    for(let a=-1;a<=1;a++) for(let c=-1;c<=1;c++){
+      if(!a && !c) continue; const I = i+a, J = j+c; if(I<0 || J<0 || I>=nx || J>=nz) continue;
+      const q = I+J*nx; if(solid[q] || closed.has(q)) continue;
+      if(a && c && (solid[I+j*nx] || solid[i+J*nx])) continue;          // no cutting corners
+      const ng = g[k] + (a && c ? 1.414 : 1);
+      if(mark[q] !== st || ng < g[q]){ mark[q] = st; g[q] = ng; from[q] = k; push([ng + hq(q), q]); }
+    }
+  }
+  if(!found) return null;
+  const cells = []; for(let k=e; k!==-1; k=from[k]) cells.push(navW(k)); cells.reverse();
+  // string-pull: keep only the corners where the straight line would hit something
+  const pts = []; let anchor = a.clone().setY(0), k = 0;
+  while(k < cells.length-1){ let far = k+1; while(far+1 < cells.length && navSees(anchor, cells[far+1])) far++; pts.push(cells[far]); anchor = cells[far]; k = far; }
+  pts.push(b.clone().setY(0));
+  return pts;
+}
+
+/* --- props held in a hand (merged, one draw call each, shown only when used) --- */
+function prop(parent, parts){ const m = M(parts, parent); m.visible = false; m.castShadow = false; return m; }
+function makeChar(def, i){
+  const b = makeBuddy(i, { ch:def }), c = { def, b, name:def.name, i, ph:i*1.7, state:'home', wph:0, sitK:0, talkUntil:0, greetCd:0, hidden:false };
+  b.char = c; b.kind = 'char';
+  c.glass = prop(b.elbows[1], [P(BG.glass, 0xCFE8F5, [0,-.33,-.05]), P(BG.drink, i%2 ? 0x7A0F24 : 0xE8A317, [0,-.335,-.05])]);
+  c.plate = prop(b.elbows[0], [P(BG.sph, 0xF4F4F0, [0,-.34,-.1], [.12,.012,.12]), P(BG.sphLo, 0xC8742A, [.02,-.325,-.1], [.05,.025,.04]), P(BG.sphLo, 0x3FA34D, [-.04,-.327,-.08], [.035,.02,.03])]);
+  c.phone = prop(b.elbows[1], [P(BG.cube, 0x111111, [0,-.36,-.03], [.07,.13,.012]), P(BG.cube, 0x5EB8FF, [0,-.36,-.037], [.06,.11,.004])]);
+  c.laptop = prop(b.g, [P(BG.cube, 0x22242A, [0,HIP_Y+.08,-.32], [.36,.02,.26]), P(BG.cube, 0x22242A, [0,HIP_Y+.21,-.47], [.36,.25,.015], [-.25,0,0]),
+    P(BG.cube, 0x9CC9FF, [0,HIP_Y+.21,-.46], [.32,.21,.004], [-.25,0,0])]);
+  // name tag -> speech bubble
+  const el = document.createElement('div'); el.className = 'char-tag' + (def.name === 'BOSS' ? ' boss' : '');
+  el.textContent = def.name === 'BOSS' ? '👑 BOSS' : def.name;
+  c.el = el; c.tag = new CSS2DObject(el); c.tag.position.set(0, 2.12, 0); b.g.add(c.tag);
+  chars.push(c); return c;
+}
+{
+  const used = {};
+  CH_DEFS.forEach((def, i)=>{
+    const c = makeChar(def, i), list = HOME_SLOTS[def.home] || HOME_SLOTS.dance, k = used[def.home] = (used[def.home] || 0);
+    used[def.home]++;
+    const slot = list[k % list.length];
+    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, act:def.does || 'chat' };
+    if(k >= list.length) c.home.pos.add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.6,.6)));
+    c.at = c.home; c.style = i % 3;
+    c.b.g.position.copy(c.home.pos); c.b.g.rotation.y = c.home.yaw; c.sitK = c.home.sit ? 1 : 0;
+    c.nextTrip = rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);
+  });
+}
+
+/* --- trips --- */
+const MAX_TRIPS = 5;   // at most this many out and about at once
+let stallBusy = {};
+function tripFor(c){
+  const opts = [], add = (w, f) => opts.push([w, f]);
+  const wash = c.def.gender === 'f' ? 'washF' : 'washM';
+  add(2, ()=>{ const z = zb(wash); const free = [-1,1].filter(s=>!stallBusy[wash+s]); if(!free.length) return null; const s = pickOne(free);
+    return { pos:new THREE.Vector3(z.c.x + s*(z.sx/2-.55), 0, z.c.z + z.sz/2 - 1.35), yaw:Math.PI, act:'stall', dur:rnd(7,12), wash, s, where:'wash' }; });
+  add(3, ()=>{ const r = PLAN.find(p=>p.id==='dining'), z = zoneBox(r), padL = r.door==='x-' ? 2 : 0, nxT = Math.max(1, Math.floor((z.sx-padL)/3.4));
+    const tx = -z.sx/2 + padL + (z.sx-padL)/nxT*(Math.floor(Math.random()*nxT)+.5) + rnd(-.3,.3);
+    return { pos:new THREE.Vector3(z.c.x + tx, 0, z.c.z - z.sz/2 + 1.55), yaw:0, act:'eat', dur:rnd(9,15), where:'buffet' }; });
+  if(c.def.home !== 'bar') add(2, ()=>{ const s = barSpot(Math.random() < .5 ? 0 : 1, rnd(0, Math.PI*2)); return { ...s, act:'drink', dur:rnd(8,13), where:'bar' }; });
+  if(c.def.home !== 'dance') add(2, ()=>{ const d = zb('dance'); return { pos:new THREE.Vector3(d.c.x + rnd(-.33,.33)*d.sx, 0, d.c.z + rnd(-.33,.33)*d.sz), yaw:rnd(0,6), act:'dance', dur:rnd(10,18), where:'dance' }; });
+  add(1.5, ()=>{ const a = Math.PI + rnd(-.7,.7), pos = tree.position.clone().add(new THREE.Vector3(Math.cos(a)*3.1, 0, Math.sin(a)*3.1)).setY(0);
+    return { pos, yaw:faceYaw(tree.position, pos), act:'selfie', dur:rnd(5,8), where:'tree' }; });
+  add(1, ()=>{ const z = zb(pickOne(['vip2','vip3','vip4'])); const pos = z.c.clone().add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.3,.5))).setY(0); return { pos, yaw:rnd(0,6), act:'look', dur:rnd(5,8), where:'vip' }; });
+  add(3, ()=>{ const fr = chars.filter(f=>f!==c && f.state==='home' && !f.home.sit && !f.hidden); if(!fr.length) return null;
+    const f = pickOne(fr), dir = c.b.g.position.clone().sub(f.b.g.position).setY(0); if(dir.lengthSq() < .01) dir.set(1,0,0); dir.normalize();
+    const pos = f.b.g.position.clone().setY(0).add(dir.multiplyScalar(1.05)); return { pos, yaw:faceYaw(pos, f.b.g.position), act:'visit', dur:rnd(7,10), friend:f, where:'hello' }; });
+  let tot = opts.reduce((s,o)=>s+o[0], 0), r = Math.random()*tot;
+  for(const [w,f] of opts){ if((r -= w) <= 0) return f(); }
+  return null;
+}
+function goWalk(c, dest, then){
+  const path = navPath(c.b.g.position, dest.pos); if(!path) return false;
+  c.path = path; c.pi = 0; c.dest = dest; c.then = then; c.state = 'walk'; return true;
+}
+function startTrip(c, t){
+  const trip = tripFor(c); if(!trip){ c.nextTrip = t + rnd(10,25); return; }
+  if(!goWalk(c, trip, 'trip')){ c.nextTrip = t + rnd(15,30); return; }
+  if(trip.wash) stallBusy[trip.wash+trip.s] = c;
+  c.trip = trip;
+}
+function arrive(c, t){
+  const d = c.dest;
+  if(c.then === 'home'){ c.state = 'home'; c.at = c.home; c.nextTrip = t + rnd(25,70) + (c.def.home==='vip1' ? 50 : 0); return; }
+  if(c.then === 'sink'){ c.state = 'act'; c.at = { ...d, act:'sink' }; c.until = t + rnd(3,4.5); c.after = 'home'; return; }
+  // trip destination
+  c.state = 'act'; c.at = d; c.until = t + d.dur; c.after = d.act === 'stall' ? 'sink' : 'home';
+  if(d.act === 'stall'){ c.hidden = true; c.b.g.visible = false; }
+  if(d.friend){ talk(c, d.friend, t); d.friend.faceTo = c; d.friend.faceUntil = t + d.dur; }
+  else if(CH_LINES[d.where] && Math.random() < .6) say(c, pickOne(CH_LINES[d.where]), t + rnd(.5,2));
+}
+function leave(c, t){
+  if(c.after === 'sink'){
+    const w = c.trip.wash, z = zb(w), s = c.trip.s; c.hidden = false; c.b.g.visible = true; stallBusy[w+s] = null;
+    const pos = new THREE.Vector3(z.c.x + s*(z.sx/2-.95), 0, z.c.z - z.sz/2 + .95);
+    if(goWalk(c, { pos, yaw: s > 0 ? -Math.PI/2 : Math.PI/2 }, 'sink')) return;
+  }
+  if(c.trip && c.trip.wash){ stallBusy[c.trip.wash+c.trip.s] = null; c.hidden = false; c.b.g.visible = true; }
+  c.trip = null;
+  if(!goWalk(c, c.home, 'home')){ c.b.g.position.copy(c.home.pos); c.then = 'home'; c.dest = c.home; arrive(c, t); }
+}
+
+/* --- talking among themselves: silent (they turn to each other and gesture; no text on screen).
+   Words only appear when YOU talk to someone (talk box below). --- */
+const sayQ = [];   // pending talk turns: { c, at, dur }
+function say(c, text, at, dur = 3.4){ sayQ.push({ c, at, dur }); }
+function showSay(c, text, t, dur){ c.talkUntil = t + dur; }
+function endSay(c){ c.talkUntil = 0; }
+function talk(a, b, t){   // a says a line, b answers with one of theirs, sometimes a once more
+  a.faceTo = b; b.faceTo = a; a.faceUntil = b.faceUntil = t + 9;
+  say(a, pickOne(a.def.lines), t + .3); say(b, pickOne(b.def.lines), t + 3.6);
+  if(Math.random() < .5) say(a, pickOne(CH_LINES.hello || a.def.lines), t + 6.9, 2.6);
+}
+let nextChat = 4;
+function chatter(t){
+  if(t < nextChat) return; nextChat = t + rnd(3.5, 7);
+  const idle = chars.filter(c=>(c.state==='home' || c.state==='act') && !c.hidden && c.talkUntil < t && !sayQ.some(q=>q.c===c) && c.at && c.at.act !== 'stall');
+  const a = pickOne(idle); if(!a) return;
+  if(a.name === 'BOSS' && a.state === 'home'){ say(a, pickOne(a.def.lines), t); return; }   // talking to the Teams call
+  const near = idle.filter(b=>b!==a && b.b.g.position.distanceTo(a.b.g.position) < 2.9);
+  if(near.length) talk(a, pickOne(near), t);
+}
+
+/* --- poses --- */
+function poseWalk(c, dt){
+  const b = c.b; c.wph += dt*6.5; const sw = Math.sin(c.wph), co = Math.cos(c.wph);
+  pose(b, { hip:[sw*.42, -sw*.42], knee:[.15 + .55*Math.max(0, co), .15 + .55*Math.max(0, -co)], arm:[-sw*.4, sw*.4], elbow:[.3, .3] });
+  b.up.position.y = HIP_Y + Math.abs(co)*.02; b.up.rotation.set(0, sw*.08, 0); b.head.rotation.set(0, 0, 0);
+}
+function poseAct(c, act, t, talking){
+  const b = c.b, ph = c.ph, sw = Math.sin(t*1.1 + ph), tk = talking ? 1 : 0, wave = Math.sin(t*5 + ph);
+  b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0); b.g.position.y = 0;
+  c.glass.visible = act === 'drink'; c.plate.visible = act === 'eat'; c.phone.visible = act === 'selfie' || (act === 'chat' && !talking && Math.sin(t*.3+ph) > .6);
+  c.laptop.visible = act === 'laptop';
+  const sit = c.sitK, hip = 1.5*sit, knee = 1.5*sit;
+  if(act === 'dance'){
+    const d = t*8 + ph, s = Math.sin(d), hop = Math.abs(Math.sin(d/2));
+    if(!c.faceTo) b.g.rotation.y = Math.sin(t*1.3 + ph)*1.1 + ph;
+    b.g.position.y = hop*.06; b.up.rotation.z = s*.1; b.head.rotation.x = Math.sin(d)*.12;
+    const legs = { hip:[.15 + s*.15, .15 - s*.15], knee:[.3 + hop*.3, .3 + (1-hop)*.3] };
+    if(c.style === 0) pose(b, { ...legs, arm:[0, 0], out:[2.5 + s*.35, 2.5 - s*.35], elbow:[.3, .3] });             // hands up!
+    else if(c.style === 1) pose(b, { ...legs, arm:[.6 + s*.6, .6 - s*.6], elbow:[1.7, 1.7] });                      // fists pumping
+    else pose(b, { ...legs, arm:[.2, 0], out:[.2, 2.6 + s*.25], elbow:[1.5, .1] });                                 // disco point
+    return;
+  }
+  if(act === 'laptop'){   // typing, looking down at the screen
+    const ty = Math.sin(t*14 + ph)*.05;
+    pose(b, { hip:[hip, hip], knee:[knee, knee], arm:[.5 + ty, .5 - ty], out:[-.15, -.15], elbow:[1.25, 1.25] }); b.head.rotation.x = talking ? 0 : .4; return;
+  }
+  if(sit > .5){   // chatting on the sofa
+    const g2 = talking ? Math.max(0, wave) : 0;
+    pose(b, { hip:[hip, hip], knee:[knee, knee], arm:[.45, .45 + g2*.6], out:[.05, .1], elbow:[.7, .8 + g2*.6] });
+    b.head.rotation.y = c.faceTo ? 0 : Math.sin(t*.7 + ph)*.5; return;
+  }
+  const legs = { hip:[sw*.03 + hip, -sw*.03 + hip], knee:[.04 + knee, .04 + knee] };
+  if(act === 'meeting'){   // on the Teams call: nodding, explaining with one hand
+    pose(b, { ...legs, arm:[-.1, .35 + tk*.4 + Math.sin(t*2.2)*.15], out:[.05, .15], elbow:[.3, 1.1 + tk*.5*wave] }); b.head.rotation.x = Math.sin(t*1.7)*.08; return; }
+  if(act === 'drink'){ const sip = Math.max(0, Math.sin(t*.6 + ph*3)) ** 8;
+    pose(b, { ...legs, arm:[.05 + tk*.2*wave, .35 + sip*.5], out:[.05, .1], elbow:[.3 + tk*.8, 1.3 + sip*.9] }); b.head.rotation.x = -sip*.25; return; }
+  if(act === 'eat'){ const bite = Math.max(0, Math.sin(t*1.3 + ph)) ** 6;
+    pose(b, { ...legs, arm:[.45, .45 + bite*.4], out:[.05, .1], elbow:[1.45, 1.1 + bite*1.1] }); b.head.rotation.x = .15 - bite*.2; return; }
+  if(act === 'selfie'){
+    pose(b, { ...legs, arm:[.2, 1.95], out:[.05, .15], elbow:[.3, .35] }); b.head.rotation.set(-.1, .25, .15); return; }
+  if(act === 'sink'){ const r = Math.sin(t*9)*.08;
+    pose(b, { ...legs, arm:[.75 + r, .75 - r], out:[-.2, -.2], elbow:[.8, .8] }); b.head.rotation.x = .3; return; }
+  if(act === 'look'){ pose(b, { ...legs, arm:[.05, .05], out:[.05, .08], elbow:[.25, .3] }); b.head.rotation.y = Math.sin(t*.9 + ph)*.7; return; }
+  // chat / visit / idle standing
+  pose(b, { ...legs, arm:[.05 + tk*.3*Math.max(0,-wave), .05 + tk*(.55 + .3*wave)], out:[.05, .08], elbow:[.25 + tk*.6, .3 + tk*.9] });
+}
+
+/* --- per frame --- */
+/* --- real-looking people: Blender + MakeHuman (MPFB) models in people/models/<name>.glb, Draco-compressed.
+   boss.glb also carries the shared animation clips (MP_*); every model has the same bone names (game rig), so
+   one set of clips drives everybody. Loaded once the map is on screen; needs a web server (file:// keeps the
+   cartoon people), and anyone whose model fails to load stays a cartoon. --- */
+const REAL_CLIP = { walk:'MP_Walk', walkFormal:'MP_WalkFormal', idle:'MP_Idle', talk:'MP_Talk', dance:'MP_Dance', sit:'MP_Sit', sitTalk:'MP_SitTalk', interact:'MP_Interact' };
+let realState = 'idle';   // idle -> loading -> done
+async function loadRealPeople(){
+  if(realState !== 'idle' || location.protocol === 'file:') return; realState = 'loading';
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'));
+    const load = name => loader.loadAsync(`people/models/${name.toLowerCase()}.glb`).catch(()=>null);
+    const boss = await load('BOSS'); if(!boss || !boss.animations.length) return;
+    const clips = boss.animations, bossHip = restHip(boss.scene);
+    const order = [...chars].sort((a,b)=>(a.name === 'BOSS' ? -1 : b.name === 'BOSS' ? 1 : 0));
+    for(const c of order){ const gl = c.name === 'BOSS' ? boss : await load(c.name); if(gl) attachReal(c, gl.scene, clips, bossHip); }
+  } catch(e){ console.warn('people models', e); }
+  finally { realState = 'done'; }
+}
+function restHip(root){ root.updateMatrixWorld(true); const p = root.getObjectByName('pelvis'); return p ? p.getWorldPosition(new THREE.Vector3()).y - root.getWorldPosition(new THREE.Vector3()).y : 0.9; }
+function attachReal(c, m, clips, bossHip){
+  const g = c.b.g, hip = restHip(m), k = hip / bossHip;
+  m.rotation.y = Math.PI;   // the models face +z, the people here face -z
+  m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled = false;
+    const mt = o.material; if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
+    // the party is dark: a little self-light from their own colours keeps faces and clothes readable
+    mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
+    if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }   // beards: near-black like their hair
+    mt.metalness = 0; });
+  for(const ch of g.children) if(ch !== c.tag && ch !== c.laptop) ch.visible = false;
+  g.scale.set(1, 1, 1); g.add(m);
+  const mix = new THREE.AnimationMixer(m), acts = {};
+  for(const [key, name] of Object.entries(REAL_CLIP)){
+    let clip = THREE.AnimationClip.findByName(clips, name); if(!clip) continue;
+    if(Math.abs(k - 1) > .01){ clip = clip.clone(); const tr = clip.tracks.find(t=>t.name === 'pelvis.position'); if(tr) for(let i=0;i<tr.values.length;i++) tr.values[i] *= k; }
+    acts[key] = mix.clipAction(clip);
+  }
+  c.real = { m, mix, acts, cur:null, k };
+  realPlay(c, 'idle', 0);
+}
+function realPlay(c, key, fade = .35){
+  const R = c.real; if(!R || R.cur === key || !R.acts[key]) return;
+  const next = R.acts[key].reset().setEffectiveWeight(1).fadeIn(fade).play();
+  next.time = Math.random() * next.getClip().duration;
+  if(R.cur && R.acts[R.cur]) R.acts[R.cur].fadeOut(fade);
+  R.cur = key;
+}
+function realUpdate(t, dt){
+  for(const c of chars){
+    const R = c.real; if(!R || c.hidden) continue;
+    const at = c.state === 'home' ? c.home : (c.at || c.home), talking = c.talkUntil > t || c.withPlayer;
+    let key = 'idle';
+    if(c.state === 'walk' && c.sitK <= 0) key = c.name === 'BOSS' ? 'walkFormal' : 'walk';
+    else if(c.sitK > .5) key = talking ? 'sitTalk' : 'sit';
+    else if(at.act === 'dance') key = 'dance';
+    else if(at.act === 'meeting' || talking || at.act === 'visit' || at.act === 'chat') key = 'talk';
+    realPlay(c, key);
+    if(c.sitK > 0) c.b.g.position.y = 0;   // the sitting clip already lowers the hips
+    c.laptop.visible = false;              // the cartoon laptop does not sit on a real lap
+    R.mix.update(dt);
+  }
+}
+let mapSeen = false;
+new IntersectionObserver((es, ob)=>{ if(es.some(e=>e.isIntersecting)){ ob.disconnect(); mapSeen = true; if(quality === 'high') loadRealPeople(); } }).observe(mapFrame);
+
+const _cv = new THREE.Vector3();
+function charsUpdate(t, dt){
+  if(!chars.length) return;
+  // queued lines
+  for(let k=sayQ.length-1;k>=0;k--){ const q = sayQ[k]; if(t >= q.at){ sayQ.splice(k,1); if(!q.c.hidden) showSay(q.c, q.text, t, q.dur); } }
+  if(entered) chatter(t);
+  let trips = chars.filter(c=>c.state==='walk' || c.state==='act').length;
+  for(const c of chars){
+    const b = c.b, g = b.g;
+    if(c.talkUntil && t > c.talkUntil) endSay(c);
+    if(c.faceUntil && t > c.faceUntil){ c.faceTo = null; c.faceUntil = 0; }
+    // you walk up: they look at you (they talk only when you start a conversation, see the talk box)
+    if(mode === 'walk' && !c.hidden && c.state !== 'walk' && Math.hypot(player.pos.x-g.position.x, player.pos.z-g.position.z) < 2.3) c.facePlayer = Math.max(c.facePlayer || 0, t + 1.5);
+    if(c.state === 'home' && entered && t > c.nextTrip && trips < MAX_TRIPS && c.talkUntil < t && !c.faceTo && !c.withPlayer){ startTrip(c, t); if(c.state === 'walk') trips++; }
+    if(c.state === 'walk'){
+      // stand up first
+      if(c.sitK > 0){ c.sitK = Math.max(0, c.sitK - dt*2.5); g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK; poseAct(c, c.at ? c.at.act : 'chat', t, false); continue; }
+      const tgt = c.path[c.pi]; _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*1.25;
+      if(d <= stepL){ g.position.x = tgt.x; g.position.z = tgt.z; c.pi++;
+        if(c.pi >= c.path.length){ const was = c.then; c.state = 'arrived'; c.at = c.dest; if(was === 'home'){ c.at = c.home; } arrive(c, t); } }
+      else { g.position.addScaledVector(_cv, stepL/d); g.rotation.y += angDiff(g.rotation.y, Math.atan2(-_cv.x, -_cv.z)) * Math.min(1, dt*8); }
+      g.position.y = 0; c.glass.visible = c.plate.visible = c.phone.visible = c.laptop.visible = false;
+      if(c.state === 'walk') poseWalk(c, dt);
+      continue;
+    }
+    if(c.hidden){ if(c.state === 'act' && t > c.until) leave(c, t); continue; }
+    // standing / sitting somewhere
+    const at = c.state === 'home' ? c.home : c.at, sitWant = c.state === 'home' && c.home.sit ? 1 : 0;
+    if(c.sitK !== sitWant){ c.sitK += Math.sign(sitWant - c.sitK) * Math.min(Math.abs(sitWant - c.sitK), dt*2.5); }
+    if(sitWant){ g.position.x += (at.pos.x - g.position.x)*Math.min(1, dt*4); g.position.z += (at.pos.z - g.position.z)*Math.min(1, dt*4); }
+    let yawT = at.yaw;
+    if(!c.sitK && c.faceTo) yawT = faceYaw(g.position, c.faceTo.b.g.position);
+    if(!c.sitK && c.facePlayer > t) yawT = faceYaw(g.position, player.pos);
+    if(at.act !== 'dance' || c.faceTo || c.facePlayer > t) g.rotation.y += angDiff(g.rotation.y, yawT) * Math.min(1, dt*5);
+    poseAct(c, at.act === 'visit' ? 'chat' : at.act, t, c.talkUntil > t);
+    if(c.sitK > 0) g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK;
+    if(c.sitK && (c.faceTo || c.facePlayer > t)){ const tp = c.faceTo ? c.faceTo.b.g.position : player.pos; b.head.rotation.y = Math.max(-1, Math.min(1, angDiff(g.rotation.y, faceYaw(g.position, tp)))); }
+    if(c.state === 'act' && t > c.until && !c.withPlayer) leave(c, t);
+  }
+}
+// name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
+function charLabels(){
+  const walking = mode === 'walk';
+  for(const c of chars){
+    let vis = !c.hidden;
+    if(vis){
+      c.tag.getWorldPosition(_lp); const camD = camera.position.distanceTo(_lp);
+      if(walking){
+        vis = Math.hypot(_lp.x-player.pos.x, _lp.z-player.pos.z) < 10;
+        if(vis){ _dir.subVectors(_lp, camera.position).normalize(); occRay.set(camera.position, _dir); occRay.far = camD - .3; if(occRay.intersectObjects(occluders, false).length) vis = false; }
+      } else vis = camD < 22;
+    }
+    if(c.tag.visible !== vis) c.tag.visible = vis;
+  }
+}
+
+/* --- talk to someone (game style): walk up -> "Talk to X" (T / Enter, or tap), then a talk box at the bottom:
+   their line types out, you pick a reply (1-3 or click), they answer. Esc or walking away ends it. --- */
+const talkPrompt = document.getElementById('talk-prompt'), talkBox = document.getElementById('talk-box');
+const talkName = talkBox.querySelector('.talk-name'), talkText = talkBox.querySelector('.talk-text'), talkOpts = talkBox.querySelector('.talk-opts');
+let convo = null, nearChar = null;
+const tagName = c => c.name === 'BOSS' ? '👑 BOSS' : c.name;
+const doingLine = c => { const a = (c.state === 'home' ? c.home : c.at || c.home).act; const L = CH_LINES.doing || {}; return pickOne(L[a] || L.chat || ['Party eka set! 🎄']); };
+function talkSay(text, opts){
+  convo.full = text; convo.shown = 0; convo.opts = opts;
+  talkName.textContent = tagName(convo.c); talkText.textContent = ''; talkOpts.replaceChildren(); talkOpts.hidden = true;
+}
+function talkShowOpts(){
+  talkOpts.replaceChildren(...convo.opts.map((o,i)=>{ const b = document.createElement('button'); b.type = 'button'; b.className = 'talk-opt';
+    b.textContent = `${i+1}  ${o.label}`; b.addEventListener('click', e=>{ e.stopPropagation(); talkPick(i); }); return b; }));
+  talkOpts.hidden = false;
+}
+function talkMenu(){   // what you can say back
+  const c = convo.c, R = CH_LINES.you || {};
+  return [
+    { label: R.joke || 'Ela machan! 😂', go: ()=>talkSay(pickOne([...c.def.lines, ...(CH_LINES.reply || [])]), talkMenu()) },
+    { label: R.doing || 'Monada karanne?', go: ()=>talkSay(doingLine(c), talkMenu()) },
+    { label: R.bye || 'Passe hambemu 👋', go: ()=>{ talkSay(pickOne(CH_LINES.bye || ['Hari, enjoy! 🎄']), []); convo.end = true; } }
+  ];
+}
+function openTalk(c){
+  convo = { c, end:false }; c.withPlayer = true; c.faceTo = null;
+  talkBox.hidden = false; talkPrompt.hidden = true;
+  talkSay(pickOne(c.def.lines), talkMenu());
+}
+function closeTalk(){ if(!convo) return; convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
+function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
+function talkNext(){   // T / Enter / Space / tap on the box
+  if(!convo){ if(nearChar) openTalk(nearChar); return; }
+  if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; }   // skip the typing
+  if(convo.end) closeTalk();
+}
+talkPrompt.addEventListener('click', e=>{ e.stopPropagation(); talkNext(); });
+talkBox.addEventListener('click', e=>{ e.stopPropagation(); talkNext(); });
+['pointerdown','pointerup'].forEach(ev=>{ talkBox.addEventListener(ev, e=>e.stopPropagation()); talkPrompt.addEventListener(ev, e=>e.stopPropagation()); });
+function talkUpdate(t, dt){
+  const walking = mode === 'walk' && entered && !(Quiz && Quiz.isOpen());
+  if(convo){
+    const c = convo.c, d = Math.hypot(player.pos.x-c.b.g.position.x, player.pos.z-c.b.g.position.z);
+    if(!walking || d > 3.6 || c.hidden || c.state === 'walk'){ closeTalk(); return; }
+    c.facePlayer = t + 1;
+    if(convo.shown < convo.full.length){ convo.shown = Math.min(convo.full.length, convo.shown + dt*38); talkText.textContent = convo.full.slice(0, Math.floor(convo.shown)); c.talkUntil = t + .4; }
+    else if(talkText.textContent.length !== convo.full.length){ talkText.textContent = convo.full; }
+    if(convo.shown >= convo.full.length && talkOpts.hidden && convo.opts.length) talkShowOpts();
+    return;
+  }
+  // nearest person in front of you, close enough to talk
+  nearChar = null;
+  if(walking){
+    let best = 2.4;
+    for(const c of chars){ if(c.hidden || c.state === 'walk') continue;
+      const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
+      if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
+  }
+  if(nearChar){ const lbl = `Talk to ${tagName(nearChar)}`; if(talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.querySelector('.n').textContent = lbl; } }
+  if(talkPrompt.hidden !== !nearChar) talkPrompt.hidden = !nearChar;
+}
+// keys while the map has focus (called from the map keydown handler)
+function talkKey(k){
+  if(convo){
+    if(k === 'escape'){ closeTalk(); return true; }
+    if(/^[1-3]$/.test(k)){ talkPick(+k-1); return true; }
+    if(k === 't' || k === 'enter' || k === ' '){ talkNext(); return true; }
+    return false;
+  }
+  if(nearChar && (k === 't' || k === 'enter')){ openTalk(nearChar); return true; }
+  return false;
+}
+
+/* --- IT Quiz Hunt: small "?" cards hidden ON tables, chairs, sofas, washroom sinks and toilets (HIDE anchors
+   from the room builders, spot names in quiz/questions.js). No beams or rings: finding them is the game.
+   Touch / click a card (or walk right into it) and its question opens; an answered card is gone.
+   Engine, scoring and pop-ups are in the page script (Quiz). --- */
 const quizMarkers = [], quizHud = document.getElementById('quiz-hud');
 let quizCooldown = null, quizPending = null, huntPending = false;   // quizCooldown = where a pop-up was closed: nothing auto-opens until the player steps away
-function badgeMat(text, color){   // round badge drawn on a canvas (no image files, so it also works from file://)
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  x.beginPath(); x.arc(64,64,56,0,Math.PI*2); x.fillStyle = color; x.fill(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke();
-  x.fillStyle = '#0B0710'; x.font = '900 78px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 64, 70);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.SpriteMaterial({ map:t, transparent:true, toneMapped:false, depthWrite:false });
+const QUIZ_TOUCH = .9;                                             // walk this close (m, on the floor) to a card and it opens
+function quizCardTex(){   // cream card with a red "?" drawn on a canvas (no image files, so it also works from file://)
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96; const x = c.getContext('2d');
+  x.fillStyle = '#FFF6E0'; x.fillRect(0,0,128,96); x.strokeStyle = '#E8B04B'; x.lineWidth = 6; x.strokeRect(6,6,116,84);
+  x.fillStyle = '#E0112B'; x.font = '900 70px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 52);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const hex = n => '#' + n.toString(16).padStart(6,'0');
-const qMats = { easy:badgeMat('?', hex(LVL_COL.easy)), medium:badgeMat('?', hex(LVL_COL.medium)), hard:badgeMat('?', hex(LVL_COL.hard)),
-  ok:badgeMat('✓', '#39FF88'), no:badgeMat('✗', '#8A8094') };
 function buildQuizMarkers(){
   if(!Quiz) return;
-  const used = {}, ringGeo = new THREE.RingGeometry(.42, .6, 40), beamGeo = new THREE.CylinderGeometry(.32, .32, 3.4, 20, 1, true);
-  ringGeo.rotateX(-Math.PI/2);
+  scene.updateMatrixWorld(true);
+  const tex = quizCardTex(), cardGeo = new THREE.BoxGeometry(.22, .012, .16), hitGeo = new THREE.BoxGeometry(.55, .45, .55);
+  const edge = new THREE.MeshStandardMaterial({ color:0xFFC857, emissive:0xFFC857, emissiveIntensity:.4 });
+  const hitMat = new THREE.MeshBasicMaterial({ visible:false });   // bigger invisible touch area, easier to tap on a phone
   Quiz.questions.forEach((q,i)=>{
-    const s = SPOTS[q.spot]; if(!s){ console.warn('quiz: unknown spot', q.spot); return; }
-    const pos = toW(s[0], s[1]);
-    if(blocked(pos.x, pos.z)) console.warn('quiz: spot is inside a wall', q.spot);
-    const col = LVL_COL[q.level], g = new THREE.Group(); g.position.copy(pos); g.visible = false; scene.add(g);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.9, toneMapped:false, side:THREE.DoubleSide }));
-    ring.position.y = .05; g.add(ring);
-    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.16, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, toneMapped:false }));
-    beam.position.y = 1.7; g.add(beam);
-    const sp = new THREE.Sprite(qMats[q.level]); sp.scale.setScalar(.85); sp.position.y = 2.05; sp.userData.quiz = q.id; g.add(sp);
-    quizMarkers.push({ q, g, ring, beam, sp, pos, phase:i });
+    const a = HIDE[q.spot]; if(!a){ console.warn('quiz: unknown hiding spot', q.spot); return; }
+    const pos = a.getWorldPosition(new THREE.Vector3());
+    const top = new THREE.MeshStandardMaterial({ color:0xffffff, map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.6 });
+    const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = ((i*37)%13/13 - .5)*1.4; g.visible = false; scene.add(g);   // lies a bit askew, like it was dropped there
+    const card = new THREE.Mesh(cardGeo, [edge, edge, top, edge, edge, edge]); card.position.y = .006; g.add(card);
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.position.y = .12; hit.userData.quiz = q.id; g.add(hit);
+    quizMarkers.push({ q, g, top, hit, pos, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
   });
   Quiz.onChange(refreshQuiz); refreshQuiz();
   Quiz.hooks.onOpen  = ()=>{ keys.clear(); joy.reset(); walkTo = null; };
   Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
-  Quiz.hooks.goTo    = id => quizGo(id);
   quizHud.addEventListener('click', ()=>Quiz.panel());
 }
 function refreshQuiz(){
   const act = Quiz.active(), ids = new Set(act.map(q=>q.id));
-  const shown = {};   // one marker per spot: the first unanswered open question there (else the last answered one)
-  quizMarkers.forEach(m=>{ if(!ids.has(m.q.id)) return; const c = shown[m.q.spot];
-    if(!c || (Quiz.result(c.q.id) && (!Quiz.result(m.q.id) || c.q.round < m.q.round))) shown[m.q.spot] = m; });
-  quizMarkers.forEach(m=>{
-    const a = Quiz.result(m.q.id);
-    m.g.visible = shown[m.q.spot] === m;
-    m.sp.material = a ? (a.ok ? qMats.ok : qMats.no) : qMats[m.q.level];
-    m.sp.scale.setScalar(a ? .55 : .85); m.beam.visible = !a; m.ring.material.opacity = a ? .3 : .9;
-  });
+  quizMarkers.forEach(m=>{ m.g.visible = ids.has(m.q.id) && !Quiz.result(m.q.id); });   // only today's open, not yet answered cards
   const found = act.filter(q=>Quiz.result(q.id)).length, nr = Quiz.nextRound();
   quizHud.textContent = act.length ? `🧠 ${found}/${act.length} · ${Quiz.total()} pts` : Quiz.isClosed() ? '🧠 Hunt over' : nr ? `🧠 Quiz opens ${Quiz.day(nr)}` : '🧠 Quiz';
 }
-// walk up to an unanswered "?" and its question pops up
+// tapped / clicked a card? (walk mode: not through a wall)
+function quizHit(){
+  const h = ray.intersectObjects(quizMarkers.filter(m=>m.g.visible).map(m=>m.hit), false)[0]; if(!h) return null;
+  if(mode === 'walk'){ const w = ray.intersectObjects(occluders, false)[0]; if(w && w.distance < h.distance - .6) return null; }
+  return h.object.userData.quiz;
+}
+// walk right into a card and its question pops up
 function quizProximity(){
   if(!quizMarkers.length || Quiz.isOpen() || (walkTo && walkTo.teleport)) return;
-  if(quizPending){ const m = quizPending; quizPending = null; if(Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 2.5) return Quiz.open(m.q.id); }
+  if(quizPending){ const m = quizPending; quizPending = null; if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 3) return Quiz.open(m.q.id); }
+  if(quizCooldown){ if(Math.hypot(quizCooldown.x-player.pos.x, quizCooldown.z-player.pos.z) > 1.6) quizCooldown = null; else return; }
   for(const m of quizMarkers){
-    if(!m.g.visible || Quiz.result(m.q.id)) continue;
-    const d = Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z);
-    if(quizCooldown){ if(Math.hypot(quizCooldown.x-player.pos.x, quizCooldown.z-player.pos.z) > 1.6) quizCooldown = null; else return; }
-    if(d < 1.3){ Quiz.open(m.q.id); return; }
+    if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < QUIZ_TOUCH){ Quiz.open(m.q.id); return; }
   }
 }
 const sightRay = new THREE.Raycaster();
-function clearSight(a, b){   // no wall between two floor points (checked at knee and eye height)
+function clearSight(a, b, hs = [.5, 1.6]){   // no wall between two floor points (checked at knee and eye height)
   const dir = new THREE.Vector3(b.x-a.x, 0, b.z-a.z), len = dir.length(); dir.normalize();
-  return [.5, 1.6].every(h=>{ sightRay.set(new THREE.Vector3(a.x, h, a.z), dir); sightRay.far = len; return !sightRay.intersectObjects(occluders, false).length; });
+  return hs.every(h=>{ sightRay.set(new THREE.Vector3(a.x, h, a.z), dir); sightRay.far = len; return !sightRay.intersectObjects(occluders, false).length; });
 }
-// tap a far "?" (or pick one in the progress panel): glide next to it, then it opens
+// touched a card: near = open it now; far (or from the bird's-eye view) = glide next to it, then it opens
 function quizGo(id){
   const m = quizMarkers.find(x=>x.q.id===id); if(!m) return;
   if(mode==='intro'){ huntPending = false; endIntro(); }
   if(mode==='walk' && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 4){ walkTo = null; Quiz.open(id); return; }
   if(mode!=='walk') setMode('walk');
   const d = new THREE.Vector3(player.pos.x-m.pos.x, 0, player.pos.z-m.pos.z); if(d.lengthSq() < 1e-4) d.set(1,0,0); d.normalize();
-  let st = null;   // a free spot ~2.3 away (towards the player first, then around the marker), so the "?" stays in view
-  for(const r of [2.3, 1.6]) for(let k = 0; k < 8 && !st; k++){ const a = Math.atan2(d.z, d.x) + (k%2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/4;
-    const p = m.pos.clone().add(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r)); if(!blocked(p.x, p.z) && clearSight(p, m.pos)) st = p; }
-  if(!st){ console.warn('quiz: no free stand spot near', m.q.spot); st = m.pos.clone(); }
+  let st = null;   // a free spot near the card (towards the player first, then around it), so the card stays in view
+  for(const r of [1.8, 1.3, 1, .8]) for(let k = 0; k < 16 && !st; k++){ const a = Math.atan2(d.z, d.x) + (k%2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/8;
+    const p = m.floor.clone().add(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r)); if(!blocked(p.x, p.z) && clearSight(p, m.floor, [1.6])) st = p; }   // eye height only: the card lies on a counter or sink that would block a knee-high ray
+  if(!st){ console.warn('quiz: no free stand spot near', m.q.spot); st = m.floor.clone(); }
   quizCooldown = null; quizPending = m;
-  walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:st, yaw0:player.yaw, yaw1:yawTo(st, m.pos), pitch0:player.pitch };
+  walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:st, yaw0:player.yaw, yaw1:yawTo(st, m.floor), pitch0:player.pitch };
 }
 // "Start hunting" button on the page
 window.mapStartHunt = ()=>{
@@ -1913,9 +2379,10 @@ function setQuality(q, manual){
   renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : 1.25));
   renderer.shadowMap.enabled = hi; key.castShadow = hi;
   decorLights.forEach(l=>l.visible = hi);
-  buddies.forEach(b=>b.g.visible = hi || !b.extra);   // Low: fewer people on the floor
+  buddies.forEach(b=>b.g.visible = b.char ? !b.char.hidden : hi || !b.extra);   // Low: fewer extra people (the named characters always come)
   hemi.intensity = hi ? .85 : 1.7;   // High: a bit dimmer so the club + room lights stand out
   snowGeo.setDrawRange(0, hi ? SNOW : 250);
+  if(hi && mapSeen) loadRealPeople();   // real-looking people only on High (Low keeps the light cartoon people)
   scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate = true); });
   qualityBtn.innerHTML = `⚙ <span class="t">Graphics: </span>${hi ? 'High' : 'Low'}`;
   if(manual){ manualQuality = true; try { localStorage.setItem('mapQuality', q); } catch(e){} }
@@ -1967,10 +2434,12 @@ function animate(){
   snowMat.uniforms.t.value = t;
   clubUpdate(t);
   buddiesUpdate(t, dt);
-  quizMarkers.forEach(m=>{ if(!m.g.visible) return; m.sp.position.y = 2.05 + Math.sin(t*2.4 + m.phase)*.12; m.ring.rotation.y += dt*1.5;
-    if(m.beam.visible) m.beam.material.opacity = .12 + .08*(.5+.5*Math.sin(t*3 + m.phase)); });
+  charsUpdate(t, dt);
+  talkUpdate(t, dt);
+  realUpdate(t, dt);
+  quizMarkers.forEach(m=>{ if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
-  if(frameN % (mode==='intro' ? 2 : 5) === 0) updateLabels();
+  if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
   // first seconds after entering: drop to Low graphics if this device can't keep up
   if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
     if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;

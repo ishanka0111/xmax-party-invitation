@@ -1,0 +1,123 @@
+/* Party characters: our office buddies in the 3D map (cartoon look, no photos).
+   Plain script, loaded before the page scripts. Edit freely, one entry per person.
+
+   gender   'm' | 'f'            (f = black / red dress code; ladies to be added later)
+   build    'medium' | 'tall-slim' | 'tall-big' | 'very-tall-gym' | 'medium-big' | 'short' | 'short-big'
+   age      '20-30' | '30-40' | '40-50' | '50-60'   (50+ gets grey hair)
+   top      'tshirt' | 'shirt'   topColor: '#rrggbb'   sleeves: 'long' | 'short'
+   tucked   true = shirt tucked in with a belt     pockets: true = two chest pockets
+   pants    'denim' | 'black'
+   extras   'specs' | 'airpods' | 'watch' | 'smartwatch' | 'necklace' | 'ring'
+   hair     'short' | 'combed' | 'wavy' | 'midlong' | 'balding'
+   beard    'none' | 'short' | 'full' | 'trim'
+   home     where they hang out: 'vip1' | 'bar' | 'dance' | 'sitting'
+   does     what they do there: 'meeting' | 'drink' | 'dance' | 'chat' | 'laptop'
+   lines    what they say (speech bubble when they chat or when you walk up to them)
+
+   Everybody also wanders now and then: buffet, bar, dance floor, the tree, a VIP room,
+   the washroom, or over to a friend for a chat, then goes back home. */
+const CHARACTERS = [
+  { name:'BOSS', gender:'m', build:'medium', age:'50-60',
+    top:'shirt', topColor:'#F2F2F2', sleeves:'long', tucked:true, pants:'denim',
+    extras:['specs'], hair:'combed', beard:'none',
+    home:'vip1', does:'meeting',
+    lines:['AI use karapan!', 'Adventure ekak yanne nedda?'] },
+  { name:'Thilina', gender:'m', build:'tall-slim', age:'40-50',
+    top:'shirt', topColor:'#2F5F9E', sleeves:'short', tucked:false, pants:'denim',
+    extras:['specs', 'airpods', 'smartwatch'], hair:'short', beard:'none',
+    home:'bar', does:'drink',
+    lines:['SP liyaddi piliwelakata liyapan!'] },
+  { name:'Era', gender:'m', build:'medium', age:'30-40',
+    top:'tshirt', topColor:'#16181D', pants:'denim',
+    extras:['watch'], hair:'short', beard:'short',
+    home:'sitting', does:'laptop',
+    lines:['OGF eke network eka kelewela ban'] },
+  { name:'Thusitha', gender:'m', build:'short-big', age:'30-40',
+    top:'tshirt', topColor:'#1E3A8A', pants:'denim',
+    extras:['necklace', 'ring', 'watch'], hair:'short', beard:'short',
+    home:'bar', does:'drink',
+    lines:['Aluth business ekakata athagahanna podi idea ekak thiyanawa'] },
+  { name:'Chamod', gender:'m', build:'tall-big', age:'20-30',
+    top:'tshirt', topColor:'#0F0F12', pants:'denim',
+    extras:[], hair:'wavy', beard:'full',
+    home:'dance', does:'dance',
+    lines:['Case ekak nam kiyapan, allagena gahamu okata'] },
+  { name:'Varuna', gender:'m', build:'medium-big', age:'20-30',
+    top:'tshirt', topColor:'#2563EB', pants:'denim',
+    extras:['airpods', 'necklace', 'ring', 'watch'], hair:'short', beard:'short',
+    home:'bar', does:'drink',
+    lines:['Thawa bothal dekai, Spinnys eken hedello ekai genin'] },
+  { name:'Sanjula', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#1D4ED8', pants:'denim',
+    extras:['airpods', 'watch'], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Sura patta modayek bn'] },
+  { name:'Prasan', gender:'m', build:'very-tall-gym', age:'20-30',
+    top:'tshirt', topColor:'#16181D', pants:'denim',
+    extras:[], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Doniwa hambela ennam mchn, ada bonn ba'] },
+  { name:'Suraj', gender:'m', build:'short', age:'20-30',
+    top:'tshirt', topColor:'#0F2A6B', pants:'denim',
+    extras:['airpods', 'watch'], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Sanjula patta modaya bn'] },
+  { name:'Dineth', gender:'m', build:'short', age:'20-30',
+    top:'shirt', topColor:'#141418', sleeves:'long', tucked:false, pockets:true, pants:'black',
+    extras:['specs', 'watch'], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Ada bonne na, ikmanata yanna oni anniversary ekak'] },
+  { name:'Anurudda', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#1E40AF', pants:'denim',
+    extras:['necklace', 'ring', 'watch'], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Hawasata 100 damu sadellen'] },
+  { name:'Duka', gender:'m', build:'medium', age:'30-40',
+    top:'tshirt', topColor:'#18181B', pants:'denim',
+    extras:['watch'], hair:'midlong', beard:'trim',
+    home:'sitting', does:'chat',
+    lines:['DTAP project eke PR eka ready da?'] },
+  { name:'Gayan', gender:'m', build:'medium', age:'30-40',
+    top:'tshirt', topColor:'#1D4ED8', pants:'denim',
+    extras:['watch'], hair:'balding', beard:'none',
+    home:'sitting', does:'chat',
+    lines:['Hindi sinduwak dapan'] },
+  { name:'Deshika', gender:'m', build:'tall-big', age:'20-30',
+    top:'tshirt', topColor:'#0B0B0E', pants:'denim',
+    extras:['specs', 'watch'], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['VPN issue ekak thiyenne oy'] },
+  { name:'Kalana', gender:'m', build:'medium', age:'30-40',
+    top:'tshirt', topColor:'#1E3A8A', pants:'denim',
+    extras:['watch'], hair:'short', beard:'short',
+    home:'sitting', does:'chat',
+    lines:['Sudu nonagen call ekak enawa'] },
+];
+
+// Talking to someone (walk up, press T / Enter or tap "Talk to …"): they open with one of their own lines,
+// then you pick a reply. `you` = your reply buttons, `doing` = their answer to "what are you doing?" (by what
+// they are doing right now), `reply` = extra answers to your joke, `bye` = goodbye.
+// The other keys are for places (buffet, bar, …) and may be used later.
+const PARTY_LINES = {
+  you:   { joke:'Ela machan! 😂', doing:'Monada karanne?', bye:'Passe hambemu 👋' },
+  doing: {
+    meeting: ['Meeting ekak yanawa, poddak inna 📞', 'Year-end sync eka… ikmanata iwara karannam'],
+    drink:   ['Bar eke chill karanawa 🍸', 'Ekak witharai, sathyamai 😄'],
+    dance:   ['Natanawa machan, ewilla natamu! 💃', 'Me song eka maru!'],
+    laptop:  ['Poddak wada… production issue ekak 😅', 'Deploy eka iwara wenakan inne'],
+    chat:    ['Kathawak dagena innawa', 'Office gossip 🤫'],
+    visit:   ['Yaluwo ekka katha karanawa'],
+    eat:     ['Kanawa 😋 Biryani eka niyamai!'],
+    selfie:  ['Selfie ekak gannawa 📸'],
+    look:    ['Room eka balanawa, lassanai neda?'],
+    sink:    ['Ath hodanawa 🧼'],
+  },
+  reply: ['Hahaha! 😂', 'Ela ela!', 'Party eka set neda? 🎄'],
+  bye:   ['Hari hari, enjoy! 🎄', 'Passe hambemu machan 👋', 'Gift ekak dinapan! 🎁'],
+  buffet: ['Kema nam niyamai! 😋', 'Thawa plate ekak 🍗', 'Dessert eka koheda?'],
+  bar:    ['Cheers! 🥂', 'Ekak witharai… 😄'],
+  dance:  ['Song eka maru! 💃', 'Hari hari, natamu!'],
+  tree:   ['Selfie ekak! 📸', 'Tree eka lassanai 🎄'],
+  wash:   ['Ah, eka hondai 😌'],
+  hello:  ['Ah machan! 👋', 'Kohomada? 🎄', 'Party eka set da?'],
+};

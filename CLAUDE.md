@@ -24,6 +24,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 - Must keep working when `index.html` is opened directly from disk (file://), so: no
   separate JS modules loaded by path, and no image textures loaded into WebGL
   (use HTML <img> through CSS2DObject instead), unless we switch to a dev server / Vite.
+  One exception: the real-looking people (`people/models/*.glb`) load only over http(s) and only on High
+  graphics; on file:// or Low the cartoon people stay, so the page never depends on them.
 
 ## Look & feel (matches the approved poster)
 - Dark night background #0B0710, neon glows: red #FF3B4E (headline), gold #FFC857,
@@ -54,20 +56,45 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      Top-left label shows where you are (`zoneAt`). Phones get a joystick (walk/strafe) + swipe to look.
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus).
-   - **IT Quiz Hunt:** questions + schedule in `quiz/questions.js` (plain script, loaded before the page
-     script). Engine/pop-ups = `Quiz` in the page script (localStorage `quiz-v1`; `?quiz=preview` opens all
-     rounds, stored as `quizPreview-v1`). The module adds the markers (`SPOTS` in plan px, `buildQuizMarkers`,
-     `refreshQuiz` shows one marker per spot, `quizProximity` opens on walk-up, `quizGo` glides to a stand spot).
-     Scores are local only until the Azure backend (PLAN.md Phase 4).
+   - **IT Quiz Hunt:** two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
+     Questions + schedule in `quiz/questions.js` (plain script, loaded before the page script). Engine/pop-ups = `Quiz`
+     in the page script (localStorage `quiz-v2`; `?quiz=preview` opens all rounds, stored as `quizPreview-v2`). No glowing
+     markers on purpose: each question is a small cream "?" card hidden ON a table, chair, sofa, bean bag, bar stool or a
+     washroom sink / toilet. The room builders register the hiding spots with `hideAt(id, parent, x, y, z)` (`HIDE`, names
+     like vip1-desk, buffet-chair4, washM-toilet1); `buildQuizMarkers` puts the cards there, `quizHit` = tap/click (not
+     through walls in walk mode), `quizProximity` opens when you walk into one, `quizGo` glides to a stand spot. Answered
+     cards disappear. The progress panel only hints the room (no "go" button). Scores are local only until the Azure
+     backend (PLAN.md Phase 4).
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
      canvas textures (no image files). Washrooms have tiles, toilets in stalls, sinks + mirrors. Plants are solid (`decorColliders`).
    - **Office buddies** (`makeBuddy`, `pose`, `buddiesUpdate`): human-shaped cartoon people (joints at hips, knees,
      shoulders, elbows, neck), no real photos. Men: blue/black shirts with collar, buttons, belt, watch; women: red/black
      dresses + heels; hair styles, beards, glasses, some hold a drink. Each body segment is one merged mesh with vertex
-     colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. `b.extra` buddies are hidden on Low graphics (17 on High, 11 on Low). Kinds: walkers on ROUTES,
-     dancers, DJ, sitters, sleepers, one per washroom). Washroom gag `washUpdate`: shy, office-safe, player
-     nudged back out. **Club lights** on the dance floor: `clubLights` + `clubUpdate` (additive fakes; 2 real
+     colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. Anonymous extras: DJ,
+     sleepers (`b.extra` = hidden on Low), one per washroom. Washroom gag `washUpdate`: shy, office-safe, player
+     nudged back out.
+   - **Real-looking people** (`loadRealPeople`, `attachReal`, `realUpdate`): Blender + MPFB (MakeHuman) models,
+     one Draco GLB each in `people/models/` (~0.5 MB, BOSS 1.3 MB with the shared clips MP_Walk, MP_WalkFormal,
+     MP_Idle, MP_Talk, MP_Dance, MP_Sit, MP_SitTalk, MP_Interact, retargeted from Quaternius UAL, all CC0). Loaded
+     when the map is on screen and graphics are High (http only); each replaces that person's cartoon inside the same
+     `c.b.g`, so walking, trips, talking and tags keep working. Clips are shared by bone name; the pelvis track is
+     scaled per person (`restHip`). `realUpdate` picks the clip from the state (walk, sit/sitTalk, dance, talk, idle).
+     Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
+     and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
+   - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
+     `PARTY_LINES`): the named office buddies (first names only, ladies to be added later). `makeBuddy(i,{ch})` gives
+     each their own clothes (T-shirt/shirt, sleeves, tucked, pockets, denim), hair, beard, build (`BUILDS`, head keeps
+     its size) and extras (specs, AirPods, watch, smart watch, necklace, ring). `HOME_SLOTS`: where each home is
+     (VIP 1 TV, bar high table, dance floor, sofas). `charsUpdate`: home act (meeting, drink, dance, chat, laptop), then
+     trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
+     at once) on the walk grid (`buildNav`: colliders + low furniture, `navPath`: A* + string pulling). `chatter` starts
+     SILENT chats between neighbours (they face each other and gesture; no text on purpose). Name tag only
+     (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
+     **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
+     turn right), talk box at the bottom (top on phones): their line types out, replies 1-3 (`PARTY_LINES.you`,
+     `doing`, `reply`, `bye`), Esc or walking away ends it; they stop wandering while you talk (`c.withPlayer`).
+     VIP 1 TV (`tvTex`) shows a generic video meeting (BOSS's "meeting"). **Club lights** on the dance floor: `clubLights` + `clubUpdate` (additive fakes; 2 real
      SpotLights only on High via `decorLights`).
    - Personal invite links: `?to=Name` shows a greeting pill in the hero (page script, kept in sessionStorage).
 4. IT Quiz Hunt section (#quiz). What's on, Legends, Dress code, "See you there" (#join: add to calendar .ics + Google

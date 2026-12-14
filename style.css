@@ -166,7 +166,7 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .qh span{font-size:28px}
 .qh h3{font-family:'Unbounded',sans-serif;font-size:18px;margin:10px 0 6px}
 .qh p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
-.quiz-rounds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
+.quiz-rounds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
 .qr{border:1px dashed var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;opacity:.6}
 .qr.open{opacity:1;border-style:solid;border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.07)}
 .qr b{font-family:'Unbounded',sans-serif;font-size:13px}
@@ -218,11 +218,11 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .q-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:500 14px 'Geist',sans-serif;color:var(--ink);background:none;border:0;border-radius:10px;padding:8px 6px;cursor:pointer}
 .q-row:hover{background:rgba(255,255,255,.05)}
 .q-row.done{color:var(--muted)}
-.q-row[data-go] .q-where::after{content:'  → go';color:var(--cyan);font-weight:700}
+.q-row:disabled{cursor:default;background:none;color:var(--ink)}
 .q-foot{color:var(--muted);font-size:13px;line-height:1.5;margin:14px 0 0}
-@media (max-width:900px){ .quiz-how{grid-template-columns:repeat(2,minmax(0,1fr))} .quiz-rounds{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:900px){ .quiz-how{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:700px){ .quiz-hud{top:56px;left:12px;font-size:12px;padding:8px 12px} .quiz-card{padding:20px 16px;border-radius:22px} .quiz-modal{padding:10px} }
-@media (max-width:520px){ .quiz-how{grid-template-columns:1fr 1fr;gap:10px} .qh{padding:16px} .quiz-rounds{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:520px){ .quiz-how{grid-template-columns:1fr 1fr;gap:10px} .qh{padding:16px} }
 
 /* dress code */
 .dress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:40px}
@@ -284,3 +284,20 @@ footer{text-align:center;padding:40px 20px 60px;color:var(--muted);font-size:14p
   .bubble{font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* party characters: name tag over the head */
+.char-tag{position:relative;font:700 10px 'Geist',sans-serif;letter-spacing:.02em;color:#fff;background:rgba(11,7,16,.72);border:1px solid rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;white-space:nowrap;pointer-events:none}
+.char-tag.boss{border-color:var(--gold);color:var(--gold)}
+
+/* talking to a character (game style): prompt + talk box at the bottom of the map */
+.talk-prompt{position:absolute;z-index:7;left:50%;bottom:84px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;font:700 14px 'Geist',sans-serif;color:#fff;background:rgba(11,7,16,.85);border:1px solid var(--gold);border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 0 18px rgba(255,200,87,.35)}
+.talk-prompt kbd{font:800 11px 'Unbounded',sans-serif;color:#111;background:var(--gold);border-radius:6px;padding:3px 7px}
+.talk-prompt[hidden],.talk-box[hidden],.talk-opts[hidden]{display:none}
+.talk-box{position:absolute;z-index:7;left:50%;bottom:78px;transform:translateX(-50%);width:min(640px,calc(100% - 32px));background:linear-gradient(180deg,rgba(11,7,16,.82),rgba(11,7,16,.94));border:1px solid rgba(255,255,255,.14);border-left:4px solid var(--gold);border-radius:14px;padding:14px 18px 16px;color:#fff;cursor:pointer;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.talk-name{font:800 12px 'Unbounded',sans-serif;letter-spacing:.08em;color:var(--gold);margin-bottom:6px}
+.talk-text{font:500 18px/1.45 'Geist',sans-serif;min-height:1.45em;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.talk-opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.talk-opt{font:600 13px 'Geist',sans-serif;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 12px;cursor:pointer}
+.talk-opt:hover,.talk-opt:focus-visible{background:rgba(255,200,87,.18);border-color:var(--gold)}
+.map-frame.touch .talk-prompt kbd{display:none}
+@media (max-width:700px){ .talk-box{bottom:auto;top:96px;padding:12px 14px} .talk-text{font-size:15px} .talk-prompt{bottom:auto;top:96px} }

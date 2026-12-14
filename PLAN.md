@@ -131,6 +131,7 @@ Tested on 11 Dec at 1366×768 and 375×812.
 - [x] More realistic people: human proportions, collars/buttons/belts for men, dresses + heels for women, hair styles, beards, glasses, drinks in hand; merged meshes keep it phone-friendly.
 - [x] Packed floor plan: no gaps between rooms or between rooms and the outer walls (26 x 33 m instead of 33 x 46 m); bar and dinner room kept in their original places. Shared walls are built once.
 - [x] VIP rooms all the same size, each with an office desk, laptop, lamp and office chair; VIP 1 has a big smart TV on the wall. VIP, dinner and bar walls are frosted glass with aluminium frames; the bar is now a room with a door.
+- [x] Named party characters (`people/characters.js`): 15 office buddies with their own look, home spot, habit and lines; they wander (washroom, buffet, bar, dance floor, tree selfie, VIP rooms, visiting friends), chat silently among themselves; walk up and press T (or tap) to talk to someone in a game-style talk box with reply choices. VIP 1 TV shows BOSS's video meeting. [ ] Add the ladies (dress code black & red).
 - [x] Quiz rewritten: simpler questions + "DB Review" questions from the themes of our DB repo commits (SARGability, usp_ prefix, INNER JOIN, NOCOUNT, XACT_ABORT, SELECT *, PRINT, heaps); no internal object names. Options are shuffled per question.
 - [x] Personal greeting: `?to=Name` (kept for the visit). [ ] Music toggle (needs the MP3), [ ] directions button (needs the Maps link).
 - Leaderboard: Azure SWA + Microsoft login (Phase 0 + Phase 4 backend).
