@@ -112,7 +112,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (VIP 1 TV, bar high table, dance floor, sofas). `charsUpdate`: home act (meeting, drink, dance, chat, laptop), then
      trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
      at once) on the walk grid (`buildNav`: colliders + low furniture, `navPath`: A* + string pulling). `chatter` starts
-     SILENT chats between neighbours (they face each other and gesture; no text on purpose). Name tag only
+     SILENT chats between neighbours (they face each other and gesture; no text on purpose). Names are hidden on purpose so
+     players guess who is who (`SHOW_NAMES = false`: no tags, "💬 Talk", "???" in the talk box; true brings them back). Name tag only
      (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
      **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
      turn right), talk box at the bottom (top on phones): their line types out, replies 1-3 (`PARTY_LINES.you`,

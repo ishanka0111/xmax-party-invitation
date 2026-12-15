@@ -1894,10 +1894,12 @@ function charsUpdate(t, dt){
   }
 }
 // name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
+// Names are a guessing game: no tags over the heads, "Talk" without a name, "???" in the talk box. true = show them again.
+const SHOW_NAMES = false;
 function charLabels(){
   const walking = mode === 'walk';
   for(const c of chars){
-    let vis = !c.hidden;
+    let vis = SHOW_NAMES && !c.hidden;
     if(vis){
       c.tag.getWorldPosition(_lp); const camD = camera.position.distanceTo(_lp);
       if(walking){
@@ -1914,7 +1916,7 @@ function charLabels(){
 const talkPrompt = document.getElementById('talk-prompt'), talkBox = document.getElementById('talk-box');
 const talkName = talkBox.querySelector('.talk-name'), talkText = talkBox.querySelector('.talk-text'), talkOpts = talkBox.querySelector('.talk-opts');
 let convo = null, nearChar = null;
-const tagName = c => c.name === 'BOSS' ? '👑 BOSS' : c.name;
+const tagName = c => !SHOW_NAMES ? '???' : c.name === 'BOSS' ? '👑 BOSS' : c.name;
 const doingLine = c => { const a = (c.state === 'home' ? c.home : c.at || c.home).act; const L = CH_LINES.doing || {}; return pickOne(L[a] || L.chat || ['Party eka set! 🎄']); };
 function talkSay(text, opts){
   convo.full = text; convo.shown = 0; convo.opts = opts;
@@ -1968,7 +1970,7 @@ function talkUpdate(t, dt){
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
   if(nearChar && nearNote && nearNoteD < best) nearChar = null;   // the note wins
-  const lbl = nearChar ? `💬 Talk to ${tagName(nearChar)}` : walking && nearNote ? '📝 Read the note' : null;
+  const lbl = nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
   if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
   if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
