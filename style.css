@@ -145,7 +145,11 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .perk .icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin-bottom:18px}
 .perk h3{font-family:'Unbounded',sans-serif;font-size:20px;margin:0 0 8px}
 .perk p{margin:0;color:var(--muted);line-height:1.5;font-size:15px}
-.perk .sticker{position:absolute;width:74px;top:-28px;right:-14px;transform:rotate(12deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+/* full-body 3D cut-outs perched on the card corner (standing ones by height, the lying one by width) */
+.perk .sticker{position:absolute;height:96px;width:auto;top:-44px;right:-10px;transform:rotate(8deg);transform-origin:50% 100%;transition:transform .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 8px 12px rgba(0,0,0,.45));pointer-events:none}
+.perk .sticker.wide{height:auto;width:128px;top:-40px;right:-18px;transform:rotate(-4deg)}
+.perk:hover .sticker{transform:rotate(-4deg) scale(1.08)}
+@media (max-width:520px){ .perk .sticker{right:2px} .perk .sticker.wide{right:-2px} }
 
 /* legends */
 .legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:44px}
@@ -330,9 +334,12 @@ html.map-open .music-btn{display:none}
 .js .reveal{opacity:0;transform:translateY(30px);transition:.8s cubic-bezier(.2,.8,.2,1)}
 .js .reveal.in{opacity:1;transform:none}
 
-#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:100;transition:opacity .6s}
+#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:18px;z-index:100;transition:opacity .6s}
 #loader.hide{opacity:0;pointer-events:none}
-#loader img{width:120px;animation:spin 1s linear infinite}
+/* the champagne Santa hops and raises his glass while the page loads */
+#loader img{height:170px;width:auto;transform-origin:50% 100%;animation:cheers .9s ease-in-out infinite;filter:drop-shadow(0 0 28px rgba(255,200,87,.35))}
+.loader-txt{font:700 13px 'Geist',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+@keyframes cheers{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-14px) rotate(-6deg)}60%{transform:translateY(0) rotate(3deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 @media (max-width:900px){

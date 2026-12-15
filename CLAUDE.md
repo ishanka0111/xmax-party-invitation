@@ -48,8 +48,10 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   purple #A855F7, pink #FF2E88, cyan #22D3EE, green #39FF88.
 - Fonts: Unbounded 800 (headlines), Instrument Serif italic (accents like "Year-End"),
   Geist (body).
-- Humour: the four "Santa squad" faces in `assets/faces/` (champagne, sleepy, floor, chill)
-  appear randomly: bobbing in the 3D scene and stickers on cards (the peeking faces and the photo band were removed on purpose).
+- Humour: the four "Santa squad" faces in `assets/faces/` (champagne, sleepy, floor, chill) are the bobble heads in the
+  3D scene (`FACES` in the page script). The page itself uses the full-body 3D cut-outs (`assets/opt/squad/`): the loader
+  (champagne Santa hopping, "Popping the champagne…"), the What's on stickers (fixed: games = shades elf, food = sleepy,
+  drinks = champagne, gifts = tinsel guy), Legends, Mic Tysons and #join (the peeking faces and the photo band were removed on purpose).
 
 ## Page structure
 1. Hero: team Santa photo (assets/team.jpg) + neon title, nav with a highlighted "3D Map" item.

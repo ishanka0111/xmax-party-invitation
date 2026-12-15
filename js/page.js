@@ -40,8 +40,7 @@ window.addEventListener('load', ()=>setTimeout(()=>{
 }
 
 /* ---------------- page fun ---------------- */
-// random face stickers on perk cards
-document.querySelectorAll('.rand-face').forEach(img=>{ img.src = rand(FACES); img.style.transform = `rotate(${Math.round(Math.random()*30-15)}deg)`; });
+// (the perk card stickers are fixed 3D cut-outs in index.html now; FACES stays for the 3D map's bobble heads)
 
 // legends speak (click, tap, or Enter / Space with the keyboard)
 document.querySelectorAll('.legend').forEach(l=>{
