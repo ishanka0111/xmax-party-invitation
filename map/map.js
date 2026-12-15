@@ -792,8 +792,9 @@ function buildColliders(){
 const blocked = (x,z) => Math.abs(x) > FLOOR_W/2-RADIUS || Math.abs(z) > FLOOR_D/2-RADIUS || colliders.some(c=>x>c.x0 && x<c.x1 && z>c.z0 && z<c.z1);
 function step(dx,dz){
   let moved = false;
-  if(!blocked(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; }
-  if(!blocked(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; }
+  const stuck = blocked(player.pos.x, player.pos.z);   // already inside something (a glide landed there): let them walk out
+  if(stuck || !blocked(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; }
+  if(stuck || !blocked(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; }
   return moved;
 }
 const yawTo = (from, to) => Math.atan2(-(to.x-from.x), -(to.z-from.z));
@@ -1455,7 +1456,8 @@ function washUpdate(b, t, dt){
   b.g.rotation.y += angDiff(b.g.rotation.y, away) * Math.min(1, dt*8);
   b.head.rotation.set(.35, 0, 0); b.up.rotation.x = .2;                            // head down, hunched, embarrassed
   pose(b, { hip:[.12, .12], knee:[.3, .3], arm:[.95, .95], out:[-.55, -.55], elbow:[1.3, 1.3] });   // both hands cover up in front
-  if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){   // wait while a washroom quiz card is being answered b.nudged = true;
+  if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){   // wait while a washroom quiz card is being answered
+    b.nudged = true;   // once only: without this the push-out glide restarts every frame and the player is frozen
     walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:b.out.clone(), yaw0:player.yaw, yaw1:yawTo(b.out, b.look), pitch0:player.pitch }; }
   if(!inside && b.nudged && k > 3){   // player is out: back to normal
     b.shy = 0; b.bubble.visible = false; b.cheeks.visible = false; b.up.rotation.x = 0; b.g.position.y = 0; }
