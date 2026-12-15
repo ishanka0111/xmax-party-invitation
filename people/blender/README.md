@@ -42,5 +42,5 @@ the rest `short02`), the 4 ladies from `ladies.json` with `woman` from `extras.p
 re-exported like `exp2.py`). Sanduni + Shanada are the sleepers (the page loads them as extras by name); the others are
 in `REAL_MODELS` in `map/map.js`.
 
-Not rebuilt yet: the 8 who got new looks on 15 Dec (Varuna, Suraj, Anurudda, Deshika, Kalana now 'full' beards in the
-page, Sanjula 'trim'; Thusitha now wears specs).
+The 8 from the first crew who got new looks on 15 Dec (Thusitha, Varuna, Sanjula, Suraj, Dineth, Anurudda, Deshika, Kalana:
+shirts, beards, specs; `chars.json` updated) were rebuilt with `team.py` too, after taking their old `.rig` out of the scene.

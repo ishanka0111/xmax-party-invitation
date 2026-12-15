@@ -13,6 +13,10 @@ exec(defs('beards.py', 'for n, k in BEARD.items()'), globals())
 BEARD.update({'Lakshan':'short', 'Lawan':'short', 'Janith':'short', 'Janak':'trim', 'Chanaka':'full', 'Ishanka':'trim',
               'Manjula':'full', 'Thisanga':'short', 'Payyagala':'full', 'Prabash':'short', 'Shanada':'short', 'Nomina':'short'})
 SPECS = ['Payyagala', 'Shanada', 'Imandi']
+# 15 Dec: 8 of the first crew got new looks from the team photo (rebuilt with this script; remove the old .rig + children first)
+BEARD.update({'Varuna':'full', 'Sanjula':'trim', 'Suraj':'full', 'Anurudda':'full', 'Deshika':'full', 'Kalana':'full', 'Thusitha':'short', 'Dineth':'short'})
+SPECS += ['Thusitha', 'Dineth', 'Deshika']
+HAIR.update({'Sanjula':'short01', 'Suraj':'short01'})
 MEN = {c['name']: c for c in json.load(open(os.path.join(HERE, 'chars.json'), encoding='utf-8'))}
 LADIES = {c['name']: c for c in json.load(open(os.path.join(HERE, 'ladies.json'), encoding='utf-8'))}
 def lin2(h):
