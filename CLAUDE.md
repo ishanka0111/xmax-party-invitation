@@ -135,8 +135,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (VIP 1 TV, VIP 2 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
      dance floor, sofas, `buffet` counter, `karaoke` by the JBL). Fixed spots (`FIXED_HOMES`: home `dj`, `sleep`; `fixedDef`)
      are not chars: those people are the extras (DJ Chanaka: arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
-     forearm; the sleepers Sanduni + Shanada). Only the names in `REAL_MODELS` have a real-looking GLB; the others stay
-     cartoons on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
+     forearm; the sleepers Sanduni + Shanada). All 33 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
+     cartoon on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
      and `stay:true` (never takes a trip: Shamendra works at the VIP 2 desk all night; his real model types: `deskArms` swings
      the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat, sing), then
      trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
