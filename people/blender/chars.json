@@ -12,4 +12,16 @@
 {"name":"Duka","build":"medium","age":"30-40","top":"tshirt","topColor":"#18181B"},
 {"name":"Gayan","build":"medium","age":"30-40","top":"tshirt","topColor":"#1D4ED8"},
 {"name":"Deshika","build":"tall-big","age":"20-30","top":"tshirt","topColor":"#0B0B0E"},
-{"name":"Kalana","build":"medium","age":"30-40","top":"tshirt","topColor":"#1E3A8A"}]
+{"name":"Kalana","build":"medium","age":"30-40","top":"tshirt","topColor":"#1E3A8A"},
+{"name":"Lakshan","build":"tall-slim","age":"20-30","top":"tshirt","topColor":"#16181D"},
+{"name":"Lawan","build":"medium","age":"20-30","top":"shirt","topColor":"#1E40AF","sleeves":"short"},
+{"name":"Janith","build":"medium","age":"20-30","top":"tshirt","topColor":"#0F0F12"},
+{"name":"Janak","build":"tall-slim","age":"30-40","top":"shirt","topColor":"#2F5F9E","sleeves":"long","pants":"black"},
+{"name":"Chanaka","build":"medium","age":"20-30","top":"shirt","topColor":"#16181D","sleeves":"short"},
+{"name":"Ishanka","build":"medium","age":"20-30","top":"tshirt","topColor":"#0F0F12"},
+{"name":"Manjula","build":"tall-big","age":"30-40","top":"shirt","topColor":"#1E2A4A","sleeves":"long"},
+{"name":"Thisanga","build":"medium","age":"20-30","top":"tshirt","topColor":"#16181D"},
+{"name":"Payyagala","build":"medium","age":"20-30","top":"shirt","topColor":"#1D4ED8","sleeves":"short"},
+{"name":"Prabash","build":"medium-big","age":"20-30","top":"shirt","topColor":"#16181D","sleeves":"short"},
+{"name":"Shanada","build":"medium","age":"20-30","top":"tshirt","topColor":"#141418"},
+{"name":"Nomina","build":"medium","age":"20-30","top":"shirt","topColor":"#0F2A6B","sleeves":"short"}]

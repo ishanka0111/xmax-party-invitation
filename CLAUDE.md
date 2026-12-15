@@ -112,10 +112,14 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      too on High (`extra-*.glb`, `extraFile`, `attachExtra`, `extrasRealUpdate`; the elves get an elf hat + mic on their bones). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
-     `PARTY_LINES`): the named office buddies (first names only, ladies to be added later). `makeBuddy(i,{ch})` gives
+     `PARTY_LINES`): the named office buddies, first names only: 31 people (since 15 Dec the whole IT team from the
+     labeled team photo, incl. 4 ladies: Sanduni, Navoda, Imandi, Bonani; looks read from the photo, colours kept to the
+     dress code). `makeBuddy(i,{ch})` gives
      each their own clothes (T-shirt/shirt, sleeves, tucked, pockets, denim), hair, beard, build (`BUILDS`, head keeps
-     its size) and extras (specs, AirPods, watch, smart watch, necklace, ring). `HOME_SLOTS`: where each home is
-     (VIP 1 TV, bar high table, dance floor, sofas). `charsUpdate`: home act (meeting, drink, dance, chat, laptop), then
+     its size) and extras (specs, AirPods, watch, smart watch, necklace, ring); ladies: a dress in `topColor` + hair
+     'long' | 'ponytail' | 'bun' (`WOMAN_HAIR`). `HOME_SLOTS`: where each home is
+     (VIP 1 TV, the three bar high tables, dance floor, sofas, `buffet` counter). Only the names in `REAL_MODELS` have a
+     real-looking GLB; the others stay cartoons on High too (add the name there after building a model). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat), then
      trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
      at once) on the walk grid (`buildNav`: colliders + low furniture, `navPath`: A* + string pulling). `chatter` starts
      SILENT chats between neighbours (they face each other and gesture; no text on purpose). Names are hidden on purpose so

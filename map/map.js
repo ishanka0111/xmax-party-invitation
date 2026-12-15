@@ -1256,7 +1256,8 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
       P(BG.cube, hairC, [s*.038,.043,-.097], [.042,.009,.012], [0,0,s*-.12]));                    // brow
     if(woman) H.push(P(BG.cube, 0x111111, [s*.037,.026,-.1], [.03,.004,.006], [0,0,s*-.1]));     // lashes
   });
-  const style = woman ? hair % 3 : hair % 3;
+  const WOMAN_HAIR = { long:0, ponytail:1, bun:2 };   // party characters (ladies) pick their style in characters.js
+  const style = woman && C && C.hair in WOMAN_HAIR ? WOMAN_HAIR[C.hair] : hair % 3;
   if(C && !woman){
     const hs = C.hair;
     if(hs === 'balding') H.push(P(BG.sph, hairC, [0,-.03,.05], [.112,.07,.088]));                 // sides + back only
@@ -1339,7 +1340,7 @@ function pose(b, p){
   }
 }
 {
-  let n = 20;   // (the named party characters use 0..19, see PARTY CHARACTERS below)
+  let n = 40;   // (the named party characters use 0..39, see PARTY CHARACTERS below; n only varies skin / hair colour)
   // DJ behind the decks (decks face the dance floor = -z)
   { const z = zoneBox(PLAN.find(p=>p.id==='dj')); const b = makeBuddy(n++, { woman:false, hat:true }); b.kind = 'dj'; b.g.position.set(z.c.x, .5, z.c.z+.75); }
   // sleepers lying back on bean bags in the resting area (hips on the bag, body along the yaw)
@@ -1485,12 +1486,16 @@ const BAR_TABLES = [[-1.3,.4],[-1.3,2.6],[.9,1.5]];   // high tables in the bar 
 function barSpot(ti, ang){ const z = zb('bar'), [x,y] = BAR_TABLES[ti], tc = new THREE.Vector3(z.c.x+x, 0, z.c.z+y);
   const pos = tc.clone().add(new THREE.Vector3(Math.cos(ang)*.72, 0, Math.sin(ang)*.72)); return { pos, yaw:faceYaw(pos, tc) }; }
 const HOME_SLOTS = (()=>{
-  const v = zb('vip1'), d = zb('dance');
+  const v = zb('vip1'), d = zb('dance'), r = PLAN.find(p=>p.id==='dining'), dn = zoneBox(r), padL = r.door==='x-' ? 2 : 0;
   return {
     vip1: [{ pos:new THREE.Vector3(v.c.x+.4, 0, v.c.z - v.sz/2 + 1.35), yaw:0 }],              // in front of the TV
-    bar: [0, 2.1, 4.2].map(a=>barSpot(2, a)),                                                    // round one high table
-    dance: [[-.28,-.3],[.25,-.28],[0,-.06],[-.3,.12],[.3,.1],[-.12,.34],[.2,.36],[0,.2]].map(([fx,fz])=>({ pos:new THREE.Vector3(d.c.x+fx*d.sx, 0, d.c.z+fz*d.sz), yaw:Math.PI*.5 })),
-    sitting: [sofaSeat(0,-1,-.8), sofaSeat(0,-1,0), sofaSeat(0,-1,.8), sofaSeat(1,-1,0), sofaSeat(1,1,-.6), sofaSeat(1,1,.6), sofaSeat(0,1,0)]
+    bar: [...[0, 2.1, 4.2].map(a=>barSpot(2, a)), ...[.5, 2.6, 4.7].map(a=>barSpot(0, a)), ...[1, 3.1, 5.2].map(a=>barSpot(1, a))],   // round the three high tables
+    dance: [[-.28,-.3],[.25,-.28],[0,-.06],[-.3,.12],[.3,.1],[-.12,.34],[.2,.36],[0,.2],
+      [-.12,-.36],[.1,-.14],[-.18,-.08],[.34,-.08],[-.34,.3],[.36,.32]].map(([fx,fz])=>({ pos:new THREE.Vector3(d.c.x+fx*d.sx, 0, d.c.z+fz*d.sz), yaw:Math.PI*.5 })),
+    sitting: [sofaSeat(0,-1,-.8), sofaSeat(0,-1,0), sofaSeat(0,-1,.8), sofaSeat(1,-1,0), sofaSeat(1,1,-.6), sofaSeat(1,1,.6), sofaSeat(0,1,0),
+      sofaSeat(1,-1,-.8), sofaSeat(1,-1,.8), sofaSeat(0,1,-.8), sofaSeat(0,1,.8)],
+    // at the buffet counter with a plate (same spots as the buffet trip), spread along the counter
+    buffet: [.12, .32, .52, .72, .92].map(f=>({ pos:new THREE.Vector3(dn.c.x - dn.sx/2 + padL + (dn.sx-padL)*f, 0, dn.c.z - dn.sz/2 + 1.55), yaw:0 }))
   };
 })();
 
@@ -1592,7 +1597,7 @@ function makeChar(def, i){
 }
 
 /* --- trips --- */
-const MAX_TRIPS = 5;   // at most this many out and about at once
+const MAX_TRIPS = 7;   // at most this many out and about at once (31 people now)
 let stallBusy = {};
 function tripFor(c){
   const opts = [], add = (w, f) => opts.push([w, f]);
@@ -1720,6 +1725,9 @@ function poseAct(c, act, t, talking){
    cartoon people), and anyone whose model fails to load stays a cartoon. --- */
 const REAL_CLIP = { walk:'MP_Walk', walkFormal:'MP_WalkFormal', idle:'MP_Idle', talk:'MP_Talk', dance:'MP_Dance', sit:'MP_Sit', sitTalk:'MP_SitTalk', interact:'MP_Interact' };
 let realState = 'idle';   // idle -> loading -> done
+// the party characters that have a real-looking model in people/models/<name>.glb; add a name here after building its model.
+// Everyone else (the rest of the team from the photo, added 15 Dec) stays a cartoon on High too.
+const REAL_MODELS = new Set(['BOSS','Thilina','Era','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana']);
 async function loadRealPeople(){
   if(realState !== 'idle' || location.protocol === 'file:') return; realState = 'loading';
   try {
@@ -1729,7 +1737,8 @@ async function loadRealPeople(){
     const boss = await load('BOSS'); if(!boss || !boss.animations.length) return;
     const clips = boss.animations, bossHip = restHip(boss.scene);
     const order = [...chars].sort((a,b)=>(a.name === 'BOSS' ? -1 : b.name === 'BOSS' ? 1 : 0));
-    for(const c of order){ const gl = c.name === 'BOSS' ? boss : await load(c.name); if(gl) attachReal(c, gl.scene, clips, bossHip); }
+    for(const c of order){ if(!REAL_MODELS.has(c.name)) continue;   // no model yet: stays a cartoon (and no 404)
+      const gl = c.name === 'BOSS' ? boss : await load(c.name); if(gl) attachReal(c, gl.scene, clips, bossHip); }
     // then the anonymous extras: DJ, sleepers, washroom people, the Mic Tyson elves (people/blender/extras.py)
     for(const b of buddies){ const f = extraFile(b); if(!f) continue; const gl = await load(f); if(gl) attachExtra(b, gl.scene, clips, bossHip); }
   } catch(e){ console.warn('people models', e); }

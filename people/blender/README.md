@@ -27,4 +27,36 @@ Order (paths inside the scripts point at the original download/scratch folders: 
    sleepers, one per washroom, the two Mic Tyson elves (green top, red trousers; the page adds the elf hat + the mic).
    The first ladies (dress code: red / black blouse, black skirt, `female_elegantsuit01`) are here.
 
-Still to do: AirPods, watch, necklace, ring (too small to see); the named ladies.
+Still to do: AirPods, watch, necklace, ring (too small to see).
+
+## To do for Ishanka: the rest of the team (16 people, added 15 Dec from the labeled team photo)
+
+They are already in the map as cartoons (`people/characters.js`); this turns them into real-looking people.
+Looks were read from the team photo; colours follow the dress code (men black / blue, ladies black / red).
+
+1. **12 men**: added to the end of `chars.json` (Lakshan, Lawan, Janith, Janak, Chanaka, Ishanka, Manjula, Thisanga,
+   Payyagala, Prabash, Shanada, Nomina). Copy it to the path `crew.py` reads and run `crew.py` (it skips the 15 that
+   are already built), then `jeans.py` + `tops.py` as before. Hair (`HAIR` in `crew.py`; default `short02`):
+
+       'Ishanka':'short01', 'Nomina':'short01', 'Janak':'short04'      # wavy / combed look; the rest keep short02
+
+2. **4 ladies**: `ladies.json` (Sanduni, Navoda, Imandi, Bonani), same fields as the ladies in `extras.py`. Build each
+   with `woman(c, x)` from `extras.py` (red / black blouse + black skirt). Hair assets are suggestions: `long01`
+   (Sanduni, long curly), `bob02` (Navoda, shoulder length wavy), `ponytail01` (Imandi; Bonani wears a bun, use a bun
+   asset if MPFB has one). Check the names in the MPFB asset library.
+
+3. **Beards + specs**: add to `BEARD` (in `beards.py`, `beards2.py`, `beards3.py`) and `SPECS`, then run `beards2.py`,
+   `beards3.py`, `pack.py` as before:
+
+       BEARD: 'Lakshan':'short', 'Lawan':'short', 'Janith':'short', 'Janak':'trim', 'Chanaka':'full', 'Ishanka':'trim',
+              'Manjula':'full', 'Thisanga':'short', 'Payyagala':'full', 'Prabash':'short', 'Shanada':'short', 'Nomina':'short'
+       SPECS: 'Payyagala', 'Shanada', 'Imandi'
+
+   (The 8 who got new looks on 15 Dec: Varuna, Suraj, Anurudda, Deshika, Kalana are now 'full' in the page and
+   Sanjula 'trim'; Thusitha now wears specs. Update their entries too if you rebuild them.)
+
+4. **Export** the 16 like `exp2.py` (Draco, WebP pictures, no animations: they share BOSS's clips) to
+   `people/models/<name in lower case>.glb`, ~0.5 MB each.
+
+5. **Switch them on in the page**: add each name to `REAL_MODELS` in `map/map.js` (next to `loadRealPeople`).
+   Names not in that list stay cartoons and are never requested, so you can add them one by one as they are ready.

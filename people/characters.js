@@ -1,17 +1,17 @@
 /* Party characters: our office buddies in the 3D map (cartoon look, no photos).
    Plain script, loaded before the page scripts. Edit freely, one entry per person.
 
-   gender   'm' | 'f'            (f = black / red dress code; ladies to be added later)
+   gender   'm' | 'f'            (f = a dress in topColor, black / red dress code; no top / pants / beard needed)
    build    'medium' | 'tall-slim' | 'tall-big' | 'very-tall-gym' | 'medium-big' | 'short' | 'short-big'
    age      '20-30' | '30-40' | '40-50' | '50-60'   (50+ gets grey hair)
    top      'tshirt' | 'shirt'   topColor: '#rrggbb'   sleeves: 'long' | 'short'
    tucked   true = shirt tucked in with a belt     pockets: true = two chest pockets
    pants    'denim' | 'black'
    extras   'specs' | 'airpods' | 'watch' | 'smartwatch' | 'necklace' | 'ring'
-   hair     'short' | 'combed' | 'wavy' | 'midlong' | 'balding'
+   hair     'short' | 'combed' | 'wavy' | 'midlong' | 'balding'      ladies: 'long' | 'ponytail' | 'bun'
    beard    'none' | 'short' | 'full' | 'trim'
-   home     where they hang out: 'vip1' | 'bar' | 'dance' | 'sitting'
-   does     what they do there: 'meeting' | 'drink' | 'dance' | 'chat' | 'laptop'
+   home     where they hang out: 'vip1' | 'bar' | 'dance' | 'sitting' | 'buffet'
+   does     what they do there: 'meeting' | 'drink' | 'dance' | 'chat' | 'laptop' | 'eat'
    lines    what they say (speech bubble when they chat or when you walk up to them)
 
    Everybody also wanders now and then: buffet, bar, dance floor, the tree, a VIP room,
@@ -34,7 +34,7 @@ const CHARACTERS = [
     lines:['OGF eke network eka kelewela ban'] },
   { name:'Thusitha', gender:'m', build:'short-big', age:'30-40',
     top:'tshirt', topColor:'#1E3A8A', pants:'denim',
-    extras:['necklace', 'ring', 'watch'], hair:'short', beard:'short',
+    extras:['specs', 'necklace', 'ring', 'watch'], hair:'short', beard:'short',
     home:'bar', does:'drink',
     lines:['Aluth business ekakata athagahanna podi idea ekak thiyanawa'] },
   { name:'Chamod', gender:'m', build:'tall-big', age:'20-30',
@@ -43,13 +43,13 @@ const CHARACTERS = [
     home:'dance', does:'dance',
     lines:['Case ekak nam kiyapan, allagena gahamu okata'] },
   { name:'Varuna', gender:'m', build:'medium-big', age:'20-30',
-    top:'tshirt', topColor:'#2563EB', pants:'denim',
-    extras:['airpods', 'necklace', 'ring', 'watch'], hair:'short', beard:'short',
+    top:'shirt', topColor:'#4F7DB8', sleeves:'long', tucked:false, pockets:true, pants:'denim',   // denim shirt (team photo)
+    extras:['airpods', 'necklace', 'ring', 'watch'], hair:'short', beard:'full',
     home:'bar', does:'drink',
     lines:['Thawa bothal dekai, Spinnys eken hedello ekai genin'] },
   { name:'Sanjula', gender:'m', build:'medium', age:'20-30',
-    top:'tshirt', topColor:'#1D4ED8', pants:'denim',
-    extras:['airpods', 'watch'], hair:'short', beard:'short',
+    top:'shirt', topColor:'#1D4ED8', sleeves:'short', tucked:false, pants:'denim',   // open-collar short-sleeve shirt + gold chain (team photo)
+    extras:['airpods', 'watch', 'necklace'], hair:'wavy', beard:'trim',
     home:'dance', does:'dance',
     lines:['Sura patta modayek bn'] },
   { name:'Prasan', gender:'m', build:'very-tall-gym', age:'20-30',
@@ -58,18 +58,18 @@ const CHARACTERS = [
     home:'dance', does:'dance',
     lines:['Doniwa hambela ennam mchn, ada bonn ba'] },
   { name:'Suraj', gender:'m', build:'short', age:'20-30',
-    top:'tshirt', topColor:'#0F2A6B', pants:'denim',
-    extras:['airpods', 'watch'], hair:'short', beard:'short',
+    top:'shirt', topColor:'#0F2A6B', sleeves:'short', tucked:false, pants:'denim',   // collared short-sleeve shirt (team photo)
+    extras:['airpods', 'watch'], hair:'wavy', beard:'full',
     home:'dance', does:'dance',
     lines:['Sanjula patta modaya bn'] },
   { name:'Dineth', gender:'m', build:'short', age:'20-30',
-    top:'shirt', topColor:'#141418', sleeves:'long', tucked:false, pockets:true, pants:'black',
+    top:'shirt', topColor:'#3E5F9C', sleeves:'long', tucked:false, pockets:true, pants:'black',   // blue check shirt (team photo)
     extras:['specs', 'watch'], hair:'short', beard:'short',
     home:'dance', does:'dance',
     lines:['Ada bonne na, ikmanata yanna oni anniversary ekak'] },
   { name:'Anurudda', gender:'m', build:'medium', age:'20-30',
-    top:'tshirt', topColor:'#1E40AF', pants:'denim',
-    extras:['necklace', 'ring', 'watch'], hair:'short', beard:'short',
+    top:'tshirt', topColor:'#16181D', pants:'denim',   // black tee (team photo)
+    extras:['necklace', 'ring', 'watch'], hair:'short', beard:'full',
     home:'dance', does:'dance',
     lines:['Hawasata 100 damu sadellen'] },
   { name:'Duka', gender:'m', build:'medium', age:'30-40',
@@ -84,14 +84,94 @@ const CHARACTERS = [
     lines:['Hindi sinduwak dapan'] },
   { name:'Deshika', gender:'m', build:'tall-big', age:'20-30',
     top:'tshirt', topColor:'#0B0B0E', pants:'denim',
-    extras:['specs', 'watch'], hair:'short', beard:'short',
+    extras:['specs', 'watch'], hair:'short', beard:'full',
     home:'dance', does:'dance',
     lines:['VPN issue ekak thiyenne oy'] },
   { name:'Kalana', gender:'m', build:'medium', age:'30-40',
-    top:'tshirt', topColor:'#1E3A8A', pants:'denim',
-    extras:['watch'], hair:'short', beard:'short',
+    top:'shirt', topColor:'#1E2A4A', sleeves:'long', tucked:false, pants:'denim',   // dark check shirt (team photo)
+    extras:['watch'], hair:'short', beard:'full',
     home:'sitting', does:'chat',
     lines:['Sudu nonagen call ekak enawa'] },
+
+  // ---- the rest of the team, from the team photo (looks from the photo, colours kept to the dress code) ----
+  // the ladies: a dress in black / red
+  { name:'Sanduni', gender:'f', build:'medium', age:'20-30', topColor:'#7F1D1D',
+    extras:['watch'], hair:'long',
+    home:'buffet', does:'eat',
+    lines:['Dessert eka koheda? 🍰', 'Photo ekak gamu, light eka hondai!'] },
+  { name:'Navoda', gender:'f', build:'medium', age:'20-30', topColor:'#B91C1C',
+    extras:['necklace'], hair:'long',
+    home:'dance', does:'dance',
+    lines:['Me song eka maru! 💃', 'Ewilla natamu, adui!'] },
+  { name:'Imandi', gender:'f', build:'medium', age:'20-30', topColor:'#DC2626',
+    extras:['specs', 'watch'], hair:'ponytail',
+    home:'sitting', does:'chat',
+    lines:['Ticket eka close kalada? 😄', 'Ada wada katha epa, party!'] },
+  { name:'Bonani', gender:'f', build:'medium', age:'20-30', topColor:'#141418',
+    extras:['ring'], hair:'bun',
+    home:'dance', does:'dance',
+    lines:['DJ, thawa ekak! 🎶', 'Kawuda dance battle ekata enne?'] },
+  // the guys
+  { name:'Lakshan', gender:'m', build:'tall-slim', age:'20-30',
+    top:'tshirt', topColor:'#16181D', pants:'denim',
+    extras:['watch'], hair:'short', beard:'short',
+    home:'bar', does:'drink',
+    lines:['Cheers machan! 🥂', 'Ekak witharai, promise 😄'] },
+  { name:'Lawan', gender:'m', build:'medium', age:'20-30',
+    top:'shirt', topColor:'#1E40AF', sleeves:'short', tucked:false, pants:'denim',
+    extras:['watch'], hair:'short', beard:'short',
+    home:'sitting', does:'chat',
+    lines:['Monada wenne? Kiyapan kiyapan 👀'] },
+  { name:'Janith', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#0F0F12', pants:'denim',
+    extras:[], hair:'short', beard:'short',
+    home:'buffet', does:'eat',
+    lines:['Biryani eka niyamai! 😋', 'Thawa plate ekak gannawa'] },
+  { name:'Janak', gender:'m', build:'tall-slim', age:'30-40',
+    top:'shirt', topColor:'#2F5F9E', sleeves:'long', tucked:true, pants:'black',
+    extras:['watch'], hair:'short', beard:'trim',
+    home:'sitting', does:'laptop',
+    lines:['Release eka Monday, ada chill 😌', 'Laptop eka close karanna amathaka una 😅'] },
+  { name:'Chanaka', gender:'m', build:'medium', age:'20-30',
+    top:'shirt', topColor:'#16181D', sleeves:'short', tucked:false, pants:'denim',
+    extras:['watch'], hair:'short', beard:'full',
+    home:'buffet', does:'eat',
+    lines:['Kema iwara wenna kalin enna 🍗'] },
+  { name:'Ishanka', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#0F0F12', pants:'denim',
+    extras:['watch'], hair:'wavy', beard:'trim',
+    home:'dance', does:'dance',
+    lines:['3D map eka hadala iwarai, dan party! 🗺️', 'Low graphics da? High dapan 😎'] },
+  { name:'Manjula', gender:'m', build:'tall-big', age:'30-40',
+    top:'shirt', topColor:'#1E2A4A', sleeves:'long', tucked:false, pants:'denim',
+    extras:['watch'], hair:'short', beard:'full',
+    home:'bar', does:'drink',
+    lines:['Hari hari, ekak gamu 🥃', 'Kohomada party eka? Set neda?'] },
+  { name:'Thisanga', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#16181D', pants:'denim',
+    extras:['watch'], hair:'short', beard:'short',
+    home:'buffet', does:'eat',
+    lines:['Kanna kalin photo ekak 📸', 'Me kema nam maru!'] },
+  { name:'Payyagala', gender:'m', build:'medium', age:'20-30',
+    top:'shirt', topColor:'#1D4ED8', sleeves:'short', tucked:false, pants:'denim',   // polo
+    extras:['specs', 'watch'], hair:'short', beard:'full',
+    home:'sitting', does:'chat',
+    lines:['Machan, quiz eke answers dannawada? 🤫'] },
+  { name:'Prabash', gender:'m', build:'medium-big', age:'20-30',
+    top:'shirt', topColor:'#16181D', sleeves:'short', tucked:false, pants:'denim',   // polo
+    extras:['watch'], hair:'short', beard:'short',
+    home:'bar', does:'drink',
+    lines:['Ice ekak dapan, bottle eka mama balannam 😄'] },
+  { name:'Shanada', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#141418', pants:'black',
+    extras:['specs', 'watch', 'ring'], hair:'short', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Racing mode ON 🏁', 'Dance floor eka mage!'] },
+  { name:'Nomina', gender:'m', build:'medium', age:'20-30',
+    top:'shirt', topColor:'#0F2A6B', sleeves:'short', tucked:false, pants:'denim',   // navy polo
+    extras:['watch'], hair:'wavy', beard:'short',
+    home:'dance', does:'dance',
+    lines:['Selfie ekak gamu! ✌️', 'Ada ratama natanawa!'] },
 ];
 
 // Talking to someone (walk up, press T / Enter or tap "Talk to …"): they open with one of their own lines,
