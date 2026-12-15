@@ -44,13 +44,19 @@ EXTRAS = [
   ('woman', {'name':'X_WashF',  'age':'30-40', 'hair':'bob02', 'topColor':'#141418'}),
   ('man',   {'name':'X_Elf1',   'build':'medium',     'age':'20-30', 'top':'tshirt', 'topColor':'#1F8A3A', 'pants':'#B3122A'}),
   ('man',   {'name':'X_Elf2',   'build':'short',      'age':'20-30', 'top':'tshirt', 'topColor':'#1F8A3A', 'pants':'#B3122A'}),
+  # the Trio: three guys who do everything in sync, same navy T-shirt, different builds
+  ('man',   {'name':'X_Trio1',  'build':'tall-slim',  'age':'20-30', 'top':'tshirt', 'topColor':'#1E2F6B'}),
+  ('man',   {'name':'X_Trio2',  'build':'medium-big', 'age':'30-40', 'top':'tshirt', 'topColor':'#1E2F6B'}),
+  ('man',   {'name':'X_Trio3',  'build':'short',      'age':'20-30', 'top':'tshirt', 'topColor':'#1E2F6B'}),
 ]
-FILE = {'X_DJ':'extra-dj', 'X_Sleep1':'extra-sleep1', 'X_Sleep2':'extra-sleep2', 'X_WashM':'extra-washm', 'X_WashF':'extra-washf', 'X_Elf1':'extra-elf1', 'X_Elf2':'extra-elf2'}
+FILE = {'X_DJ':'extra-dj', 'X_Sleep1':'extra-sleep1', 'X_Sleep2':'extra-sleep2', 'X_WashM':'extra-washm', 'X_WashF':'extra-washf', 'X_Elf1':'extra-elf1', 'X_Elf2':'extra-elf2', 'X_Trio1':'extra-trio1', 'X_Trio2':'extra-trio2', 'X_Trio3':'extra-trio3'}
 for i, (kind, c) in enumerate(EXTRAS):
     if c['name'] + '.rig' not in bpy.data.objects: (woman if kind == 'woman' else man)(c, -1.0 - 0.95*i)
 out = []
-for _, c in EXTRAS:
-    n = c['name']; size = export(n, False)
+for _, c in EXTRAS:   # only the ones not exported yet: exporting twice would lose the pictures (materials already converted)
+    n = c['name']
+    if os.path.exists(os.path.join(OUT, FILE[n] + '.glb')): continue
+    size = export(n, False)
     os.replace(os.path.join(OUT, n.lower() + '.glb'), os.path.join(OUT, FILE[n] + '.glb'))
     out.append(f"{FILE[n]}:{round(size/1024)}KB")
 print(' '.join(out))

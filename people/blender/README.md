@@ -23,7 +23,7 @@ Order (paths inside the scripts point at the original download/scratch folders: 
    (pack edited pictures so the exporter uses them), then `exp2.py` re-exports all 15 without changing materials.
    The page darkens beard materials itself (`attachReal`).
 
-5. `extras.py` builds + exports the 7 anonymous extras (no names, no real faces) as `extra-*.glb`: DJ (fedora), two
+5. `extras.py` builds + exports the anonymous extras (no names, no real faces) as `extra-*.glb`: the Trio, DJ (fedora), two
    sleepers, one per washroom, the two Mic Tyson elves (green top, red trousers; the page adds the elf hat + the mic).
    The first ladies (dress code: red / black blouse, black skirt, `female_elegantsuit01`) are here.
 

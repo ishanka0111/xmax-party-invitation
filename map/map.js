@@ -1391,6 +1391,134 @@ const micTysons = [];
     micTysons.push(b);
   });
 }
+/* ---- the Trio: three anonymous guys who do EVERYTHING together, in perfect sync: same steps, same turn, sit down at
+   the same moment on their own bench, dance the same moves. Now and then it all goes wrong: a cartoon fight cloud
+   (dust, POW!, fists, stars) for a few seconds, then they pop out dizzy and carry on in sync as if nothing happened.
+   One shared "leader" walks the path (navPath); the three stand side by side across it and fall into a line where
+   it is narrow. One shared clock drives all three (cartoon poses and the real models' clips), so they never drift. */
+const TRIO = {
+  bench:[195, 150], benchYaw:Math.PI,                     // plan px; they sit facing the sitting area (+z)
+  stops:[ { at:[389, 330], act:'dance', yaw:0 }, { at:'bench', act:'sit' }, { at:[291, 235], act:'look', look:TREE_AT },
+          { at:[230, 482], act:'look', yaw:Math.PI/2 } ],
+  GAP:.72, SPEED:1.25,
+};
+const trio = { m:[], i:0, state:'idle', until:0, path:null, pi:0, pos:new THREE.Vector3(), yaw:0, wide:1, ph:0, trail:[], clip:null };
+{
+  // their bench: three seats, nobody else uses it
+  const B = new THREE.Group(); B.position.copy(toW(...TRIO.bench)); B.rotation.y = TRIO.benchYaw; scene.add(B);
+  const wood = mat(0x6B4A2E, { roughness:.6 }), steel = mat(0x2A2A30, { metalness:.6, roughness:.4 });
+  box(2.4, .07, .48, wood, 0, .44, 0, B); box(2.4, .36, .06, wood, 0, .7, .24, B);   // seat + back (back on the +z side = behind them)
+  [-1.1, 0, 1.1].forEach(x=>{ box(.06, .44, .44, steel, x, .22, 0, B); box(.06, .5, .06, steel, x, .64, .24, B); });
+  TRIO.benchG = B;
+  for(let k=0;k<3;k++){ const b = makeBuddy(700 + k*5, { woman:false, hair:k }); b.kind = 'trio'; b.k = k; trio.m.push(b);
+    b.g.position.copy(toW(230 + k*20, 482)); }
+  trio.pos.copy(toW(250, 482));
+  // the fight cloud: puffy balls that boil, small dust puffs on the floor, and POW / fists / stars popping around it
+  const C = new THREE.Group(); C.visible = false; scene.add(C);
+  const puffM = new THREE.MeshBasicMaterial({ color:0xE9E4DA, transparent:true, opacity:.95 }), dustM = new THREE.MeshBasicMaterial({ color:0xBFB4A0, transparent:true, opacity:.7 });
+  C.userData.puffM = puffM; C.userData.dustM = dustM;
+  C.userData.puffs = Array.from({ length:11 }, (_, k)=>{ const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), k < 8 ? puffM : dustM); C.add(s);
+    return { s, a:k*2.4, r:k < 8 ? .45 + (k%3)*.18 : .9, y:k < 8 ? .7 + (k%4)*.28 : .12, size:k < 8 ? .42 + (k%3)*.1 : .2 }; });
+  const pop = document.createElement('div'); pop.className = 'zlabel';
+  pop.style.cssText = 'font:900 26px Unbounded,system-ui,sans-serif;color:#FFC857;text-shadow:0 0 10px #FF2E88,0 2px 0 #000;background:none;border:0;white-space:nowrap;pointer-events:none';
+  C.userData.pop = new CSS2DObject(pop); C.userData.pop.position.set(0, 2.2, 0); C.add(C.userData.pop);
+  trio.cloud = C;
+}
+const TRIO_POPS = ['POW! 💥', 'BAM! 🤜', '⭐ BONK ⭐', 'WHACK! 🦶', '💫 OOF', 'KAPOW! 💥', '🤛 SMACK'];
+function trioSpot(s){ return s.at === 'bench' ? TRIO.benchG.position.clone() : toW(...s.at); }
+function trioGo(t){
+  trio.i = (trio.i + 1) % TRIO.stops.length; const s = TRIO.stops[trio.i];
+  trio.path = navPath(trio.pos, trioSpot(s)); trio.pi = 0;
+  if(!trio.path || !trio.path.length){ trio.state = 'act'; trio.until = t + 6; return; }
+  trio.state = 'walk';
+}
+// where member k stands: side by side across the heading, or in a line along the trail where it is narrow
+const _tr = new THREE.Vector3(), _tf = new THREE.Vector3();
+function trioSlot(k, out){
+  const side = k - 1, f = _tf.set(-Math.sin(trio.yaw), 0, -Math.cos(trio.yaw)), r = _tr.set(-f.z, 0, f.x);
+  out.copy(trio.pos).addScaledVector(r, side * TRIO.GAP * trio.wide);
+  if(trio.wide < 1 && side){   // narrow: follow the leader's trail instead (k 0 one step behind, k 2 two steps)
+    const back = (k === 0 ? 1 : 2) * TRIO.GAP * (1 - trio.wide), tp = trailAt(back);
+    if(tp) out.lerp(tp, 1 - trio.wide);
+  }
+  return out;
+}
+function trailAt(d){ let acc = 0; for(let i = trio.trail.length - 1; i > 0; i--){ const a = trio.trail[i], b = trio.trail[i-1], l = a.distanceTo(b);
+  if(acc + l >= d) return a.clone().lerp(b, (d - acc)/l); acc += l; } return trio.trail[0] ? trio.trail[0].clone() : null; }
+function trioPlay(key){   // same clip, same start, same moment for all three = perfect sync
+  // a model that loads late joins at the time the others are at
+  const ref = trio.clip === key ? trio.m.find(b=>b.real && b.real.cur === key) : null, t0 = ref ? ref.real.acts[key].time : 0;
+  trio.clip = key;
+  for(const b of trio.m){ const R = b.real; if(!R || !R.acts[key] || R.cur === key) continue;
+    const next = R.acts[key].reset().setEffectiveWeight(1).fadeIn(.3).play(); next.time = t0;
+    if(R.cur && R.cur !== key && R.acts[R.cur]) R.acts[R.cur].fadeOut(.3); R.cur = key; }
+}
+const _ts = new THREE.Vector3();
+function trioUpdate(t, dt){
+  if(!trio.m.length) return;
+  const C = trio.cloud, s = TRIO.stops[trio.i];
+  if(trio.state === 'idle'){ if(entered){ trio.state = 'act'; trio.until = t + 2; } }
+  else if(trio.state === 'walk'){
+    const tgt = trio.path[trio.pi]; _ts.subVectors(tgt, trio.pos).setY(0); const d = _ts.length(), st = dt*TRIO.SPEED;
+    if(d <= st){ trio.pos.x = tgt.x; trio.pos.z = tgt.z; if(++trio.pi >= trio.path.length){ trio.state = 'act'; trio.until = t + 9 + Math.random()*5; } }
+    else { trio.pos.addScaledVector(_ts, st/d); trio.yaw += angDiff(trio.yaw, Math.atan2(-_ts.x, -_ts.z)) * Math.min(1, dt*6); }
+    const last = trio.trail[trio.trail.length - 1]; if(!last || last.distanceTo(trio.pos) > .15){ trio.trail.push(trio.pos.clone()); if(trio.trail.length > 40) trio.trail.shift(); }
+    // room to walk three abreast? (checks the two outer spots against the walls)
+    let roomy = true; const fx = -Math.sin(trio.yaw), fz = -Math.cos(trio.yaw);
+    for(const side of [-1, 1]) for(const ahead of [0, .8]) if(blocked(trio.pos.x - fz*side*TRIO.GAP + fx*ahead, trio.pos.z + fx*side*TRIO.GAP + fz*ahead)) roomy = false;
+    trio.wide += ((roomy ? 1 : 0) - trio.wide) * Math.min(1, dt*3);
+  } else if(trio.state === 'act'){
+    // arrived: turn the same way together
+    const want = s.act === 'sit' ? TRIO.benchYaw : s.look ? yawTo(trio.pos, toW(s.look.x, s.look.y)) : (s.yaw ?? trio.yaw);
+    trio.yaw += angDiff(trio.yaw, want) * Math.min(1, dt*4);
+    if(t > trio.until){
+      if(s.act !== 'sit' && Math.random() < .45){ trio.state = 'fight'; trio.until = t + 3.6; }   // it all goes wrong
+      else trioGo(t);
+    }
+  } else if(trio.state === 'fight'){
+    if(t > trio.until){ trio.state = 'dizzy'; trio.until = t + 1.6; C.visible = false; }
+  } else if(trio.state === 'dizzy' && t > trio.until) trioGo(t);
+  if(trio.state === 'walk' || trio.state === 'idle') trio.wph = (trio.wph || 0) + dt*6.5;
+
+  // the cloud
+  const fighting = trio.state === 'fight';
+  if(fighting){
+    C.visible = true; C.position.set(trio.pos.x + Math.sin(t*9)*.12, 0, trio.pos.z + Math.cos(t*7)*.12);
+    const k = 1 - (trio.until - t)/3.6, grow = Math.min(1, k*6) * (k > .92 ? 1 + (k-.92)*8 : 1);
+    C.userData.puffs.forEach((p, i)=>{ const a = p.a + t*(i%2 ? 5 : -4);
+      p.s.position.set(Math.cos(a)*p.r, p.y + Math.sin(t*11 + i)*.08, Math.sin(a)*p.r);
+      p.s.scale.setScalar(p.size * grow * (1 + Math.sin(t*13 + i*1.7)*.18)); });
+    const fade = k > .92 ? Math.max(0, 1 - (k-.92)*12) : 1; C.userData.puffM.opacity = .95*fade; C.userData.dustM.opacity = .7*fade;   // poof at the end
+    if(!C.userData.next || t > C.userData.next){ C.userData.next = t + .45; C.userData.pop.element.textContent = pickOne(TRIO_POPS);
+      C.userData.pop.position.set((Math.random()-.5)*1.4, 1.6 + Math.random()*.9, (Math.random()-.5)*1.4); }
+  }
+  // the three, in sync
+  const sit = trio.state === 'act' && s.act === 'sit', dance = trio.state === 'act' && s.act === 'dance', walking = trio.state === 'walk';
+  trio.m.forEach((b, k)=>{
+    b.g.visible = !fighting;
+    if(fighting) return;
+    if(sit){   // three seats on the bench (left, middle, right), the real clip sits .25 behind its feet and .48 up
+      const B = TRIO.benchG, seat = new THREE.Vector3((k - 1)*.8, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), B.rotation.y).add(B.position);
+      const f = new THREE.Vector3(-Math.sin(trio.yaw), 0, -Math.cos(trio.yaw)), back = b.real ? .27 : 0;
+      b.g.position.x += (seat.x + f.x*back - b.g.position.x)*Math.min(1, dt*4); b.g.position.z += (seat.z + f.z*back - b.g.position.z)*Math.min(1, dt*4);
+      b.g.position.y = b.real ? .06 : .47 - HIP_Y*b.g.scale.y;
+    } else { trioSlot(k, _ts); b.g.position.set(_ts.x, 0, _ts.z); }
+    b.g.rotation.y = trio.yaw;
+    // cartoon poses: same phase for all three
+    const ph = trio.wph || 0, sw = Math.sin(ph), co = Math.cos(ph);
+    b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0);
+    if(walking) pose(b, { hip:[sw*.42, -sw*.42], knee:[.15 + .55*Math.max(0, co), .15 + .55*Math.max(0, -co)], arm:[-sw*.4, sw*.4], elbow:[.3, .3] });
+    else if(sit) pose(b, { hip:[1.5, 1.5], knee:[1.5, 1.5], arm:[.4, .4], out:[0, 0], elbow:[.6, .6] });
+    else if(dance){ const d = t*8, ds = Math.sin(d), hop = Math.abs(Math.sin(d/2)); b.up.rotation.z = ds*.1; b.head.rotation.x = Math.sin(d)*.12;
+      pose(b, { hip:[.15 + ds*.15, .15 - ds*.15], knee:[.3 + hop*.3, .3 + (1-hop)*.3], arm:[0, 0], out:[2.5 + ds*.35, 2.5 - ds*.35], elbow:[.3, .3] }); }
+    else if(trio.state === 'dizzy'){ b.up.rotation.z = Math.sin(t*6)*.12; b.head.rotation.set(0, Math.sin(t*6)*.4, Math.sin(t*6)*.2);
+      pose(b, { hip:[0, 0], knee:[.1, .1], arm:[.1, .1], out:[.5, .5], elbow:[.3, .3] }); }
+    else pose(b, { hip:[0, 0], knee:[0, 0], arm:[Math.sin(t*2)*.06, -Math.sin(t*2)*.06], elbow:[.15, .15] });
+  });
+  // the real models: one clip for all three, started together
+  trioPlay(walking ? 'walk' : sit ? 'sit' : dance ? 'dance' : trio.state === 'dizzy' ? 'talk' : 'idle');
+  if(!fighting) for(const b of trio.m) if(b.real) b.real.mix.update(dt);
+}
 // singing: sway, mic at the mouth, free hand waving; when the player walks up they turn away and guard the mic
 function karaokeUpdate(b, t, dt){
   const near = mode === 'walk' && Math.hypot(player.pos.x - b.g.position.x, player.pos.z - b.g.position.z) < 3;
@@ -1415,7 +1543,7 @@ function speakerUpdate(t){
   micTysons.speakerLight.color.setHSL(hue, 1, .55); micTysons.speakerLight.intensity = 2.5 + beat*4;
 }
 function buddiesUpdate(t, dt){
-  speakerUpdate(t);
+  speakerUpdate(t); trioUpdate(t, dt);
   for(const b of buddies){
     if(!b.g.visible || b.char) continue;   // party characters: charsUpdate
     if(b.kind === 'dj'){
@@ -1752,6 +1880,7 @@ function extraFile(b){
   if(b.kind === 'sleep') return b.woman ? 'extra-sleep1' : 'extra-sleep2';
   if(b.kind === 'wash') return b.woman ? 'extra-washf' : 'extra-washm';
   if(b.kind === 'karaoke') return b.k ? 'extra-elf2' : 'extra-elf1';
+  if(b.kind === 'trio') return 'extra-trio' + (b.k + 1);
   return null;
 }
 // an anonymous extra: same set-up as a named person, but the cartoon's speech bubble / bobble head stays,
@@ -1799,7 +1928,7 @@ function realMixer(m, clips, k){
 }
 function extrasRealUpdate(t, dt){
   for(const b of buddies){
-    const R = b.real; if(!R || !b.g.visible) continue;
+    const R = b.real; if(!R || !b.g.visible || b.kind === 'trio') continue;   // the trio: trioUpdate (one clock for all three)
     let key = 'idle';
     if(b.kind === 'dj') key = 'dance';
     else if(b.kind === 'karaoke') key = b.away > .5 ? 'idle' : 'dance';

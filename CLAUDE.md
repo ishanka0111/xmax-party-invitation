@@ -130,6 +130,10 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (lines: `MIC_LINES` in the page script, shared via window). Page: "The Mic Tysons" card under the Legends (#mic-tysons, the two elf
      cut-outs assets/opt/squad/elf-*.webp bobbing as if singing; the old photo assets/mic-tysons.jpg is no longer used on the page;
      "Ask for the mic" button never succeeds).
+   - **The Trio** (`TRIO`, `trio`, `trioUpdate`): three anonymous guys (same navy T-shirt, `extra-trio1..3.glb`) who do
+     everything in perfect sync: one shared leader walks a `navPath`, they walk three abreast (a line where it is narrow),
+     sit on their own bench, dance, look at the tree; one shared clock for the cartoon poses and the real clips (`trioPlay`).
+     Sometimes (45% after a stop, never at the bench) a cartoon fight cloud (puffs, dust, POW / BONK pops) for 3.6 s, then dizzy.
    - **Christmas music** (`Music` in the page script): public-domain carols (Jingle Bells, We Wish You a Merry Christmas,
      Deck the Halls) synthesized live with Web Audio (no audio files). 🎵 button bottom-left (hidden while the phone map overlay is open);
      "Enter the party" starts it unless switched off before (localStorage `music-v1`). Songs are `SONGS`: melody "note:beats" + one chord per bar.
