@@ -61,7 +61,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    sessionStorage) that lands in walk mode at START. Phones (`phoneMQ`) open the map as a fixed fullscreen
    overlay (`setFull`, ✕ closes and shows the card again so swipes scroll the page); desktop gets a ⛶ button
    (Fullscreen API). Graphics quality High/Low (`setQuality`): auto from device + first 4 s FPS, manual
-   switch saved in localStorage. Walk mode shows `walkOnly` (upper walls, front wall, ceiling at CEIL,
+   switch saved in localStorage (computers only). Phones (`isTouch`) have no switch: High tuned for phones (256 px
+   pictures, no shadows, pixel ratio 1.5), dropping to Low by itself under 24 fps or on a lost WebGL context
+   (remembered in `mapQualityPhone`). Walk mode shows `walkOnly` (upper walls, front wall, ceiling at CEIL,
    string lights); bird's-eye hides it and shows the GPU snow. Labels (`updateLabels`): fade with distance,
    hidden behind walls in walk mode (own room's walls ignored), overlap culling, short text on narrow
    screens (`mkLabel` full/short), bobble heads scale with distance.
@@ -71,7 +73,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      click floor = walk there, click a far room / zone button = glide to its stand spot (`standFor`).
      Collisions: `buildColliders()` collects every BoxGeometry mesh that touches the floor and is
      ≥0.8 tall (walls, counters, DJ booth…) + the tree; rooms are entered through their door gaps.
-     Top-left label shows where you are (`zoneAt`). Phones get a joystick (walk/strafe) + swipe to look.
+     Top-left label shows where you are (`zoneAt`). Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
+     the left / right edge turns the view (`edgeFrom`); a tap / click that is not a walkable floor spot turns you toward it (`turnTo`).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus).
    - **IT Quiz Hunt:** two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
@@ -86,7 +89,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      TV, a picture, a calendar or a washroom mirror. The room builders register the spots with
      `hideAt(id, parent, x, y, z, { note:size, ry })` (`HIDE`; without `note` = a flat card on a table / chair); `laptopAt()`
      adds the extra laptops (bar, DJ, two sitting-area tables). `buildQuizMarkers` puts the notes there, `quizHit` = tap/click
-     (not through walls in walk mode), `quizProximity` opens when you walk up to one facing it, `quizGo` glides to a stand
+     (not through walls in walk mode), `quizProximity` sets `nearNote` when you stand in front of one looking at it: the
+     talk prompt then says "📝 Read the note" (T / Enter / tap opens it; nothing opens by itself), `quizGo` glides to a stand
      spot in front of it. Answered notes disappear. The progress panel only hints the room (no "go" button).
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
@@ -95,7 +99,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      shoulders, elbows, neck), no real photos. Men: blue/black shirts with collar, buttons, belt, watch; women: red/black
      dresses + heels; hair styles, beards, glasses, some hold a drink. Each body segment is one merged mesh with vertex
      colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. Anonymous extras: DJ,
-     sleepers (`b.extra` = hidden on Low), one per washroom. Washroom gag `washUpdate`: shy, office-safe, player
+     sleepers (`b.extra` = hidden on Low), one per washroom. Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
      nudged back out.
    - **Real-looking people** (`loadRealPeople`, `attachReal`, `realUpdate`): Blender + MPFB (MakeHuman) models,
      one Draco GLB each in `people/models/` (~0.5 MB, BOSS 1.3 MB with the shared clips MP_Walk, MP_WalkFormal,
@@ -103,7 +107,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      when the map is on screen and graphics are High (http only); each replaces that person's cartoon inside the same
      `c.b.g`, so walking, trips, talking and tags keep working. Clips are shared by bone name; the pelvis track is
      scaled per person (`restHip`). `realUpdate` picks the clip from the state (walk, sit/sitTalk, dance, talk, idle).
-     Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
+     Pictures are shrunk on load (`shrinkTex`: 512 px, phones 256 px; ~680 MB of GPU memory at 1024 crashed phones);
+     a lost WebGL context switches to Low and reloads. The anonymous extras (DJ, sleepers, washroom people, the elves) are real
+     too on High (`extra-*.glb`, `extraFile`, `attachExtra`, `extrasRealUpdate`; the elves get an elf hat + mic on their bones). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
      `PARTY_LINES`): the named office buddies (first names only, ladies to be added later). `makeBuddy(i,{ch})` gives
@@ -112,7 +118,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (VIP 1 TV, bar high table, dance floor, sofas). `charsUpdate`: home act (meeting, drink, dance, chat, laptop), then
      trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
      at once) on the walk grid (`buildNav`: colliders + low furniture, `navPath`: A* + string pulling). `chatter` starts
-     SILENT chats between neighbours (they face each other and gesture; no text on purpose). Name tag only
+     SILENT chats between neighbours (they face each other and gesture; no text on purpose). Names are hidden on purpose so
+     players guess who is who (`SHOW_NAMES = false`: no tags, "💬 Talk", "???" in the talk box; true brings them back). Name tag only
      (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
      **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
      turn right), talk box at the bottom (top on phones): their line types out, replies 1-3 (`PARTY_LINES.you`,

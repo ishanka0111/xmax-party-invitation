@@ -8,8 +8,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
 const mapFrame = document.getElementById('map-frame');
-const isTouch = matchMedia('(hover:none) and (pointer:coarse)').matches;
-const phoneMQ = matchMedia('(max-width:700px), (hover:none) and (pointer:coarse)');   // phones open the map as a fullscreen overlay
+// a phone / tablet: a coarse (finger) pointer, or a touch screen on a small screen (some Android phones wrongly report a mouse)
+const isTouch = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(max-width:900px)').matches);
+const phoneMQ = matchMedia('(max-width:700px), (pointer:coarse)');   // phones open the map as a fullscreen overlay
 if(isTouch) mapFrame.classList.add('touch');
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -761,7 +762,7 @@ function overviewView(){
 /* =====================================================================
    MODES
    intro = short automatic fly-through that ends at the entrance (once per visit)
-   walk  = first-person, like a game. ↑/W ↓/S walk · ←/→ turn · A/D strafe · Shift run · drag to look
+   walk  = first-person, like a game. ↑/W ↓/S walk · ←/→ turn · A/D strafe · Shift run · mouse near an edge or drag to look
            click floor = walk there · click a room = go there. Walls block you. Phones: joystick + swipe.
    map   = bird's-eye view (MapControls) for the whole floor.
    ===================================================================== */
@@ -791,8 +792,9 @@ function buildColliders(){
 const blocked = (x,z) => Math.abs(x) > FLOOR_W/2-RADIUS || Math.abs(z) > FLOOR_D/2-RADIUS || colliders.some(c=>x>c.x0 && x<c.x1 && z>c.z0 && z<c.z1);
 function step(dx,dz){
   let moved = false;
-  if(!blocked(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; }
-  if(!blocked(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; }
+  const stuck = blocked(player.pos.x, player.pos.z);   // already inside something (a glide landed there): let them walk out
+  if(stuck || !blocked(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; }
+  if(stuck || !blocked(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; }
   return moved;
 }
 const yawTo = (from, to) => Math.atan2(-(to.x-from.x), -(to.z-from.z));
@@ -929,6 +931,19 @@ function setRay(e){ const r = renderer.domElement.getBoundingClientRect(); ndc.s
 function pick(e){ setRay(e); const hit = ray.intersectObjects(pickers, false)[0]; return hit ? hit.object.userData.zone : null; }
 
 let down = null;
+// Laptop: no click needed to turn. Rest the mouse near the left / right edge of the map and the view turns that way
+// (faster nearer the edge), like looking around in a game. The middle of the screen is a dead zone.
+const edge = { x:0 };   // -1..1 turn speed from the mouse position (0 = no turn)
+const EDGE_DEAD = .5;
+function edgeFrom(e){
+  if(e.pointerType !== 'mouse' || mode !== 'walk' || !entered){ edge.x = 0; return 0; }
+  const r = renderer.domElement.getBoundingClientRect(), nx = ((e.clientX-r.left)/r.width)*2-1, ny = (e.clientY-r.top)/r.height;
+  const a = Math.abs(nx);
+  edge.x = a > EDGE_DEAD && ny > .12 && ny < .82 ? Math.sign(nx) * Math.min(1, (a-EDGE_DEAD)/(1-EDGE_DEAD-.04)) : 0;   // skip the button rows top + bottom
+  return edge.x;
+}
+renderer.domElement.addEventListener('pointerleave', ()=>{ edge.x = 0; });
+let turnTo = null;      // tap / click: turn smoothly toward that spot
 renderer.domElement.addEventListener('pointerdown', e=>{
   if(mode==='intro'){ endIntro(); return; }
   if(down) return;                                 // one finger looks; a second finger is ignored
@@ -946,7 +961,8 @@ renderer.domElement.addEventListener('pointermove', e=>{
     }
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  const ex = edgeFrom(e);
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -959,14 +975,18 @@ renderer.domElement.addEventListener('pointerup', e=>{
   }
   if(mode==='map'){ const z = pick(e); if(z) goTo(z); return; }
   if(mode!=='walk') return;
-  // walk mode: click the floor to walk there (a click on a far room = go to that room)
+  // walk mode: click the floor to walk there (a click on a far room = go to that room);
+  // a tap / click anywhere else (a wall, up high, the side of the screen) turns you toward it
   setRay(e);
+  const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
   if(ray.ray.intersectPlane(floorPlane, _hit)){
     const dist = _hit.distanceTo(player.pos);
     const z = pick(e);
     if(z && dist > 9) return goTo(z);
-    walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) };
+    const fx = _hit.x-player.pos.x, fz = _hit.z-player.pos.z;
+    if(clearSight(player.pos, new THREE.Vector3(_hit.x - fx*.05, 0, _hit.z - fz*.05), [.4])){ turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) }; return; }
   }
+  walkTo = null; turnTo = want;
 });
 
 /* --- keyboard (when the map has focus) --- */
@@ -1008,6 +1028,9 @@ function walkUpdate(dt){
   const run = keys.has('shift') ? RUN : WALK;
   if(keys.has('arrowleft') || keys.has('q')) player.yaw += TURN*dt;
   if(keys.has('arrowright')|| keys.has('e')) player.yaw -= TURN*dt;
+  const busy = (Quiz && Quiz.isOpen()) || convo || down;
+  if(edge.x && !busy && !(walkTo && walkTo.teleport)){ player.yaw -= edge.x * TURN * .85 * dt; turnTo = null; }   // mouse resting near an edge
+  if(turnTo !== null){ const a = angDiff(player.yaw, turnTo); player.yaw += a*Math.min(1, dt*6); if(Math.abs(a) < .01 || walkTo || joy.on) turnTo = null; }
   let f = 0, sd = 0, mag = 1;
   if(keys.has('arrowup') || keys.has('w')) f += 1;
   if(keys.has('arrowdown')|| keys.has('s')) f -= 1;
@@ -1328,6 +1351,8 @@ function pose(b, p){
   PLAN.filter(p=>p.type==='wash').forEach(r=>{
     const z = zoneBox(r), b = makeBuddy(n++, { woman: r.id==='washF' }); b.kind = 'wash';
     b.g.position.set(z.c.x, 0, z.c.z + z.sz/2 - .8);
+    // ladies: she sits on the left toilet (seat .48 high, facing the door); the shy gag happens without getting up
+    if(r.id === 'washF'){ b.seated = true; b.seat = new THREE.Vector3(z.c.x - (z.sx/2 - .55), 0, z.c.z + z.sz/2 - .55 - .02); b.g.position.copy(b.seat); }
     b.box = z; b.out = z.c.clone().add(new THREE.Vector3(0,0,-z.sz/2 - 1.4)); b.look = zoneBox(PLAN.find(p=>p.id==='resting')).c;
     const d = document.createElement('div'); d.className = 'zlabel shy-bubble'; d.textContent = 'Occupied! 🙈 Knock first!';
     b.bubble = new CSS2DObject(d); b.bubble.position.set(0, 2.3, 0); b.bubble.visible = false; b.g.add(b.bubble);
@@ -1408,6 +1433,19 @@ function buddiesUpdate(t, dt){
 function washUpdate(b, t, dt){
   const inside = mode === 'walk' && Math.abs(player.pos.x-b.box.c.x) < b.box.sx/2 && Math.abs(player.pos.z-b.box.c.z) < b.box.sz/2;
   if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🙈 Occupied! Knock first!'); }
+  if(b.seated){   // on the toilet: stays seated; when you walk in she covers up and shoos you out
+    // the real sitting clip puts the hips .25 behind its feet and .48 up: shift so they rest on the seat
+    b.g.rotation.y = 0; b.g.position.set(b.seat.x, b.real ? .1 : .48 - HIP_Y*b.g.scale.y, b.seat.z - (b.real ? .27 : 0)); b.up.position.y = HIP_Y; b.up.rotation.set(b.shy ? .25 : 0, 0, 0);
+    b.head.rotation.set(b.shy ? .35 : .1, b.shy ? 0 : Math.sin(t*.5)*.3, 0);   // idle: scrolling her phone, looking around now and then
+    pose(b, b.shy ? { hip:[1.5,1.5], knee:[1.5,1.5], arm:[.95,.95], out:[-.55,-.55], elbow:[1.3,1.3] }
+                  : { hip:[1.5,1.5], knee:[1.5,1.5], arm:[.55,.55], out:[-.1,-.1], elbow:[1.5,1.5] });
+    if(!b.shy) return;
+    const k = t - b.shy;
+    if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){ b.nudged = true;
+      walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:b.out.clone(), yaw0:player.yaw, yaw1:yawTo(b.out, b.look), pitch0:player.pitch }; }
+    if(!inside && b.nudged && k > 3){ b.shy = 0; b.bubble.visible = false; b.cheeks.visible = false; }
+    return;
+  }
   if(!b.shy){   // idle: humming, looking around
     b.head.rotation.set(0, Math.sin(t*.8)*.4, 0); b.g.rotation.y = 0;
     pose(b, { hip:[0,0], knee:[0,0], arm:[Math.sin(t*2)*.08, -Math.sin(t*2)*.08], elbow:[.15,.15] }); return;
@@ -1418,7 +1456,8 @@ function washUpdate(b, t, dt){
   b.g.rotation.y += angDiff(b.g.rotation.y, away) * Math.min(1, dt*8);
   b.head.rotation.set(.35, 0, 0); b.up.rotation.x = .2;                            // head down, hunched, embarrassed
   pose(b, { hip:[.12, .12], knee:[.3, .3], arm:[.95, .95], out:[-.55, -.55], elbow:[1.3, 1.3] });   // both hands cover up in front
-  if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){   // wait while a washroom quiz card is being answered b.nudged = true;
+  if(k > 1.2 && !b.nudged && !(Quiz && Quiz.isOpen())){   // wait while a washroom quiz card is being answered
+    b.nudged = true;   // once only: without this the push-out glide restarts every frame and the player is frozen
     walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:b.out.clone(), yaw0:player.yaw, yaw1:yawTo(b.out, b.look), pitch0:player.pitch }; }
   if(!inside && b.nudged && k > 3){   // player is out: back to normal
     b.shy = 0; b.bubble.visible = false; b.cheeks.visible = false; b.up.rotation.x = 0; b.g.position.y = 0; }
@@ -1691,15 +1730,89 @@ async function loadRealPeople(){
     const clips = boss.animations, bossHip = restHip(boss.scene);
     const order = [...chars].sort((a,b)=>(a.name === 'BOSS' ? -1 : b.name === 'BOSS' ? 1 : 0));
     for(const c of order){ const gl = c.name === 'BOSS' ? boss : await load(c.name); if(gl) attachReal(c, gl.scene, clips, bossHip); }
+    // then the anonymous extras: DJ, sleepers, washroom people, the Mic Tyson elves (people/blender/extras.py)
+    for(const b of buddies){ const f = extraFile(b); if(!f) continue; const gl = await load(f); if(gl) attachExtra(b, gl.scene, clips, bossHip); }
   } catch(e){ console.warn('people models', e); }
   finally { realState = 'done'; }
 }
 function restHip(root){ root.updateMatrixWorld(true); const p = root.getObjectByName('pelvis'); return p ? p.getWorldPosition(new THREE.Vector3()).y - root.getWorldPosition(new THREE.Vector3()).y : 0.9; }
+// The models carry 1024 px pictures: 15 people = ~120 of them = ~680 MB of GPU memory, which crashes phones.
+// Shrink each picture once before it reaches the GPU: 512 px on computers, 256 px on phones (~170 / ~45 MB).
+const REAL_TEX = isTouch ? 256 : 512;
+function shrinkTex(t){
+  const img = t && t.image; if(!img || t.userData.shrunk) return;
+  const w = img.width, h = img.height, s = REAL_TEX / Math.max(w, h); t.userData.shrunk = true; if(!(s < 1)) return;
+  const cv = document.createElement('canvas'); cv.width = Math.round(w*s); cv.height = Math.round(h*s);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);   // same orientation as the decoded picture (flipY stays as the loader set it)
+  t.image = cv; t.needsUpdate = true; if(img.close) img.close();
+}
+function extraFile(b){
+  if(b.char || !b.kind) return null;
+  if(b.kind === 'dj') return 'extra-dj';
+  if(b.kind === 'sleep') return b.woman ? 'extra-sleep1' : 'extra-sleep2';
+  if(b.kind === 'wash') return b.woman ? 'extra-washf' : 'extra-washm';
+  if(b.kind === 'karaoke') return b.k ? 'extra-elf2' : 'extra-elf1';
+  return null;
+}
+// an anonymous extra: same set-up as a named person, but the cartoon's speech bubble / bobble head stays,
+// the elves get an elf hat + a mic in the right hand
+function attachExtra(b, m, clips, bossHip){
+  const g = b.g, k = restHip(m) / bossHip;
+  prepReal(m);
+  for(const ch of g.children) if(!ch.isCSS2DObject) ch.visible = false;
+  g.add(m); m.scale.setScalar(1 / g.scale.x);   // the cartoon group may be scaled: keep the real model life-size
+  if(b.kind === 'karaoke'){
+    m.updateMatrixWorld(true);
+    const head = m.getObjectByName('head'), hand = m.getObjectByName('hand_r');
+    const unit = o => 1 / o.getWorldScale(new THREE.Vector3()).x;   // world metres -> bone units
+    if(head){ const hat = new THREE.Group(), s = unit(head); hat.scale.setScalar(s);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(.12, .36, 16), mat(0x1F8A3A)); cone.position.y = .3; cone.rotation.z = -.35; hat.add(cone);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.115, .03, 8, 20), mat(0xB3122A)); rim.position.y = .13; rim.rotation.x = Math.PI/2; hat.add(rim);
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), mat(0xFFC857, { metalness:.6, roughness:.3 })); bell.position.set(.08, .47, 0); hat.add(bell);
+      head.add(hat); }
+    if(hand){ const mic = new THREE.Group(), s = unit(hand); mic.scale.setScalar(s);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(.018, .013, .17, 10), mat(0x18181C, { metalness:.5, roughness:.4 })); body.position.y = .06; mic.add(body);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 10), mat(0x9A9AA2, { metalness:.8, roughness:.35 })); ball.position.y = .16; mic.add(ball);
+      mic.position.set(0, .07*s, .03*s); hand.add(mic); }
+  }
+  const R = b.real = realMixer(m, clips, k, Math.PI);
+  if(b.kind === 'sleep') R.mix.timeScale = .35;   // lying still, just breathing
+}
+// material fixes shared by every real model
+function prepReal(m){
+  m.rotation.y = Math.PI;   // the models face +z, the people here face -z
+  m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled = false;
+    const mt = o.material; ['map','normalMap','roughnessMap','metalnessMap','emissiveMap'].forEach(key=>shrinkTex(mt[key]));
+    if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
+    mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
+    if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }
+    mt.metalness = 0; });
+}
+function realMixer(m, clips, k){
+  const mix = new THREE.AnimationMixer(m), acts = {};
+  for(const [key, name] of Object.entries(REAL_CLIP)){
+    let clip = THREE.AnimationClip.findByName(clips, name); if(!clip) continue;
+    if(Math.abs(k - 1) > .01){ clip = clip.clone(); const tr = clip.tracks.find(t=>t.name === 'pelvis.position'); if(tr) for(let i=0;i<tr.values.length;i++) tr.values[i] *= k; }
+    acts[key] = mix.clipAction(clip);
+  }
+  return { m, mix, acts, cur:null, k };
+}
+function extrasRealUpdate(t, dt){
+  for(const b of buddies){
+    const R = b.real; if(!R || !b.g.visible) continue;
+    let key = 'idle';
+    if(b.kind === 'dj') key = 'dance';
+    else if(b.kind === 'karaoke') key = b.away > .5 ? 'idle' : 'dance';
+    else if(b.kind === 'wash') key = b.seated ? (b.shy ? 'sitTalk' : 'sit') : b.shy ? 'talk' : 'idle';
+    realPlay(b, key); R.mix.update(dt);
+  }
+}
 function attachReal(c, m, clips, bossHip){
   const g = c.b.g, hip = restHip(m), k = hip / bossHip;
   m.rotation.y = Math.PI;   // the models face +z, the people here face -z
   m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled = false;
-    const mt = o.material; if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
+    const mt = o.material; ['map','normalMap','roughnessMap','metalnessMap','emissiveMap'].forEach(key=>shrinkTex(mt[key]));
+    if(mt.map && (mt.transparent || mt.alphaTest)){ mt.transparent = false; mt.alphaTest = .45; mt.depthWrite = true; }
     // the party is dark: a little self-light from their own colours keeps faces and clothes readable
     mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
     if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }   // beards: near-black like their hair
@@ -1781,10 +1894,12 @@ function charsUpdate(t, dt){
   }
 }
 // name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
+// Names are a guessing game: no tags over the heads, "Talk" without a name, "???" in the talk box. true = show them again.
+const SHOW_NAMES = false;
 function charLabels(){
   const walking = mode === 'walk';
   for(const c of chars){
-    let vis = !c.hidden;
+    let vis = SHOW_NAMES && !c.hidden;
     if(vis){
       c.tag.getWorldPosition(_lp); const camD = camera.position.distanceTo(_lp);
       if(walking){
@@ -1801,7 +1916,7 @@ function charLabels(){
 const talkPrompt = document.getElementById('talk-prompt'), talkBox = document.getElementById('talk-box');
 const talkName = talkBox.querySelector('.talk-name'), talkText = talkBox.querySelector('.talk-text'), talkOpts = talkBox.querySelector('.talk-opts');
 let convo = null, nearChar = null;
-const tagName = c => c.name === 'BOSS' ? '👑 BOSS' : c.name;
+const tagName = c => !SHOW_NAMES ? '???' : c.name === 'BOSS' ? '👑 BOSS' : c.name;
 const doingLine = c => { const a = (c.state === 'home' ? c.home : c.at || c.home).act; const L = CH_LINES.doing || {}; return pickOne(L[a] || L.chat || ['Party eka set! 🎄']); };
 function talkSay(text, opts){
   convo.full = text; convo.shown = 0; convo.opts = opts;
@@ -1828,7 +1943,7 @@ function openTalk(c){
 function closeTalk(){ if(!convo) return; convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
-  if(!convo){ if(nearChar) openTalk(nearChar); return; }
+  if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
   if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; }   // skip the typing
   if(convo.end) closeTalk();
 }
@@ -1846,16 +1961,18 @@ function talkUpdate(t, dt){
     if(convo.shown >= convo.full.length && talkOpts.hidden && convo.opts.length) talkShowOpts();
     return;
   }
-  // nearest person in front of you, close enough to talk
+  // nearest person in front of you, close enough to talk (or a quiz note you're looking at, if that's closer)
   nearChar = null;
+  let best = 2.4;
   if(walking){
-    let best = 2.4;
     for(const c of chars){ if(c.hidden || c.state === 'walk') continue;
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
-  if(nearChar){ const lbl = `Talk to ${tagName(nearChar)}`; if(talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.querySelector('.n').textContent = lbl; } }
-  if(talkPrompt.hidden !== !nearChar) talkPrompt.hidden = !nearChar;
+  if(nearChar && nearNote && nearNoteD < best) nearChar = null;   // the note wins
+  const lbl = nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
+  if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
+  if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
 // keys while the map has focus (called from the map keydown handler)
 function talkKey(k){
@@ -1866,6 +1983,7 @@ function talkKey(k){
     return false;
   }
   if(nearChar && (k === 't' || k === 'enter')){ openTalk(nearChar); return true; }
+  if(nearNote && !talkPrompt.hidden && (k === 't' || k === 'enter')){ Quiz.open(nearNote.q.id); return true; }
   return false;
 }
 
@@ -1935,17 +2053,24 @@ function quizHit(){
   if(mode === 'walk'){ const w = ray.intersectObjects(occluders, false)[0]; if(w && w.distance < h.distance - .6) return null; }
   return h.object.userData.quiz;
 }
-// walk right up to a card (a note: standing in front of it, looking at it) and its question pops up
+// walk up to a note, stand in front of it and look at it: a "Read the note" prompt shows (the talk prompt, T / Enter
+// or tap opens it). Nothing opens by itself, so walking along a wall never pops a question up.
+let nearNote = null, nearNoteD = 0;
+const NOTE_REACH = 1.9;
 function quizProximity(){
+  nearNote = null;
   if(!quizMarkers.length || Quiz.isOpen() || (walkTo && walkTo.teleport)) return;
-  if(quizPending){ const m = quizPending; quizPending = null; if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 3) return Quiz.open(m.q.id); }
-  if(quizCooldown){ if(Math.hypot(quizCooldown.x-player.pos.x, quizCooldown.z-player.pos.z) > 1.6) quizCooldown = null; else return; }
+  if(quizPending){ const m = quizPending; quizPending = null; if(m.g.visible && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 3) return Quiz.open(m.q.id); }   // tapped from afar: glided here
+  if(mode !== 'walk' || !entered) return;
+  let best = NOTE_REACH;
   for(const m of quizMarkers){
     if(!m.g.visible) continue;
-    const dx = player.pos.x-m.pos.x, dz = player.pos.z-m.pos.z, d = Math.hypot(dx, dz);
-    if(d >= QUIZ_TOUCH) continue;
-    if(m.face && (dx*m.face.x + dz*m.face.z < 0 || dx*Math.sin(player.yaw) + dz*Math.cos(player.yaw) < d*.5)) continue;   // behind it, or just walking past
-    Quiz.open(m.q.id); return;
+    const dx = m.pos.x-player.pos.x, dz = m.pos.z-player.pos.z, d = Math.hypot(dx, dz);
+    if(d >= best) continue;
+    if(m.face && -(dx*m.face.x + dz*m.face.z) < .15) continue;                              // behind it / beside its wall
+    if(d > .35 && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) > .6) continue;       // not looking at it
+    if(d > .6 && !clearSight(player.pos, new THREE.Vector3(m.pos.x - dx/d*.3, 0, m.pos.z - dz/d*.3), [1.6])) continue;   // a wall in between
+    best = d; nearNote = m; nearNoteD = d;
   }
 }
 const sightRay = new THREE.Raycaster();
@@ -2022,16 +2147,20 @@ document.getElementById('start-walk').addEventListener('click', ()=>{
 
 /* --- graphics quality: auto (device + frame rate) with a manual High / Low switch --- */
 const qualityBtn = document.getElementById('quality-btn');
+// Phones have no switch: they start on High tuned for phones (small pictures, no shadows, pixel ratio 1.5) and drop to
+// Low by themselves (remembered in 'mapQualityPhone') if the frame rate is too low or the GPU runs out of memory.
 let quality = null, manualQuality = false, fpsWatch = null;
-try { const q = localStorage.getItem('mapQuality'); if(q==='high' || q==='low'){ quality = q; manualQuality = true; } } catch(e){}
+const QKEY = isTouch ? 'mapQualityPhone' : 'mapQuality';
+if(isTouch){ try { if(localStorage.getItem(QKEY) === 'low') quality = 'low'; } catch(e){} quality = quality || 'high'; }
+else try { const q = localStorage.getItem(QKEY); if(q==='high' || q==='low'){ quality = q; manualQuality = true; } } catch(e){}
 if(!quality){
-  const weak = isTouch || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
   quality = weak ? 'low' : 'high';
 }
 function setQuality(q, manual){
   quality = q; const hi = q==='high';
-  renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : 1.25));
-  renderer.shadowMap.enabled = hi; key.castShadow = hi;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? (isTouch ? 1.5 : 2) : 1.25));   // phones: 1.5 is sharp enough and much lighter
+  const shadows = hi && !isTouch; renderer.shadowMap.enabled = shadows; key.castShadow = shadows;   // phones: no shadows
   decorLights.forEach(l=>l.visible = hi);
   buddies.forEach(b=>b.g.visible = b.char ? !b.char.hidden : hi || !b.extra);   // Low: fewer extra people (the named characters always come)
   hemi.intensity = hi ? .85 : 1.7;   // High: a bit dimmer so the club + room lights stand out
@@ -2039,9 +2168,17 @@ function setQuality(q, manual){
   if(hi && mapSeen) loadRealPeople();   // real-looking people only on High (Low keeps the light cartoon people)
   scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate = true); });
   qualityBtn.innerHTML = `⚙ <span class="t">Graphics: </span>${hi ? 'High' : 'Low'}`;
-  if(manual){ manualQuality = true; try { localStorage.setItem('mapQuality', q); } catch(e){} }
+  if(manual || isTouch){ if(!isTouch) manualQuality = true; try { localStorage.setItem(QKEY, q); } catch(e){} }   // phones remember an automatic drop to Low
   resize();
 }
+// the phone's GPU gave up (out of memory): remember Low and offer a reload instead of a frozen black map
+renderer.domElement.addEventListener('webglcontextlost', e=>{
+  e.preventDefault();
+  try { localStorage.setItem(QKEY, 'low'); } catch(err){}
+  toast('The 3D map was too heavy for this phone 😅 Reloading on Low graphics…');
+  setTimeout(()=>location.reload(), 2500);
+});
+if(isTouch) qualityBtn.style.display = 'none';   // phones: no High / Low switch (automatic)
 qualityBtn.addEventListener('click', ()=>{ setQuality(quality==='high' ? 'low' : 'high', true); toast(quality==='high' ? 'Graphics: High ✨' : 'Graphics: Low (smoother) 🚀'); });
 
 /* --- resize (also catches full screen and the phone overlay) --- */
@@ -2105,14 +2242,14 @@ function animate(){
   buddiesUpdate(t, dt);
   charsUpdate(t, dt);
   talkUpdate(t, dt);
-  realUpdate(t, dt);
+  realUpdate(t, dt); extrasRealUpdate(t, dt);
   quizMarkers.forEach(m=>{ if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
   // first seconds after entering: drop to Low graphics if this device can't keep up
   if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
     if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;
-      if(fps < 40 && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }
+      if(fps < (isTouch ? 24 : 40) && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }   // phones: a lower bar, they run fine at 30
   renderer.render(scene,camera);
   labelRenderer.render(scene,camera);
 }
