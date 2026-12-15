@@ -44,3 +44,22 @@ in `REAL_MODELS` in `map/map.js`.
 
 The 8 from the first crew who got new looks on 15 Dec (Thusitha, Varuna, Sanjula, Suraj, Dineth, Anurudda, Deshika, Kalana:
 shirts, beards, specs; `chars.json` updated) were rebuilt with `team.py` too, after taking their old `.rig` out of the scene.
+
+## The people studio: checking and changing looks (16 Dec)
+
+`people/studio.html` (run `tools/serve.ps1`, open http://localhost:8765/people/studio.html) shows each person's model, one
+at a time (←/→ = next), with a height ruler (5'5", 5'8", 5'10", 6'; the gold line is the wanted height) and the look options:
+height, body size (slim / mid / fat), skin (ebony / tan / blonde), hair, beard (full / half / no beard), specs, watch
+(watch / smart watch / no watch), earbuds, cap (no cap / cap / hat), top (men: shirt / t-shirt; ladies: frock / blouse),
+sleeves, colour, and a note. The model's real height is measured on load; a model more than 3 cm off gets its measured
+height as the "built" value, so it shows up for a rebuild. Red dot = the wanted look differs from the built one.
+"Save" writes `people/blender/looks.json` (`built` = how the models are, `want` = how they should be).
+
+Then, with Blender open (crew scene + MCP add-on): `powershell -File people\blender\looks.ps1` rebuilds everyone marked
+(or `looks.ps1 Varuna Navoda`), with `looks.py`: MPFB body fitted to the wanted height (secant steps on MPFB's height,
+±4 mm), skin + face mix, hair asset, clothes (`make` / `woman`), beard + specs (`beards.py`), and the small things made
+in Blender: watch / smart watch on the left wrist, earbuds, a cap; the hat is MPFB's fedora. A look that was not changed
+keeps the person's old recipe. It exports `<name>.glb` and sets `built` = `want` in looks.json. Not done here: BOSS (carries
+the shared clips) and Chanaka (`chanaka.py`); ladies' sleeves; a frock is the blouse + skirt in one colour.
+Hair: short = short02, mid short = short04, curly mid short / curly mid long = afro01, mid long = bob01, long = long01,
+curly long = braid01, ponytail = ponytail01 (ladies), full bald = none. Under a cap, long hair becomes short02.

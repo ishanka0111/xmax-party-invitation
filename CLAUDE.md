@@ -20,6 +20,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   - `map/map.js`: the 3D map, a `<script type="module">` (Three.js). Keep page features out of it so the page still
     works if Three.js can't load (the module sets `window.mapReady`; otherwise a fallback card appears in the map).
   - `people/characters.js` (character data + dialog lines): plain data script loaded before the page script.
+  - `people/studio.html`: the people studio (team tool, not linked from the site): each real-looking model one at a time with
+    a height ruler and the look options; Save writes `people/blender/looks.json` (only through `tools/serve.ps1` on this
+    computer), `people/blender/looks.ps1` rebuilds the changed people in Blender (see `people/blender/README.md`).
   - `api/`: the quiz API (Vercel serverless functions, plain Node, no npm packages) + `api/_quiz.js` = questions,
     answers and schedule (also loaded by the page in offline mode). `vercel.json` blocks direct downloads of `api/_*`.
 - Team split (one owner per file, to avoid merge conflicts): Anurudda = `people/characters.js` (characters, dialogs),
