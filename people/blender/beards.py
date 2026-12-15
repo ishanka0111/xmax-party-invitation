@@ -1,8 +1,8 @@
 import bpy, bmesh, math, numpy as np
 from mathutils import Vector, Matrix
 BEARD = {'Era':'short','Thusitha':'short','Chamod':'full','Varuna':'short','Sanjula':'short','Prasan':'short','Suraj':'short',
-         'Dineth':'short','Anurudda':'short','Duka':'trim','Deshika':'short','Kalana':'short'}
-SPECS = ['BOSS','Thilina','Dineth','Deshika']
+         'Dineth':'short','Anurudda':'short','Duka':'trim','Deshika':'short','Kalana':'short','Eranga':'short'}
+SPECS = ['BOSS','Thilina','Dineth','Deshika','Eranga']
 def bbox(o):
     ws = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices]); return ws.min(0), ws.max(0)
 qb = bpy.data.objects['QB_Hair_Beard']; qe = bpy.data.objects['QM_Eyes']

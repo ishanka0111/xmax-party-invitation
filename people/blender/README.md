@@ -9,7 +9,7 @@ The scripts are sent to a running Blender through the "MCP for Blender" add-on (
 
 Order (paths inside the scripts point at the original download/scratch folders: fix them first):
 
-1. `crew.py` builds all 15 men from `chars.json` (build, age, top, colour) on MPFB's `game_engine` rig
+1. `crew.py` builds all 17 men from `chars.json` (build, age, top, colour, optional `skin` = an MPFB skin, e.g. Shamendra: `young_asian_male`, fair) on MPFB's `game_engine` rig
    (same bone names as the Quaternius clips). Then `jeans.py` (darker denim) and `tops.py` (T-shirt colour
    from texture area, no logo).
 2. `reimp.py` imports UAL1_Standard.glb, `retarget.py` (TARGET = "BOSS.rig") bakes the MP_* clips onto BOSS
@@ -20,11 +20,14 @@ Order (paths inside the scripts point at the original download/scratch folders: 
 
 4. Beards + specs: `beards.py` (helpers + specs built from the eye positions), `beards2.py` (Quaternius CC0 beard snapped
    onto each face, thickness full 100% / trim 60% / short 40%), `beards3.py` (thinner beard pictures), `pack.py`
-   (pack edited pictures so the exporter uses them), then `exp2.py` re-exports all 15 without changing materials.
+   (pack edited pictures so the exporter uses them), then `exp2.py` re-exports all 17 without changing materials.
    The page darkens beard materials itself (`attachReal`).
 
-5. `extras.py` builds + exports the anonymous extras (no names, no real faces) as `extra-*.glb`: the Trio, DJ (fedora), two
-   sleepers, one per washroom, the two Mic Tyson elves (green top, red trousers; the page adds the elf hat + the mic).
+5. `extras.py` builds + exports the extras: the sleepers Sanduni + Shanada (`sanduni.glb`, `shanada.glb`), one per washroom and
+   the Trio (`extra-*.glb`). The Mic Tysons are Dineth + Eranga from the crew (the page adds the mic).
    The first ladies (dress code: red / black blouse, black skirt, `female_elegantsuit01`) are here.
+6. `chanaka.py` builds + exports Chanaka, the DJ (fedora): the T-shirt loses its sleeves (arm-cut, denim picture) and
+   the left forearm gets a tattoo, built as ink-shaped skin (a fine copy of the forearm skin with its own bone weights;
+   MPFB keeps the body shape in shape keys, so the copy takes the mixed shape, not the bare basis).
 
 Still to do: AirPods, watch, necklace, ring (too small to see); the named ladies.

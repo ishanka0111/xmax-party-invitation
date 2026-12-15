@@ -26,8 +26,8 @@ labelRenderer.domElement.style.inset = '0';
 document.getElementById('labels').appendChild(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0B0710);
-scene.fog = new THREE.Fog(0x0B0710, 60, 120);
+scene.background = new THREE.Color(0x160B14);   // golden-hour evening: a warm dusk tint behind the club
+scene.fog = new THREE.Fog(0x160B14, 60, 120);
 
 const camera = new THREE.PerspectiveCamera(45, host.clientWidth/host.clientHeight, 0.1, 200);
 camera.position.set(0, 50, 34);
@@ -45,10 +45,10 @@ controls.minDistance = 5; controls.maxDistance = 90;
 controls.autoRotate = false;
 controls.target.set(0, 0, 3);
 
-const hemi = new THREE.HemisphereLight(0x9988ff, 0x332244, 1.0); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xFFB88A, 0x3A2038, 1.0); scene.add(hemi);   // warm evening sky, plum floor bounce
 const decorLights = [];                         // room lights that are switched off on Low graphics
-const key = new THREE.DirectionalLight(0xffe2b0, 1.1);
-key.position.set(8, 16, 10); key.castShadow = true; key.shadow.mapSize.set(1024,1024);
+const key = new THREE.DirectionalLight(0xFFB15C, 1.5);   // low golden-hour sun from the street side (left windows)
+key.position.set(-20, 9, 6); key.castShadow = true; key.shadow.mapSize.set(1024,1024);
 Object.assign(key.shadow.camera, { left:-22, right:22, top:22, bottom:-22 });
 scene.add(key);
 
@@ -72,7 +72,7 @@ const PLAN = [
   { id:'vip2',    label:'VIP ROOM 2',    type:'vip',     x:120, y:0,   w:120, h:90,  door:'z+' },
   { id:'vip4',    label:'VIP ROOM 4',    type:'vip',     x:0,   y:160, w:120, h:90,  door:'x+' },
   { id:'vip3',    label:'VIP ROOM 3',    type:'vip',     x:0,   y:250, w:120, h:90,  door:'x+' },
-  { id:'vip5',    label:'VIP ROOM 5',    type:'vip',     x:370, y:150, w:100, h:90,  door:'z+' },   // right wall, under the dinner room, door onto the dance floor
+  { id:'vip5',    label:'VIP ROOM 5',    type:'vip',     x:370, y:150, w:100, h:90,  door:'x-', doorAt:222 },   // right wall, under the dinner room; door on the tree side, at the dance floor end
   { id:'dining',  label:'DINNER / BUFFET',   type:'dining',  x:240, y:0,   w:230, h:150, door:'x-', doorAt:120 },   // door on the hall side, below VIP 2
   { id:'bar',     label:'BAR',           type:'bar',     x:0,   y:340, w:120, h:165, door:'x+' },
   { id:'sitting', label:'SITTING AREA',  type:'sitting', x:155, y:200, w:120, h:260 },
@@ -123,8 +123,17 @@ box(FLOOR_W+1, .3, FLOOR_D+1, mat(0x1B1424), 0, -.15, 0);
 const grid = new THREE.GridHelper(Math.max(FLOOR_W,FLOOR_D), 46, 0x3A2A55, 0x241a33); grid.position.y = .01; scene.add(grid);
 const wallM = mat(0x3A2A55,{emissive:0x1C1033, emissiveIntensity:1}), WALL_H = 2.6, CEIL = 6.4;
 box(FLOOR_W, WALL_H, .3, wallM, 0, WALL_H/2, -FLOOR_D/2);                 // back wall (plan top)
-box(.3, WALL_H, FLOOR_D, wallM, -FLOOR_W/2, WALL_H/2, 0);                  // left wall (entrance side)
-box(.3, WALL_H, FLOOR_D, wallM,  FLOOR_W/2, WALL_H/2, 0);                  // right wall
+// street windows: floor-to-ceiling glass in place of the side walls (plan px along the wall); built after the decor kit
+const WINDOWS = { left:[[160, 505]], right:[[150, 240]] };   // left: VIP 4, VIP 3, bar · right: VIP 5
+const planZ = py => (py - PH/2)*K;
+function solidSide(side, y0, h, m, parent=scene){   // one side wall minus its windows
+  const x = (side==='left' ? -1 : 1) * FLOOR_W/2, out = []; let a = 0;
+  const seg = (p0, p1) => out.push(box(.3, h, (p1-p0)*K, m, x, y0 + h/2, planZ((p0+p1)/2), parent));
+  for(const [s, e] of WINDOWS[side]){ if(s > a) seg(a, s); a = e; }
+  if(a < PH) seg(a, PH);
+  return out;
+}
+solidSide('left', 0, WALL_H, wallM); solidSide('right', 0, WALL_H, wallM);   // left = entrance side
 box(FLOOR_W-.6, .08, .08, glow(0xFF2E88, 3), 0, WALL_H-.1, -FLOOR_D/2 + .2);
 box(.08, .08, FLOOR_D-.6, glow(0x22D3EE, 3), -FLOOR_W/2 + .2, WALL_H-.1, 0);
 box(.08, .08, FLOOR_D-.6, glow(0xA855F7, 3),  FLOOR_W/2 - .2, WALL_H-.1, 0);
@@ -136,8 +145,7 @@ const upperM = mat(0x2C1F44,{emissive:0x150B28, emissiveIntensity:1});
 const UP_H = CEIL - WALL_H;
 const upperWalls = [
   box(FLOOR_W, UP_H, .3, upperM, 0, WALL_H+UP_H/2, -FLOOR_D/2, walkOnly),
-  box(.3, UP_H, FLOOR_D, upperM, -FLOOR_W/2, WALL_H+UP_H/2, 0, walkOnly),
-  box(.3, UP_H, FLOOR_D, upperM,  FLOOR_W/2, WALL_H+UP_H/2, 0, walkOnly),
+  ...solidSide('left', WALL_H, UP_H, upperM, walkOnly), ...solidSide('right', WALL_H, UP_H, upperM, walkOnly),
   box(FLOOR_W, CEIL, .3, wallM, 0, CEIL/2, FLOOR_D/2, walkOnly),              // front wall (plan bottom)
 ];
 { const c = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, FLOOR_D), mat(0x1A1030,{emissive:0x110920, emissiveIntensity:1, side:THREE.DoubleSide}));
@@ -155,12 +163,12 @@ const upperWalls = [
 
 /* entrance: gap is faked with a glowing arch + red carpet on the back wall */
 const ent = new THREE.Group(); ent.position.copy(toW(ENTRANCE.x, ENTRANCE.y)); ent.position.x += .2; ent.rotation.y = Math.PI/2; scene.add(ent);
-box(3.4, WALL_H+.2, .04, new THREE.MeshBasicMaterial({color:0x1B2A5E}), 0, WALL_H/2+.1, 0, ent);   // night sky seen through the open doorway
-[-1,1].forEach(s=>{   // two door leaves swung open into the hall
-  const leaf = new THREE.Group(); leaf.position.set(s*1.65, 0, .1); leaf.rotation.y = s*1.2; ent.add(leaf);
-  box(1.6, WALL_H, .08, mat(0x8A2232,{emissive:0x2A0610, emissiveIntensity:1}), -s*.8, WALL_H/2, 0, leaf);
-  box(.06, .06, .3, glow(0xFFC857,3), -s*1.4, 1.1, .08, leaf);
-});
+{ // golden-hour sky seen through the open doorway (canvas gradient, low sun glow near the bottom)
+  const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#3B2A6E'); gr.addColorStop(.45, '#C8576A'); gr.addColorStop(.78, '#FF9A4D'); gr.addColorStop(1, '#FFD27A');
+  x.fillStyle = gr; x.fillRect(0, 0, 4, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  box(3.4, WALL_H+.2, .04, new THREE.MeshBasicMaterial({ map:t, toneMapped:false }), 0, WALL_H/2+.1, 0, ent);
+}   // the two door leaves (frosted glass) are built after frostedGlass() below
 box(.25, WALL_H+.6, .5, glow(0xFFC857, 2.5), -1.8, (WALL_H+.6)/2, 0, ent);
 box(.25, WALL_H+.6, .5, glow(0xFFC857, 2.5),  1.8, (WALL_H+.6)/2, 0, ent);
 box(3.85, .25, .5, glow(0xFFC857, 2.5), 0, WALL_H+.6, 0, ent);
@@ -186,6 +194,15 @@ function frostedGlass(tint){
     roughness:.12, metalness:.1, transparent:true, alphaMap:frostTex, depthWrite:false }), { userData:{ glass:true } }));
   return glassCache.get(tint);
 }
+// entrance: two frosted-glass door leaves swung open into the hall, aluminium frame, gold pull handles
+[-1,1].forEach(s=>{
+  const leaf = new THREE.Group(); leaf.position.set(s*1.65, 0, .1); leaf.rotation.y = s*1.2; ent.add(leaf);
+  box(1.5, WALL_H-.1, .04, frostedGlass(0xFFE4BF), -s*.8, WALL_H/2, 0, leaf).castShadow = false;
+  [[1.6, .07, -s*.8, WALL_H-.02], [1.6, .1, -s*.8, .05]].forEach(([w, h, x, y])=>box(w, h, .07, frameM, x, y, 0, leaf));   // top + bottom rails
+  [-s*.02, -s*1.58].forEach(x=>box(.06, WALL_H, .07, frameM, x, WALL_H/2, 0, leaf));                                 // stiles
+  box(.04, .7, .04, glow(0xFFC857,3), -s*1.4, 1.1, .09, leaf); box(.04, .7, .04, glow(0xFFC857,3), -s*1.4, 1.1, -.09, leaf);   // pull handles
+});
+
 // four walls with a door gap on one side: 'z+' (front), 'z-' (back), 'x+' (right), 'x-' (left)
 function lowWalls(g, sx, sz, m, h=1.4, door='z+', gap=1.6, trim){
   const side = (len, horiz, pos, hasDoor) => {
@@ -213,6 +230,56 @@ const INST = {};
 const _iq = new THREE.Quaternion(), _ie = new THREE.Euler(), _is = new THREE.Vector3(), _ip = new THREE.Vector3();
 function put(kind, x, y, z, ry=0, s=1, color){ (INST[kind] ||= []).push({ m:new THREE.Matrix4().compose(_ip.set(x,y,z), _iq.setFromEuler(_ie.set(0,ry,0)), Array.isArray(s) ? _is.fromArray(s) : _is.set(s,s,s)), color }); }
 const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.position.y + y, g.position.z + z, ry, s, color);
+
+/* ---- street windows (WINDOWS): glass with aluminium mullions and a frosted band at desk height, and the real view
+   from the office (assets/opt/office-view.jpg) on a big backdrop outside. The upper glass and the view are walk mode
+   only (in bird's-eye the backdrop would stand over the floor plan). ---- */
+{
+  const c = document.createElement('canvas'); c.width = 8; c.height = 256; const x = c.getContext('2d');
+  const band = (lo, hi) => [(WALL_H-hi)/WALL_H, (WALL_H-lo)/WALL_H];   // heights (m) → canvas rows (top = top of the glass)
+  const [b0, b1] = band(.85, 1.35), gr = x.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#262626'); gr.addColorStop(b0 - .01, '#262626'); gr.addColorStop(b0, '#c4c4c4'); gr.addColorStop(b1, '#c4c4c4'); gr.addColorStop(b1 + .01, '#303030'); gr.addColorStop(1, '#303030');
+  x.fillStyle = gr; x.fillRect(0, 0, 8, 256);
+  x.fillStyle = '#eeeeee'; [b0 + .02, b1 - .03].forEach(f=>x.fillRect(0, f*256, 8, 2));   // etched lines
+  const glassM = new THREE.MeshStandardMaterial({ color:0xCFE6F5, emissive:0x1A2A38, roughness:.05, metalness:.2, transparent:true,
+    alphaMap:new THREE.CanvasTexture(c), depthWrite:false });
+  const upGlassM = new THREE.MeshStandardMaterial({ color:0xCFE6F5, emissive:0x1A2A38, roughness:.05, metalness:.2, transparent:true, opacity:.14, depthWrite:false });
+  // the photo is a cloudy afternoon: graded on a canvas into a golden-hour evening (warm multiply, darker street,
+  // a low sun glow on the horizon) once it has loaded
+  const vc = document.createElement('canvas'); vc.width = 1024; vc.height = 768;
+  const viewTex = new THREE.CanvasTexture(vc); viewTex.colorSpace = THREE.SRGBColorSpace; viewTex.anisotropy = 4;
+  const img = new Image(); img.onload = () => {
+    const x = vc.getContext('2d'), w = vc.width, h = vc.height;
+    x.drawImage(img, 0, 0, w, h);
+    x.globalCompositeOperation = 'multiply';
+    let g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#B07AA8'); g.addColorStop(.3, '#FFB070'); g.addColorStop(.42, '#FFC27A'); g.addColorStop(.6, '#D08458'); g.addColorStop(1, '#7A4A48');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'screen';   // sun glow just above the rooftops
+    g = x.createRadialGradient(w*.62, h*.42, 0, w*.62, h*.42, w*.45);
+    g.addColorStop(0, 'rgba(255,190,110,.75)'); g.addColorStop(.35, 'rgba(255,140,70,.3)'); g.addColorStop(1, 'rgba(255,120,60,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'source-over'; viewTex.needsUpdate = true;
+  };
+  img.src = 'assets/opt/office-view.jpg';
+  const viewM = new THREE.MeshBasicMaterial({ map:viewTex, fog:false, toneMapped:false });
+  const lowF = [], upF = [], bar = (arr, w, h, d, px, py, pz) => arr.push(new THREE.BoxGeometry(w, h, d).translate(px, py, pz));
+  for(const side of ['left', 'right']) for(const [s, e] of WINDOWS[side]){
+    const sg = side==='left' ? -1 : 1, wx = sg*FLOOR_W/2, len = (e - s)*K, zc = planZ((s + e)/2);
+    const g = box(.05, WALL_H, len, glassM, wx, WALL_H/2, zc); g.castShadow = false;   // also the collider
+    box(.05, UP_H, len, upGlassM, wx, WALL_H + UP_H/2, zc, walkOnly).castShadow = false;
+    // frame: sill, transom at wall height, head at the ceiling, a mullion every ~1.6 m
+    bar(lowF, .14, .1, len, wx, .05, zc); bar(lowF, .14, .08, len, wx, WALL_H, zc); bar(upF, .14, .08, len, wx, CEIL - .06, zc);
+    const n = Math.max(1, Math.round(len/1.6));
+    for(let i=0;i<=n;i++){ const z = zc - len/2 + len*i/n; bar(lowF, .1, WALL_H, .07, wx, WALL_H/2, z); bar(upF, .1, UP_H, .07, wx, WALL_H + UP_H/2, z); }
+    // the view: the photo (left 80%, without the mullion in the shot) on a backdrop 7 m out, horizon a little above eye height (1.95)
+    const D = 7, W = len + 10, H = W / (1600*.8/1200), geo = new THREE.PlaneGeometry(W, H), uv = geo.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setX(i, uv.getX(i)*.8);
+    const v = new THREE.Mesh(geo, viewM); v.position.set(wx + sg*D, 1.95 - (.5 - .4)*H, zc); v.rotation.y = -sg*Math.PI/2; walkOnly.add(v);
+  }
+  const fm = (arr, parent) => { const m = new THREE.Mesh(mergeGeometries(arr), frameM); m.castShadow = false; parent.add(m); };
+  fm(lowF, scene); fm(upF, walkOnly);
+}
 const lathe = (pts, seg=16) => new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)), seg);
 const glassMat = new THREE.MeshStandardMaterial({ color:0xE6F4FF, transparent:true, opacity:.38, roughness:.05, metalness:.3, depthWrite:false });
 const KINDS = {
@@ -382,7 +449,7 @@ const builders = {
     putL(g,'wine', .18,.355,tz+.08, 0); putL(g,'wineFill', .18,.355,tz+.08, 0); putL(g,'wine', .6,.355,tz-.15, 0);
     vaseAt(g.position.x+.64, .355, g.position.z+tz+.16, .8, 0xFFC857);
     // office corner on the left wall: desk, laptop, desk lamp, office chair
-    const desk = new THREE.Group(); desk.position.set(-sx/2+.55, 0, tvRoom ? -.2 : .55); g.add(desk);
+    const desk = new THREE.Group(); desk.position.set(-sx/2+.55, 0, tvRoom ? -.2 : r.door==='x-' ? -1 : .55); g.add(desk);   // clear of a door on the left wall
     const wood = mat(0x8B6B4A, { roughness:.5 }), dark = mat(0x22242A, { roughness:.4 });
     box(.7, .05, 1.5, wood, 0, .75, 0, desk);                                       // desk top
     [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>box(.05, .72, .05, dark, a*.3, .36, b*.68, desk));
@@ -471,7 +538,7 @@ const builders = {
     vaseAt(g.position.x, 1.2, g.position.z + cz - .1, .9);
     // the bar's laptop (playlist + tab), screen to the barman: a note on the back of the lid, facing the room
     hideAt('bar-laptop', laptopAt(g, 1.0, 1.2, cz-.05, Math.PI), .11, .12, -.014, { note:.1, ry:Math.PI });
-    const bArt = picture(art(0), 1.3, .9, g.position.x - sx/2 + .2, 1.75, g.position.z + sz*.22, Math.PI/2, 0x111111);   // left (outer) wall
+    const bArt = picture(art(0), 1.3, .9, g.position.x + sx*.2, 1.75, g.position.z + sz/2 - .2, Math.PI, 0x111111);   // front wall (the outer wall is a window)
     hideAt('bar-art', bArt, .42, -.2, .03, { note:.15 });
     hideAt('bar-counter', g, -.95, 1.205, cz-.05);
     // high tables in front of the counter
@@ -607,32 +674,6 @@ PLAN.forEach(r=>{
 });
 const bar = groups.bar, dj = groups.dj, dance = groups.dance, dining = groups.dining;
 
-/* ---- the bar's name, 'සිහින Villa', as a neon sign on top of its glass wall facing the hall (x+ side, above the door) ---- */
-{
-  const r = PLAN.find(p=>p.id==='bar'), { sx } = zoneBox(r);
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 320;
-  const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const SIN = "'Nirmala UI','Noto Sans Sinhala','Iskoola Pota','Noto Serif Sinhala',sans-serif";
-  function draw(){
-    x.clearRect(0, 0, 1024, 320);
-    x.fillStyle = 'rgba(14,8,20,.92)'; x.beginPath(); x.roundRect(10, 10, 1004, 300, 60); x.fill();
-    x.lineWidth = 10; x.strokeStyle = '#FFC857'; x.shadowColor = '#FFC857'; x.shadowBlur = 30; x.stroke();
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    const neon = (txt, font, col, y) => { x.font = font; x.fillStyle = '#fff'; x.shadowColor = col;
-      [40, 20, 6].forEach(b=>{ x.shadowBlur = b; x.fillText(txt, 512, y); }); x.shadowBlur = 0; x.fillStyle = col; x.globalAlpha = .35; x.fillText(txt, 512, y); x.globalAlpha = 1; };
-    neon('සිහින', `700 150px ${SIN}`, '#FF2E88', 132);
-    neon('V I L L A', `800 64px 'Unbounded',${SIN}`, '#22D3EE', 248);
-    tex.needsUpdate = true;
-  }
-  draw(); if(document.fonts) document.fonts.ready.then(draw);   // redraw once the web font has loaded
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.MeshBasicMaterial({ map:tex, transparent:true, toneMapped:false }));   // one-sided: readable from the hall
-  const z = bar.position.z + doorOff(r);   // centred over the door
-  sign.position.set(bar.position.x + sx/2 + .07, WALL_H + .55, z); sign.rotation.y = Math.PI/2;   // faces +x, into the hall
-  scene.add(sign);
-  [-1,1].forEach(s=>box(.05, .5, .05, mat(0x2A2A30,{metalness:.7}), bar.position.x + sx/2, WALL_H + .1, z + s*1.2));   // brackets on the wall top
-  const gl = new THREE.PointLight(0xFF2E88, 3, 5); gl.position.set(bar.position.x + sx/2 + .8, WALL_H + .4, z); scene.add(gl); decorLights.push(gl);
-}
-
 /* ---- CHRISTMAS TREE ---- */
 const tree = new THREE.Group(); tree.position.copy(toW(TREE_AT.x, TREE_AT.y)); scene.add(tree);
 cyl(.25,.3,.8,mat(0x5A3A22),0,.4,0,tree,10);
@@ -682,7 +723,7 @@ const chevrons = [];
   // plants (solid: you walk round them)
   [[105,102],[461,490]].forEach(([x,y])=>plantAt(x, y, .9));
   // balloon bunches
-  balloonsAt(105, 150); balloonsAt(250, 190, [0xFF2E88,0xFFC857,0x22D3EE,0xFFFFFF]); balloonsAt(235, 590, [0xA855F7,0xFFC857,0x39FF88]); balloonsAt(25, 488);
+  balloonsAt(150, 175); balloonsAt(300, 160, [0xFF2E88,0xFFC857,0x22D3EE,0xFFFFFF]); balloonsAt(235, 590, [0xA855F7,0xFFC857,0x39FF88]); balloonsAt(25, 488);
 }
 flushInstances();
 
@@ -703,20 +744,6 @@ const snowMat = new THREE.ShaderMaterial({
 const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false;
 scene.add(snow);
 
-/* ---- bobble heads in 3D ---- */
-function addHead(src, parent, pos, line, lying=false, lines=LINES){
-  const wrap=document.createElement('div');
-  const sc=document.createElement('div'); sc.className='hs'; wrap.appendChild(sc);   // scaled with camera distance
-  const d=document.createElement('div'); d.className='head3d'+(lying?' lying':''); sc.appendChild(d);
-  d.style.animationDelay = (Math.random()*2)+'s';
-  d.innerHTML = `<img src="${src}" alt=""><div class="bubble">${line}</div>`;
-  d.addEventListener('click', e => { e.stopPropagation(); const b=d.querySelector('.bubble'); b.textContent = rand(lines); toast(b.textContent); });
-  const o=new CSS2DObject(wrap); o.position.copy(pos); parent.add(o); return o;
-}
-addHead(FACES[0], groups.bar, new THREE.Vector3(0,2.6,1.6), "Cheers! 🥂");
-addHead(FACES[3], groups.dj, new THREE.Vector3(0,3,0), "DJ Chill in da house 🎧");
-addHead(FACES[1], groups.resting, new THREE.Vector3(-1.5,1.3,0), "Resting my eyes… zzz");
-addHead(FACES[2], groups.dance, new THREE.Vector3(1,.6,1), "Floor's comfy 😴", true);
 
 /* ---- camera fly-to ---- */
 const VIEWS = { overview:{ pos:[0,50,34], target:[0,0,3] } };
@@ -885,32 +912,187 @@ modeBtn.addEventListener('click', ()=>setMode(mode==='walk' ? 'map' : 'walk'));
 function walkFov(){ const a = camera.aspect; return a >= 1 ? 70 : Math.min(90, 70 + (1-a)*40); }
 function applyWalkCamera(){ camera.position.set(player.pos.x, EYE, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
 
-/* --- intro fly-through: over the hall, past the tree and dance floor, down to the entrance --- */
+/* --- intro title: 'SIHINA VILLA / PROUDLY PRESENTS' in real 3D letters (extruded + bevelled), gold metal (warm sunset reflection +
+   a top-to-bottom gold gradient), standing square in the entrance corridor. The intro camera backs through the gap between
+   the two words while the letters fly in and settles at START looking at them.
+   Font = three.js's own Helvetiker Bold from the same CDN; if it can't load, the intro
+   runs without it. Only visible during the intro. --- */
+const TITLE = { g:new THREE.Group(), letters:[], ready:false, w:0, gap:0, row0:.42 };
+TITLE.g.visible = false; scene.add(TITLE.g);
+(async()=>{
+  try{
+    const [{ FontLoader }, { TextGeometry }] = await Promise.all([import('three/addons/loaders/FontLoader.js'), import('three/addons/geometries/TextGeometry.js')]);
+    const font = await new FontLoader().loadAsync('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json');
+    // gold metal that matches the golden-hour light: the letters reflect a small warm sunset made on a canvas
+    // (dusk purple above, an orange-gold glow low down, a bright sun on the street side), not the plain room
+    const envC = document.createElement('canvas'); envC.width = 256; envC.height = 128; const ex = envC.getContext('2d');
+    const sky = ex.createLinearGradient(0, 0, 0, 128);
+    [[0, '#2A1838'], [.38, '#8A4A5C'], [.5, '#FFB15C'], [.56, '#FFD9A0'], [.64, '#7A3E2E'], [1, '#140A10']].forEach(([o, c])=>sky.addColorStop(o, c));
+    ex.fillStyle = sky; ex.fillRect(0, 0, 256, 128);
+    const sun = ex.createRadialGradient(64, 60, 0, 64, 60, 46);
+    sun.addColorStop(0, 'rgba(255,244,214,1)'); sun.addColorStop(.25, 'rgba(255,200,110,.85)'); sun.addColorStop(1, 'rgba(255,150,60,0)');
+    ex.fillStyle = sun; ex.fillRect(0, 0, 256, 128);
+    ex.fillStyle = 'rgba(255,215,140,.55)'; [150, 196, 232].forEach(x=>ex.fillRect(x, 50, 10, 24));   // warm lamps for sparkle
+    const envT = new THREE.CanvasTexture(envC); envT.mapping = THREE.EquirectangularReflectionMapping; envT.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envT).texture; pm.dispose(); envT.dispose();
+    const M = (c, e, ei, metal, rough) => new THREE.MeshStandardMaterial({ color:c, emissive:e, emissiveIntensity:ei, metalness:metal,
+      roughness:rough, envMap:env, envMapIntensity:1.6, vertexColors:true, transparent:true });
+    const goldF = M(0xFFC75A, 0x5A3200, .35, 1, .22), goldS = M(0xC88A2E, 0x3A1E00, .25, 1, .38);   // polished face, brushed sides
+    const cyanF = M(0xFFE2A8, 0x4A2E08, .3, 1, .25),  cyanS = M(0xB07A34, 0x2A1600, .2, 1, .4);      // the small line: pale champagne gold
+    const { glyphs, resolution } = font.data;
+    // wordGap widens the space so the camera fits through it
+    const line = (txt, size, depth, y, track, wordGap, mats, row) => {
+      const adv = ch => (glyphs[ch] || glyphs['?']).ha * size / resolution + track + (ch === ' ' ? wordGap : 0);
+      let x = -[...txt].reduce((w, ch)=>w + adv(ch), -track) / 2;
+      for(const ch of txt){
+        if(ch === ' '){ if(row === 0) TITLE.gap = x + adv(ch)/2; }
+        else {
+          const geo = new TextGeometry(ch, { font, size, depth, curveSegments:5, bevelEnabled:true, bevelThickness:depth*.3, bevelSize:size*.04, bevelSegments:3 });
+          geo.computeBoundingBox(); const bb = geo.boundingBox;
+          geo.translate(-(bb.min.x + bb.max.x)/2, -size/2, -depth/2);   // each letter spins around its own centre
+          // title-gold shading: bright at the top of each letter, deep amber at the foot, a light band just above the middle
+          const pos = geo.attributes.position, col = new Float32Array(pos.count*3);
+          for(let v=0; v<pos.count; v++){ const ny = (pos.getY(v) + size/2) / size, band = Math.exp(-(((ny - .62)/.1)**2))*.25;
+            const k = .5 + .5*ny + band; col[v*3] = k; col[v*3+1] = k*(.86 + .14*ny); col[v*3+2] = k*(.7 + .3*ny); }
+          geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+          const m = new THREE.Mesh(geo, mats), home = new THREE.Vector3(x + (adv(ch)-track)/2, y, 0);
+          m.position.copy(home); TITLE.g.add(m); TITLE.letters.push({ m, home, row, k:TITLE.letters.filter(l=>l.row===row).length });
+          TITLE.w = Math.max(TITLE.w, Math.abs(home.x)*2 + size);
+        }
+        x += adv(ch);
+      }
+    };
+    line('SIHINA VILLA', .52, .2, TITLE.row0, .05, .5, [goldF, goldS], 0);
+    line('PROUDLY PRESENTS', .17, .06, -.2, .07, 0, [cyanF, cyanS], 1);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1, .025, .025), Object.assign(M(0xFFC75A, 0x6A3C00, .5, 1, .2), { vertexColors:false }));
+    bar.position.y = .08; TITLE.g.add(bar); TITLE.line = bar;   // gold rule between the lines, drawn out from the middle
+    TITLE.ready = true;
+  }catch(e){ /* no font: the intro runs without the title */ }
+})();
+const backOut = t => { const c = 1.9; return 1 + (c+1)*(t-1)**3 + c*(t-1)**2; };
+// t = seconds since the title shot began: the big letters fly in one by one, spinning, then the small line rises in
+function titleUpdate(t, fade = 1){   // fade: 1 → 0 fades the whole title out
+  TITLE.g.visible = true;
+  for(const L of TITLE.letters){
+    const p = Math.min(1, Math.max(0, (t - .2 - L.row*.9 - L.k*(L.row ? .035 : .08)) / (L.row ? .45 : .7)));
+    const q = 1 - p;
+    L.m.position.set(L.home.x, L.home.y + (L.row ? -.25*q : .9*q), L.home.z + 2.2*q*(1-L.row));
+    L.m.rotation.set(L.row ? 0 : -q*1.2, L.row ? 0 : q*Math.PI*1.5, 0);
+    L.m.scale.setScalar(Math.max(.001, L.row ? p : backOut(p)));
+    L.m.visible = p > 0;
+  }
+  const show = Math.min(1, Math.max(0, (t - .15) / .5)) * fade;
+  TITLE.letters.forEach(L=>L.m.material.forEach(m=>{ m.opacity = show; }));
+  if(TITLE.line){ const p = Math.min(1, Math.max(0, (t - 1.1) / .6)); TITLE.line.scale.x = Math.max(.001, ease(p) * TITLE.w * .8); TITLE.line.material.opacity = fade; }
+}
+
+/* --- intro fly-through: one continuous camera move (no stops until the end), like a game's opening shot:
+   bird's-eye down to the Christmas tree, a quick turn round it, then backwards across the hall and into the
+   entrance corridor, through the gap between 'SIHINA' and 'VILLA', settling at START looking at the title --- */
 const skipBtn = document.getElementById('skip-intro');
 let intro = null;
-function startIntro(){
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// time → curve position: a monotone cubic through the key times, so the speed changes smoothly and never drops to
+// zero between the first and the last key (Fritsch-Carlson; slope 0 at both ends = a soft start and a soft landing)
+function timeMap(times, u = times.map((_, k) => k / (times.length - 1))){
+  const n = times.length, h = [], dl = [], m = new Array(n).fill(0);
+  for(let k = 0; k < n - 1; k++){ h[k] = times[k+1] - times[k]; dl[k] = (u[k+1] - u[k]) / h[k]; }
+  for(let k = 1; k < n - 1; k++){ const w1 = 2*h[k] + h[k-1], w2 = h[k] + 2*h[k-1]; m[k] = (w1 + w2) / (w1/dl[k-1] + w2/dl[k]); }
+  return t => {
+    if(t <= 0) return u[0]; if(t >= times[n-1]) return u[n-1];
+    let k = 0; while(t > times[k+1]) k++;
+    const s = (t - times[k]) / h[k], s2 = s*s, s3 = s2*s;
+    return (2*s3 - 3*s2 + 1)*u[k] + (s3 - 2*s2 + s)*h[k]*m[k] + (-2*s3 + 3*s2)*u[k+1] + (s3 - s2)*h[k]*m[k+1];
+  };
+}
+// the path depends on the screen shape (the phone map goes fullscreen right after the click), so it is rebuilt if it changes
+function introShots(aspect){
   const ov = overviewView();
-  const P = [ new THREE.Vector3(...ov.pos), new THREE.Vector3(tree.position.x+1, 14, tree.position.z+14), new THREE.Vector3(0, 10, -4),
-              new THREE.Vector3(START.x-1, 5, START.z+.5), new THREE.Vector3(START.x, EYE, START.z) ];
-  const T = [ new THREE.Vector3(...ov.target), tree.position.clone().setY(2), groups.dance.position.clone().setY(0),
-              START.clone().add(new THREE.Vector3(8,1.2,0)), START.clone().add(new THREE.Vector3(6,EYE-.4,0)) ];
-  intro = { t:0, dur:6, pc:new THREE.CatmullRomCurve3(P), tc:new THREE.CatmullRomCurve3(T) };
+  const S = V3(START.x, EYE, START.z), X = V3(1, 0, 0), T = tree.position;
+  const at = (k, y) => S.clone().addScaledVector(X, k).setY(y);          // on the corridor line, k m in from START
+  // the title stands square in the entrance corridor, 3 m in from START, facing START; the gap between the two
+  // words sits on the corridor's middle line. It fits the corridor and the screen.
+  const D = 3, span = 2 * Math.tan(THREE.MathUtils.degToRad(walkFov()/2)) * aspect, W = (TITLE.w || 4.9);
+  const s = Math.min(.7, 3.2 / W, D * span * .62 / W);
+  const P = at(D, 1.78 - TITLE.row0*s);
+  TITLE.g.position.copy(P); TITLE.g.rotation.set(0, -Math.PI/2, 0); TITLE.g.scale.setScalar(s); TITLE.g.updateMatrixWorld(true);
+  const off = TITLE.g.localToWorld(V3(TITLE.gap, TITLE.row0, 0)).sub(P); off.y = 0;
+  TITLE.g.position.sub(off); TITLE.g.updateMatrixWorld(true);
+  const gap = TITLE.g.localToWorld(V3(TITLE.gap, TITLE.row0, 0));
+  const mid = TITLE.g.localToWorld(V3(0, .1, 0)), endYaw = Math.atan2(-(mid.x - S.x), -(mid.z - S.z));
+  // round the tree: d points from START toward the tree, side 90° from it toward the sitting area
+  const d = V3(T.x - S.x, 0, T.z - S.z).normalize(), side = V3(-d.z, 0, d.x);
+  const near = (a, b, y) => V3(T.x, 0, T.z).addScaledVector(side, a).addScaledVector(d, b).setY(y);
+  const T0 = near(3.6, -1.4, 2.3), treeLook = T.clone().setY(2.1);
+  // keys: [time, camera, look]. While going backwards the camera looks the other way from where it moves.
+  const K = [
+    [ 0,    V3(...ov.pos),                                      V3(...ov.target) ],
+    [ 2.1,  T0.clone().add(V3(0, 6, 0)).addScaledVector(side, 2), treeLook.clone().setY(1) ],
+    [ 3.4,  T0,                                                 treeLook ],
+    [ 4.15, near(1.2, -3.1, 2.05),                              treeLook ],            // the quick turn round the tree
+    [ 4.9,  S.clone().addScaledVector(d, 11.6).setY(1.9),       null ],               // backing away from here on
+    [ 6.0,  V3(-1.3, 1.85, -8.95),                              null ],
+    [ 7.0,  at(6.9, 1.8),                                       null ],
+    [ 7.9,  at(4.8, (1.8 + gap.y)/2),                           null ],
+    [ 8.6,  gap.clone(),                                        null ],               // through the gap
+    [ 9.5,  at(1.3, (gap.y + EYE)/2),                           mid ],
+    [ 10.6, at(.35, EYE),                                       mid ],
+    [ 12.4, S.clone(),                                          mid ],
+  ];
+  K.forEach((k, i) => {   // looking back along the path: from the next key toward the previous one, 6 m out
+    if(k[2]) return;
+    const dir = K[i-1][1].clone().sub(K[i+1][1]).setY(0).normalize();
+    k[2] = k[1].clone().addScaledVector(dir, 6).setY(1.7);
+  });
+  const curve = i => { const c = new THREE.CatmullRomCurve3(K.map(k => k[i])); c.curveType = 'centripetal'; return c; };
+  // the camera moves by distance along its path (so its speed only changes as the key times say, smoothly), the
+  // look point follows the same keys
+  const pc = curve(1), tc = curve(2), seg = 60; pc.arcLengthDivisions = (K.length - 1) * seg;
+  const lens = pc.getLengths(), L = lens[lens.length - 1];
+  return { endYaw, end:START.clone(), pc, tc, L, at:timeMap(K.map(k => k[0]), K.map((_, i) => lens[i * seg] / L)),
+           dur:K[K.length-1][0], passT:8.6, treeT:2.1, backT:4.9 };
+}
+function startIntro(){
+  const aspect = camera.aspect || 1.5;
+  intro = { t:0, titled:TITLE.ready, aspect, roll:0, yaw:null, look:null, ...introShots(aspect) };
   mode = 'intro'; controls.enabled = false; fly = null;
   mapFrame.classList.remove('walking'); skipBtn.hidden = false;
   whereEl.textContent = 'Welcome!';
 }
+const _look = new THREE.Vector3();
 function introUpdate(dt){
-  intro.t = Math.min(1, intro.t + dt/intro.dur);
-  const e = ease(intro.t);
-  camera.position.copy(intro.pc.getPoint(e)); camera.lookAt(intro.tc.getPoint(e));
-  camera.fov = 45 + (walkFov()-45)*e; camera.updateProjectionMatrix();
-  scene.fog.near = 100 - 82*e; scene.fog.far = 260 - 190*e;
+  intro.t += dt;
+  if(Math.abs(camera.aspect - intro.aspect) > .02){ intro.aspect = camera.aspect; Object.assign(intro, introShots(camera.aspect)); }
+  const t = Math.min(intro.t, intro.dur), a = intro.at(t), end = intro.dur;
+  camera.position.copy(intro.pc.getPointAt(a)); intro.tc.getPoint(intro.pc.getUtoTmapping(a), _look);
+  // the look point glides after its goal (a camera operator, not a robot); it catches up by the end
+  if(!intro.look) intro.look = _look.clone(); else intro.look.lerp(_look, Math.min(1, dt * (t > end - 1.5 ? 9 : 5)));
+  camera.lookAt(intro.look); _look.copy(intro.look);
+  // a little bank into the turns, like a camera on a crane (eases back to level)
+  const yaw = Math.atan2(_look.x - camera.position.x, _look.z - camera.position.z);
+  if(intro.yaw !== null && dt > 0){
+    let dy = yaw - intro.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const want = Math.max(-.09, Math.min(.09, dy / dt * .045)) * (camera.position.y < 6 ? 1 : 0);
+    intro.roll += (want - intro.roll) * Math.min(1, dt * 3);
+  }
+  intro.yaw = yaw; camera.rotateZ(intro.roll * Math.max(0, Math.min(1, (end - t) / 1.2)));
+  // fov: 45 from above, 55 at the tree and on the way back, then into the walking fov at START
+  const smooth = (a, b, x) => { const p = Math.min(1, Math.max(0, (x - a) / (b - a))); return p*p*(3 - 2*p); };
+  camera.fov = 45 + 10*smooth(0, 3.4, t) + (walkFov() - 55)*smooth(9.2, end, t); camera.updateProjectionMatrix();
+  const h = Math.min(1, Math.max(0, (camera.position.y - EYE) / 30));   // fog follows the height: far when high, close inside
+  scene.fog.near = 18 + 82*h; scene.fog.far = 70 + 190*h;
   walkOnly.visible = camera.position.y < CEIL - .4; snow.visible = !walkOnly.visible;
-  if(intro.t >= 1) endIntro();
+  // the letters fly in as the camera backs through the gap and fade at the end; room labels step aside meanwhile
+  const tt = t - intro.passT;
+  if(intro.titled && tt > -.05) titleUpdate(tt, Math.min(1, Math.max(0, (end - t) / .7)));
+  else TITLE.g.visible = false;
+  labelRenderer.domElement.style.opacity = String(Math.max(1 - smooth(0, intro.treeT, t), smooth(end - .8, end, t)));
+  if(intro.t >= end) endIntro();
 }
 function endIntro(){
-  if(!intro) return; intro = null; skipBtn.hidden = true;
-  player.pos.copy(START); player.yaw = -Math.PI/2; player.pitch = -.06;
+  if(!intro) return; const { end, endYaw } = intro; intro = null; skipBtn.hidden = true;
+  TITLE.g.visible = false; labelRenderer.domElement.style.opacity = '';
+  player.pos.copy(end || START); player.yaw = endYaw ?? -Math.PI/2; player.pitch = -.06;
   setMode('walk');
   if(huntPending){ huntPending = false; Quiz && Quiz.panel(); }
 }
@@ -1173,6 +1355,7 @@ const BG = {
   micH:new THREE.CylinderGeometry(.017,.012,.17,10), elfPoint:new THREE.ConeGeometry(.035,.09,4)
 };
 const SKINS = [0x8D5524, 0xA0663B, 0xC68642, 0x6B4226, 0xB07A4F, 0x7A4A2A];
+const SKIN_TONES = { fair:0xE3B58C, wheat:0xC68642, brown:0x8D5524, dark:0x6B4226 };   // a character may pick one (characters.js `skin`)
 const HAIRS = [0x1A1110, 0x2B1B14, 0x0E0A08, 0x3B2416];
 const MEN_SHIRTS = [0x1D4ED8, 0x16181D, 0x1E3A8A, 0x2563EB, 0x0F2A6B];       // men: black & blue
 const WOMEN_DRESSES = [0xB91C1C, 0x141418, 0xDC2626, 0x7F1D1D];              // women: black & red
@@ -1189,10 +1372,10 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
   const C = ch, has = k => !!C && C.extras.includes(k), bd = BUILDS[C && C.build] || BUILDS.medium;
   if(C){ woman = C.gender === 'f'; glasses = has('specs'); }
   if(elf){ woman = false; hat = true; }
-  const skin = SKINS[i % SKINS.length], hairC = C && +C.age[0] >= 5 ? 0x9C9893 : HAIRS[i % HAIRS.length];
+  const skin = (C && SKIN_TONES[C.skin]) || SKINS[i % SKINS.length], hairC = C && +C.age[0] >= 5 ? 0x9C9893 : HAIRS[i % HAIRS.length];
   const top = elf ? ELF_GREEN : C && C.topColor ? new THREE.Color(C.topColor).getHex() : woman ? WOMEN_DRESSES[i % WOMEN_DRESSES.length] : MEN_SHIRTS[i % MEN_SHIRTS.length];
   const trousers = woman ? null : elf ? 0x187531 : C ? (C.pants === 'denim' ? 0x2F4A73 : 0x15151A) : (top === 0x16181D ? 0x1E2A44 : 0x15151A);
-  const tee = !!C && C.top === 'tshirt', tucked = !C || !!C.tucked, shortSl = tee || (!!C && C.sleeves === 'short');
+  const tee = !!C && C.top === 'tshirt', tucked = !C || !!C.tucked, shortSl = tee || (!!C && C.sleeves === 'short'), noSl = !!C && C.sleeves === 'none';   // none = arm-cut (sleeveless)
   const shoes = woman ? (top === 0x141418 ? 0xB91C1C : 0x141418) : elf ? 0x3A2414 : tee ? 0xE9E9E6 : 0x0B0B0B;   // T-shirt + denim: white sneakers
   const g = new THREE.Group(); scene.add(g);
 
@@ -1310,13 +1493,14 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
     const bare = woman || (shortSl && !elf);   // short sleeves: skin below the sleeve
     const stripes = (geo, r0, r1, len) => { const p = [P(geo, 0xF4F1EA)];   // elf sleeves: white with red rings
       for(let y=.03; y<len-.02; y+=.055) p.push(P(BG.cuff, ELF_RED, [0,-y,0], [(r0+(r1-r0)*y/len)/.043*1.07, .9, (r0+(r1-r0)*y/len)/.043*1.07])); return p; };
-    M(elf ? stripes(BG.upperArm, .05, .042, .28) : bare ? [P(BG.sleeve, top, [0,0,0], woman ? [1,1,1] : [1.05,1.35,1.05]), P(BG.upperArm, skin)] : [P(BG.upperArm, top)], sj);
+    M(elf ? stripes(BG.upperArm, .05, .042, .28) : noSl ? [P(BG.sph, top, [0,.01,0], [.06,.04,.06]), P(BG.upperArm, skin)] : bare ? [P(BG.sleeve, top, [0,0,0], woman ? [1,1,1] : [1.05,1.35,1.05]), P(BG.upperArm, skin)] : [P(BG.upperArm, top)], sj);
     const ej = new THREE.Group(); ej.position.y = -.28; sj.add(ej);
     const fa = [...(elf ? stripes(BG.foreArm, .041, .033, .23) : [P(BG.foreArm, bare ? skin : top)]), P(BG.sph, skin, [0,-.29,0], [.034,.05,.02]), P(BG.sph, skin, [0,-.335,-.004], [.03,.03,.017]),
       P(BG.thumb, skin, [-s*.03,-.285,-.018], [1,1,1], [.3,0,s*.5])];
     if(!bare && !elf) fa.push(P(BG.cuff, shade(top, 1.3), [0,-.235,0]));
     if(s < 0 && !woman && !elf && (!C || has('watch') || has('smartwatch'))) fa.push(P(BG.cuff, 0x222222, [0,-.215,0], [.95,.8,.95]));   // watch
     if(s < 0 && has('smartwatch')) fa.push(P(BG.cube, 0x0E2A3A, [0,-.215,-.042], [.032,.036,.01]));                         // smart watch face
+    if(s < 0 && has('tattoo')) fa.push(P(BG.cuff, 0x1A2030, [0,-.1,0], [1.04,2.2,1.04]), P(BG.cuff, 0x1A2030, [0,-.15,0], [1.03,.6,1.03]));   // tribal band, left forearm
     if(s > 0 && has('ring')) fa.push(P(BG.ring, 0xE8C25A, [0,-.318,-.012], [.5,.5,.5], [0,Math.PI/2,0]));
     if(mic && s > 0) fa.push(P(BG.micH, 0x111114, [0,-.335,-.075], [1,1,1], [Math.PI/2,0,0]),       // microphone in the fist, pointing at the mouth
       P(BG.cuff, 0x9AA0A6, [0,-.335,-.155], [.62,1,.62], [Math.PI/2,0,0]), P(BG.sph, 0xC4C8CE, [0,-.335,-.18], [.036,.036,.036]));
@@ -1338,13 +1522,18 @@ function pose(b, p){
     b.elbows[k].rotation.x = p.elbow[k];
   }
 }
+// people with a fixed spot all night (characters.js home 'dj' / 'sleep'): they are these extras, with a
+// name (their real model = people/models/<name>.glb), and they are not in the walk-up chats
+const FIXED_HOMES = ['dj', 'sleep'];
+const fixedDef = (home, k) => (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(d=>d.home === home)[k] || null;
 {
   let n = 20;   // (the named party characters use 0..19, see PARTY CHARACTERS below)
-  // DJ behind the decks (decks face the dance floor = -z)
-  { const z = zoneBox(PLAN.find(p=>p.id==='dj')); const b = makeBuddy(n++, { woman:false, hat:true }); b.kind = 'dj'; b.g.position.set(z.c.x, .5, z.c.z+.75); }
-  // sleepers lying back on bean bags in the resting area (hips on the bag, body along the yaw)
+  // DJ behind the decks (decks face the dance floor = -z): Chanaka, his left hand in the air
+  { const z = zoneBox(PLAN.find(p=>p.id==='dj')), def = fixedDef('dj', 0), b = makeBuddy(n++, { woman:false, hat:true, ch:def });
+    b.kind = 'dj'; b.name = def && def.name; b.g.position.set(z.c.x, .5, z.c.z+.75); }
+  // sleepers lying back on bean bags in the resting area (hips on the bag, body along the yaw): Shanada, Sanduni
   { const z = zoneBox(PLAN.find(p=>p.id==='resting'));
-    [[1,-1,1.9],[2,1,-1.4]].forEach(([i,s,ry],k)=>{ const b = makeBuddy(n++, { hat:true }); b.kind = 'sleep'; b.extra = k === 1;
+    [[1,-1,1.9],[2,1,-1.4]].forEach(([i,s,ry],k)=>{ const def = fixedDef('sleep', k), b = makeBuddy(n++, { hat:true, ch:def }); b.kind = 'sleep'; b.name = def && def.name; b.extra = k === 1;
       const bag = new THREE.Vector3(z.c.x - z.sx/2 + 1 + i*(z.sx-2)/3, 0, z.c.z + s*z.sz*.2), back = HIP_Y*b.g.scale.x;
       b.g.position.set(bag.x - Math.sin(ry)*back, .4, bag.z - Math.cos(ry)*back); b.g.rotation.set(Math.PI/2 - .3, ry, 0, 'YXZ'); }); }
   // one buddy in each washroom, standing at the back facing the door (door = -z side)
@@ -1358,9 +1547,10 @@ function pose(b, p){
     b.bubble = new CSS2DObject(d); b.bubble.position.set(0, 2.3, 0); b.bubble.visible = false; b.g.add(b.bubble);
   });
 }
-/* ---- karaoke corner: the Mic Tysons (two elves who never pass the mic) + a JBL party speaker, left edge of the dance floor ---- */
-const KARAOKE = { speaker:[318,296], elves:[[323,322],[323,346]] };   // plan px; they face the sitting area (-x)
-const micTysons = [];
+/* ---- karaoke corner: a JBL party speaker on the left edge of the dance floor; the Mic Tysons (Dineth, Eranga: characters.js
+   does 'sing') sing here with a mic when they are home (HOME_SLOTS.karaoke) ---- */
+const KARAOKE = { speaker:[318,296], singers:[[323,322],[323,346]] };   // plan px; they face the sitting area (-x)
+const jbl = {};
 {
   // party speaker: tall black box, two woofers with light rings, orange badge (front = -z, turned to face -x)
   const spk = new THREE.Group(); spk.position.copy(toW(...KARAOKE.speaker)); spk.rotation.y = Math.PI/2; scene.add(spk);
@@ -1378,31 +1568,20 @@ const micTysons = [];
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(.2,.075), new THREE.MeshBasicMaterial({ map:t, toneMapped:false })); logo.position.set(0, 1.05, -.247); logo.rotation.y = Math.PI; spk.add(logo); }
   const sl = new THREE.PointLight(0xFF2E88, 4, 4); sl.position.set(0, .6, -.8); spk.add(sl); decorLights.push(sl);
-  micTysons.speaker = spk; micTysons.speakerLight = sl;
-  // the two elves: one in sunglasses, one in glasses; each grips a mic
-  [{ shades:true, face:'assets/opt/faces/elf-shades.png', yaw:.3, line:'MY mic. MY rules 🎤' },
-   { glasses:true, face:'assets/opt/faces/elf-glasses.png', yaw:-.3, line:'Next song is also ours 🎶' }].forEach((o, k)=>{
-    const b = makeBuddy(600 + k*3, { elf:true, mic:true, shades:!!o.shades, glasses:!!o.glasses, hair:2 });
-    b.kind = 'karaoke'; b.k = k; b.baseYaw = Math.PI/2 + o.yaw; b.yaw = b.baseYaw; b.away = 0;
-    b.g.position.copy(toW(...KARAOKE.elves[k])); b.g.rotation.y = b.yaw;
-    const head = addHead(o.face, b.g, new THREE.Vector3(0, 2.45, 0), o.line, false, window.MIC_LINES || LINES);
-    labelObjs.push({ o:head, el:head.element, head:head.element.querySelector('.hs'), room:null, w:0, h:0, op:1, lastOp:-1 });
-    b.bubble = head.element.querySelector('.bubble');
-    micTysons.push(b);
-  });
+  jbl.speaker = spk; jbl.speakerLight = sl;
 }
-/* ---- the Trio: three anonymous guys who do EVERYTHING together, in perfect sync: same steps, same turn, sit down at
-   the same moment on their own bench, dance the same moves. Now and then it all goes wrong: a cartoon fight cloud
-   (dust, POW!, fists, stars) for a few seconds, then they pop out dizzy and carry on in sync as if nothing happened.
-   One shared "leader" walks the path (navPath); the three stand side by side across it and fall into a line where
-   it is narrow. One shared clock drives all three (cartoon poses and the real models' clips), so they never drift. */
+/* ---- the Trio: three anonymous guys who go everywhere together: same route, same stops, they sit down on their
+   own bench, dance and look at the tree as a group. All three are the same size, but each has his own steps (own stride
+   rhythm: a third of a stride apart in every clip), so they look like three friends, not copies. One shared "leader" walks the path
+   (navPath); the three walk side by side across it and fall into a line where it is narrow. */
 const TRIO = {
   bench:[195, 150], benchYaw:Math.PI,                     // plan px; they sit facing the sitting area (+z)
   stops:[ { at:[389, 330], act:'dance', yaw:0 }, { at:'bench', act:'sit' }, { at:[291, 235], act:'look', look:TREE_AT },
           { at:[230, 482], act:'look', yaw:Math.PI/2 } ],
   GAP:.72, SPEED:1.25,
+  PH:[0, 2.1, 4.2],                                       // their own step / dance timing: a third of a stride apart
 };
-const trio = { m:[], i:0, state:'idle', until:0, path:null, pi:0, pos:new THREE.Vector3(), yaw:0, wide:1, ph:0, trail:[], clip:null };
+const trio = { m:[], i:0, state:'idle', until:0, path:null, pi:0, pos:new THREE.Vector3(), yaw:0, wide:1, trail:[], clip:null };
 {
   // their bench: three seats, nobody else uses it
   const B = new THREE.Group(); B.position.copy(toW(...TRIO.bench)); B.rotation.y = TRIO.benchYaw; scene.add(B);
@@ -1411,20 +1590,9 @@ const trio = { m:[], i:0, state:'idle', until:0, path:null, pi:0, pos:new THREE.
   [-1.1, 0, 1.1].forEach(x=>{ box(.06, .44, .44, steel, x, .22, 0, B); box(.06, .5, .06, steel, x, .64, .24, B); });
   TRIO.benchG = B;
   for(let k=0;k<3;k++){ const b = makeBuddy(700 + k*5, { woman:false, hair:k }); b.kind = 'trio'; b.k = k; trio.m.push(b);
-    b.g.position.copy(toW(230 + k*20, 482)); }
+    b.wph = TRIO.PH[k]; b.g.position.copy(toW(230 + k*20, 482)); }
   trio.pos.copy(toW(250, 482));
-  // the fight cloud: puffy balls that boil, small dust puffs on the floor, and POW / fists / stars popping around it
-  const C = new THREE.Group(); C.visible = false; scene.add(C);
-  const puffM = new THREE.MeshBasicMaterial({ color:0xE9E4DA, transparent:true, opacity:.95 }), dustM = new THREE.MeshBasicMaterial({ color:0xBFB4A0, transparent:true, opacity:.7 });
-  C.userData.puffM = puffM; C.userData.dustM = dustM;
-  C.userData.puffs = Array.from({ length:11 }, (_, k)=>{ const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), k < 8 ? puffM : dustM); C.add(s);
-    return { s, a:k*2.4, r:k < 8 ? .45 + (k%3)*.18 : .9, y:k < 8 ? .7 + (k%4)*.28 : .12, size:k < 8 ? .42 + (k%3)*.1 : .2 }; });
-  const pop = document.createElement('div'); pop.className = 'zlabel';
-  pop.style.cssText = 'font:900 26px Unbounded,system-ui,sans-serif;color:#FFC857;text-shadow:0 0 10px #FF2E88,0 2px 0 #000;background:none;border:0;white-space:nowrap;pointer-events:none';
-  C.userData.pop = new CSS2DObject(pop); C.userData.pop.position.set(0, 2.2, 0); C.add(C.userData.pop);
-  trio.cloud = C;
 }
-const TRIO_POPS = ['POW! 💥', 'BAM! 🤜', '⭐ BONK ⭐', 'WHACK! 🦶', '💫 OOF', 'KAPOW! 💥', '🤛 SMACK'];
 function trioSpot(s){ return s.at === 'bench' ? TRIO.benchG.position.clone() : toW(...s.at); }
 function trioGo(t){
   trio.i = (trio.i + 1) % TRIO.stops.length; const s = TRIO.stops[trio.i];
@@ -1445,18 +1613,18 @@ function trioSlot(k, out){
 }
 function trailAt(d){ let acc = 0; for(let i = trio.trail.length - 1; i > 0; i--){ const a = trio.trail[i], b = trio.trail[i-1], l = a.distanceTo(b);
   if(acc + l >= d) return a.clone().lerp(b, (d - acc)/l); acc += l; } return trio.trail[0] ? trio.trail[0].clone() : null; }
-function trioPlay(key){   // same clip, same start, same moment for all three = perfect sync
-  // a model that loads late joins at the time the others are at
-  const ref = trio.clip === key ? trio.m.find(b=>b.real && b.real.cur === key) : null, t0 = ref ? ref.real.acts[key].time : 0;
+function trioPlay(key){   // the same kind of clip for all three, but each a third of a cycle apart (own footsteps)
   trio.clip = key;
   for(const b of trio.m){ const R = b.real; if(!R || !R.acts[key] || R.cur === key) continue;
-    const next = R.acts[key].reset().setEffectiveWeight(1).fadeIn(.3).play(); next.time = t0;
+    const a = R.acts[key], next = a.reset().setEffectiveWeight(1).fadeIn(.3).play();
+    next.time = (TRIO.PH[b.k] / (2*Math.PI)) * a.getClip().duration;
+    next.timeScale = 1;   // same pace, so their feet stay apart (never fall back into step)
     if(R.cur && R.cur !== key && R.acts[R.cur]) R.acts[R.cur].fadeOut(.3); R.cur = key; }
 }
 const _ts = new THREE.Vector3();
 function trioUpdate(t, dt){
   if(!trio.m.length) return;
-  const C = trio.cloud, s = TRIO.stops[trio.i];
+  const s = TRIO.stops[trio.i];
   if(trio.state === 'idle'){ if(entered){ trio.state = 'act'; trio.until = t + 2; } }
   else if(trio.state === 'walk'){
     const tgt = trio.path[trio.pi]; _ts.subVectors(tgt, trio.pos).setY(0); const d = _ts.length(), st = dt*TRIO.SPEED;
@@ -1468,79 +1636,41 @@ function trioUpdate(t, dt){
     for(const side of [-1, 1]) for(const ahead of [0, .8]) if(blocked(trio.pos.x - fz*side*TRIO.GAP + fx*ahead, trio.pos.z + fx*side*TRIO.GAP + fz*ahead)) roomy = false;
     trio.wide += ((roomy ? 1 : 0) - trio.wide) * Math.min(1, dt*3);
   } else if(trio.state === 'act'){
-    // arrived: turn the same way together
+    // arrived: turn the same way
     const want = s.act === 'sit' ? TRIO.benchYaw : s.look ? yawTo(trio.pos, toW(s.look.x, s.look.y)) : (s.yaw ?? trio.yaw);
     trio.yaw += angDiff(trio.yaw, want) * Math.min(1, dt*4);
-    if(t > trio.until){
-      if(s.act !== 'sit' && Math.random() < .45){ trio.state = 'fight'; trio.until = t + 3.6; }   // it all goes wrong
-      else trioGo(t);
-    }
-  } else if(trio.state === 'fight'){
-    if(t > trio.until){ trio.state = 'dizzy'; trio.until = t + 1.6; C.visible = false; }
-  } else if(trio.state === 'dizzy' && t > trio.until) trioGo(t);
-  if(trio.state === 'walk' || trio.state === 'idle') trio.wph = (trio.wph || 0) + dt*6.5;
-
-  // the cloud
-  const fighting = trio.state === 'fight';
-  if(fighting){
-    C.visible = true; C.position.set(trio.pos.x + Math.sin(t*9)*.12, 0, trio.pos.z + Math.cos(t*7)*.12);
-    const k = 1 - (trio.until - t)/3.6, grow = Math.min(1, k*6) * (k > .92 ? 1 + (k-.92)*8 : 1);
-    C.userData.puffs.forEach((p, i)=>{ const a = p.a + t*(i%2 ? 5 : -4);
-      p.s.position.set(Math.cos(a)*p.r, p.y + Math.sin(t*11 + i)*.08, Math.sin(a)*p.r);
-      p.s.scale.setScalar(p.size * grow * (1 + Math.sin(t*13 + i*1.7)*.18)); });
-    const fade = k > .92 ? Math.max(0, 1 - (k-.92)*12) : 1; C.userData.puffM.opacity = .95*fade; C.userData.dustM.opacity = .7*fade;   // poof at the end
-    if(!C.userData.next || t > C.userData.next){ C.userData.next = t + .45; C.userData.pop.element.textContent = pickOne(TRIO_POPS);
-      C.userData.pop.position.set((Math.random()-.5)*1.4, 1.6 + Math.random()*.9, (Math.random()-.5)*1.4); }
+    if(t > trio.until) trioGo(t);
   }
-  // the three, in sync
   const sit = trio.state === 'act' && s.act === 'sit', dance = trio.state === 'act' && s.act === 'dance', walking = trio.state === 'walk';
   trio.m.forEach((b, k)=>{
-    b.g.visible = !fighting;
-    if(fighting) return;
-    if(sit){   // three seats on the bench (left, middle, right), the real clip sits .25 behind its feet and .48 up
+
+    if(walking || trio.state === 'idle') b.wph += dt*6.5;   // same pace, own phase (TRIO.PH): never in step
+    if(sit){   // three seats on the bench (left, middle, right), the real clip sits .27 behind its feet and .48 up (scaled)
       const B = TRIO.benchG, seat = new THREE.Vector3((k - 1)*.8, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), B.rotation.y).add(B.position);
       const f = new THREE.Vector3(-Math.sin(trio.yaw), 0, -Math.cos(trio.yaw)), back = b.real ? .27 : 0;
       b.g.position.x += (seat.x + f.x*back - b.g.position.x)*Math.min(1, dt*4); b.g.position.z += (seat.z + f.z*back - b.g.position.z)*Math.min(1, dt*4);
       b.g.position.y = b.real ? .06 : .47 - HIP_Y*b.g.scale.y;
     } else { trioSlot(k, _ts); b.g.position.set(_ts.x, 0, _ts.z); }
-    b.g.rotation.y = trio.yaw;
-    // cartoon poses: same phase for all three
-    const ph = trio.wph || 0, sw = Math.sin(ph), co = Math.cos(ph);
+    b.g.rotation.y += angDiff(b.g.rotation.y, trio.yaw + (walking ? 0 : (k - 1)*.12)) * Math.min(1, dt*(5 - k));   // each turns at his own pace
+    // cartoon poses: each on his own phase
+    const ph = b.wph, sw = Math.sin(ph), co = Math.cos(ph), tk = t + TRIO.PH[k];
     b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0);
     if(walking) pose(b, { hip:[sw*.42, -sw*.42], knee:[.15 + .55*Math.max(0, co), .15 + .55*Math.max(0, -co)], arm:[-sw*.4, sw*.4], elbow:[.3, .3] });
     else if(sit) pose(b, { hip:[1.5, 1.5], knee:[1.5, 1.5], arm:[.4, .4], out:[0, 0], elbow:[.6, .6] });
-    else if(dance){ const d = t*8, ds = Math.sin(d), hop = Math.abs(Math.sin(d/2)); b.up.rotation.z = ds*.1; b.head.rotation.x = Math.sin(d)*.12;
+    else if(dance){ const d = tk*(7 + k*.8), ds = Math.sin(d), hop = Math.abs(Math.sin(d/2)); b.up.rotation.z = ds*.1; b.head.rotation.x = Math.sin(d)*.12;
       pose(b, { hip:[.15 + ds*.15, .15 - ds*.15], knee:[.3 + hop*.3, .3 + (1-hop)*.3], arm:[0, 0], out:[2.5 + ds*.35, 2.5 - ds*.35], elbow:[.3, .3] }); }
-    else if(trio.state === 'dizzy'){ b.up.rotation.z = Math.sin(t*6)*.12; b.head.rotation.set(0, Math.sin(t*6)*.4, Math.sin(t*6)*.2);
-      pose(b, { hip:[0, 0], knee:[.1, .1], arm:[.1, .1], out:[.5, .5], elbow:[.3, .3] }); }
-    else pose(b, { hip:[0, 0], knee:[0, 0], arm:[Math.sin(t*2)*.06, -Math.sin(t*2)*.06], elbow:[.15, .15] });
+    else pose(b, { hip:[0, 0], knee:[0, 0], arm:[Math.sin(tk*2)*.06, -Math.sin(tk*2)*.06], elbow:[.15, .15] });
   });
-  // the real models: one clip for all three, started together
-  trioPlay(walking ? 'walk' : sit ? 'sit' : dance ? 'dance' : trio.state === 'dizzy' ? 'talk' : 'idle');
-  if(!fighting) for(const b of trio.m) if(b.real) b.real.mix.update(dt);
+  // the real models: same kind of clip, each on his own timing
+  trioPlay(walking ? 'walk' : sit ? 'sit' : dance ? 'dance' : 'idle');
+  for(const b of trio.m) if(b.real) b.real.mix.update(dt);
 }
 // singing: sway, mic at the mouth, free hand waving; when the player walks up they turn away and guard the mic
-function karaokeUpdate(b, t, dt){
-  const near = mode === 'walk' && Math.hypot(player.pos.x - b.g.position.x, player.pos.z - b.g.position.z) < 3;
-  if(near && !b.wasNear && b.bubble){ const L = window.MIC_LINES || LINES; b.bubble.textContent = L[Math.floor(Math.random()*L.length)]; }
-  b.wasNear = near;
-  b.away += ((near ? 1 : 0) - b.away) * Math.min(1, dt*5);
-  const turn = Math.atan2(-(player.pos.x - b.g.position.x), -(player.pos.z - b.g.position.z));   // yaw that would face the player
-  const target = near ? turn + Math.PI : b.baseYaw;                                            // back to the player, mic out of reach
-  let d = target - b.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); b.yaw += d * Math.min(1, dt*4); b.g.rotation.y = b.yaw;
-  const beat = t*7 + b.k*1.6, sw = Math.sin(beat), hop = Math.abs(Math.sin(beat/2));
-  b.g.position.y = hop*.025 * (1 - b.away);
-  b.up.rotation.z = sw*.07; b.up.rotation.x = -.06 - b.away*.12;
-  b.head.rotation.x = -.12 + Math.sin(beat)*.08; b.head.rotation.y = .18 + Math.sin(beat*.5)*.1;
-  const wave = b.k ? [ .3 + sw*.25, 0, .5 ] : [ .2, 2.3 + sw*.35, .35 ];   // free (left) arm: point at the crowd / hand up
-  pose(b, { hip:[.06 + sw*.06, .06 - sw*.06], knee:[.18 + hop*.2, .18 + (1-hop)*.2],
-    arm:[wave[0]*(1-b.away) + .5*b.away, .9 - b.away*.25], out:[wave[1]*(1-b.away) + .1*b.away, -.6 - b.away*.3], elbow:[wave[2] + b.away*1.4, 1.9 + b.away*.5 + Math.sin(beat*2)*.05] });
-}
 function speakerUpdate(t){
-  const s = micTysons.speaker; if(!s) return;
+  const s = jbl.speaker; if(!s) return;
   const beat = Math.pow(Math.abs(Math.sin(t*Math.PI*2.2)), 6), hue = (t*.08) % 1;
   s.userData.rings.forEach((r, k)=>{ r.material.color.setHSL((hue + k*.15) % 1, 1, .45 + beat*.25); r.scale.setScalar(1 + beat*.06); });
-  micTysons.speakerLight.color.setHSL(hue, 1, .55); micTysons.speakerLight.intensity = 2.5 + beat*4;
+  jbl.speakerLight.color.setHSL(hue, 1, .55); jbl.speakerLight.intensity = 2.5 + beat*4;
 }
 function buddiesUpdate(t, dt){
   speakerUpdate(t); trioUpdate(t, dt);
@@ -1548,13 +1678,12 @@ function buddiesUpdate(t, dt){
     if(!b.g.visible || b.char) continue;   // party characters: charsUpdate
     if(b.kind === 'dj'){
       b.head.rotation.x = Math.sin(t*8)*.18; b.up.rotation.z = Math.sin(t*4)*.05;
-      pose(b, { hip:[0,0], knee:[.1 + Math.abs(Math.sin(t*4))*.15, .1 + Math.abs(Math.sin(t*4))*.15], arm:[.9, 0], out:[0, 2.6 + Math.sin(t*4)*.3], elbow:[1.0 + Math.sin(t*8)*.1, .3] });
+      pose(b, { hip:[0,0], knee:[.1 + Math.abs(Math.sin(t*4))*.15, .1 + Math.abs(Math.sin(t*4))*.15], arm:[0, .9], out:[2.6 + Math.sin(t*4)*.3, 0], elbow:[.3, 1.0 + Math.sin(t*8)*.1] });   // left hand up (his tattooed arm)
     } else if(b.kind === 'sleep'){
       b.up.scale.set(1, 1, 1 + Math.sin(t*1.6 + b.ph)*.05);   // breathing
       pose(b, { hip:[.1, .3], knee:[.2, .6], arm:[.15, -.1], out:[.35, .3], elbow:[.6, .4] });
       b.head.rotation.set(.15, .4, 0);
     } else if(b.kind === 'wash') washUpdate(b, t, dt);
-    else if(b.kind === 'karaoke') karaokeUpdate(b, t, dt);
   }
 }
 // the washroom gag: jump, turn away, cover up, blush, "Occupied!", and the player gets nudged back out
@@ -1596,7 +1725,7 @@ function washUpdate(b, t, dt){
    over to a friend for a chat, then walks back home. They find their way round walls and furniture and
    through the doors on a walk grid (buildNav + navPath, A*). A name tag floats over every head and turns
    into a speech bubble when they talk: chats between neighbours, or when you walk up to them. */
-const CH_DEFS = typeof CHARACTERS !== 'undefined' ? CHARACTERS : [];
+const CH_DEFS = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(d=>!FIXED_HOMES.includes(d.home));   // fixed spots: the extras above
 const CH_LINES = typeof PARTY_LINES !== 'undefined' ? PARTY_LINES : {};
 const chars = [];
 const zb = id => zoneBox(PLAN.find(p=>p.id===id));
@@ -1618,7 +1747,10 @@ const HOME_SLOTS = (()=>{
     vip1: [{ pos:new THREE.Vector3(v.c.x+.4, 0, v.c.z - v.sz/2 + 1.35), yaw:0 }],              // in front of the TV
     bar: [0, 2.1, 4.2].map(a=>barSpot(2, a)),                                                    // round one high table
     dance: [[-.28,-.3],[.25,-.28],[0,-.06],[-.3,.12],[.3,.1],[-.12,.34],[.2,.36],[0,.2]].map(([fx,fz])=>({ pos:new THREE.Vector3(d.c.x+fx*d.sx, 0, d.c.z+fz*d.sz), yaw:Math.PI*.5 })),
-    sitting: [sofaSeat(0,-1,-.8), sofaSeat(0,-1,0), sofaSeat(0,-1,.8), sofaSeat(1,-1,0), sofaSeat(1,1,-.6), sofaSeat(1,1,.6), sofaSeat(0,1,0)]
+    karaoke: KARAOKE.singers.map(([x,y],k)=>({ pos:toW(x,y).setY(0), yaw:Math.PI/2 + (k ? -.3 : .3) })),   // the Mic Tysons, by the JBL
+    sitting: [sofaSeat(0,-1,-.8), sofaSeat(0,-1,0), sofaSeat(0,-1,.8), sofaSeat(1,-1,0), sofaSeat(1,1,-.6), sofaSeat(1,1,.6), sofaSeat(0,1,0)],
+    // VIP 2's office chair (the vip builder: desk on the left wall .55 in, chair .75 from it), facing the desk and its laptop
+    vip2: [{ pos:new THREE.Vector3(zb('vip2').c.x - zb('vip2').sx/2 + 1.12, 0, zb('vip2').c.z + .5), yaw:Math.PI/2, sit:true, desk:true }]
   };
 })();
 
@@ -1697,6 +1829,8 @@ function makeChar(def, i){
   c.glass = prop(b.elbows[1], [P(BG.glass, 0xCFE8F5, [0,-.33,-.05]), P(BG.drink, i%2 ? 0x7A0F24 : 0xE8A317, [0,-.335,-.05])]);
   c.plate = prop(b.elbows[0], [P(BG.sph, 0xF4F4F0, [0,-.34,-.1], [.12,.012,.12]), P(BG.sphLo, 0xC8742A, [.02,-.325,-.1], [.05,.025,.04]), P(BG.sphLo, 0x3FA34D, [-.04,-.327,-.08], [.035,.02,.03])]);
   c.phone = prop(b.elbows[1], [P(BG.cube, 0x111111, [0,-.36,-.03], [.07,.13,.012]), P(BG.cube, 0x5EB8FF, [0,-.36,-.037], [.06,.11,.004])]);
+  c.mic = prop(b.elbows[1], [P(BG.micH, 0x111114, [0,-.335,-.075], [1,1,1], [Math.PI/2,0,0]),   // microphone in the right fist, at the mouth
+    P(BG.cuff, 0x9AA0A6, [0,-.335,-.155], [.62,1,.62], [Math.PI/2,0,0]), P(BG.sph, 0xC4C8CE, [0,-.335,-.18], [.036,.036,.036])]);
   c.laptop = prop(b.g, [P(BG.cube, 0x22242A, [0,HIP_Y+.08,-.32], [.36,.02,.26]), P(BG.cube, 0x22242A, [0,HIP_Y+.21,-.47], [.36,.25,.015], [-.25,0,0]),
     P(BG.cube, 0x9CC9FF, [0,HIP_Y+.21,-.46], [.32,.21,.004], [-.25,0,0])]);
   // name tag -> speech bubble
@@ -1711,11 +1845,11 @@ function makeChar(def, i){
     const c = makeChar(def, i), list = HOME_SLOTS[def.home] || HOME_SLOTS.dance, k = used[def.home] = (used[def.home] || 0);
     used[def.home]++;
     const slot = list[k % list.length];
-    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, act:def.does || 'chat' };
+    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, desk:!!slot.desk, act:def.does || 'chat' };
     if(k >= list.length) c.home.pos.add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.6,.6)));
     c.at = c.home; c.style = i % 3;
     c.b.g.position.copy(c.home.pos); c.b.g.rotation.y = c.home.yaw; c.sitK = c.home.sit ? 1 : 0;
-    c.nextTrip = rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);
+    c.nextTrip = def.stay ? Infinity : rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);   // stay: never leaves home
   });
 }
 
@@ -1796,7 +1930,7 @@ function chatter(t){
 
 /* --- poses --- */
 function poseWalk(c, dt){
-  const b = c.b; c.wph += dt*6.5; const sw = Math.sin(c.wph), co = Math.cos(c.wph);
+  const b = c.b; c.wph += dt*6.5; const sw = Math.sin(c.wph), co = Math.cos(c.wph); c.mic.visible = false;
   pose(b, { hip:[sw*.42, -sw*.42], knee:[.15 + .55*Math.max(0, co), .15 + .55*Math.max(0, -co)], arm:[-sw*.4, sw*.4], elbow:[.3, .3] });
   b.up.position.y = HIP_Y + Math.abs(co)*.02; b.up.rotation.set(0, sw*.08, 0); b.head.rotation.set(0, 0, 0);
 }
@@ -1804,7 +1938,15 @@ function poseAct(c, act, t, talking){
   const b = c.b, ph = c.ph, sw = Math.sin(t*1.1 + ph), tk = talking ? 1 : 0, wave = Math.sin(t*5 + ph);
   b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0); b.g.position.y = 0;
   c.glass.visible = act === 'drink'; c.plate.visible = act === 'eat'; c.phone.visible = act === 'selfie' || (act === 'chat' && !talking && Math.sin(t*.3+ph) > .6);
-  c.laptop.visible = act === 'laptop';
+  c.laptop.visible = act === 'laptop' && !(c.at && c.at.desk);   // at a desk he uses the desk's own laptop
+  c.mic.visible = act === 'sing';
+  if(act === 'sing'){   // the Mic Tysons: mic at the mouth, the free hand up to the crowd, bobbing to the beat
+    const beat = t*7 + ph, s = Math.sin(beat), hop = Math.abs(Math.sin(beat/2));
+    b.g.position.y = hop*.025; b.up.rotation.z = s*.07; b.up.rotation.x = -.06;
+    b.head.rotation.x = -.12 + s*.08; b.head.rotation.y = .18 + Math.sin(beat*.5)*.1;
+    pose(b, { hip:[.06 + s*.06, .06 - s*.06], knee:[.18 + hop*.2, .18 + (1-hop)*.2], arm:[.2, .9], out:[tk ? .3 : 2.3 + s*.35, -.6], elbow:[.35, 1.9 + Math.sin(beat*2)*.05] });
+    return;
+  }
   const sit = c.sitK, hip = 1.5*sit, knee = 1.5*sit;
   if(act === 'dance'){
     const d = t*8 + ph, s = Math.sin(d), hop = Math.abs(Math.sin(d/2));
@@ -1876,34 +2018,27 @@ function shrinkTex(t){
 }
 function extraFile(b){
   if(b.char || !b.kind) return null;
-  if(b.kind === 'dj') return 'extra-dj';
-  if(b.kind === 'sleep') return b.woman ? 'extra-sleep1' : 'extra-sleep2';
+  if(b.name) return b.name;   // DJ, sleepers, the Mic Tysons: their own model
   if(b.kind === 'wash') return b.woman ? 'extra-washf' : 'extra-washm';
-  if(b.kind === 'karaoke') return b.k ? 'extra-elf2' : 'extra-elf1';
   if(b.kind === 'trio') return 'extra-trio' + (b.k + 1);
   return null;
 }
-// an anonymous extra: same set-up as a named person, but the cartoon's speech bubble / bobble head stays,
-// the elves get an elf hat + a mic in the right hand
+// a microphone in a real model's right hand (the singers); returned so it can be shown only while they sing
+function realMic(m){
+  m.updateMatrixWorld(true);
+  const hand = m.getObjectByName('hand_r'); if(!hand) return null;
+  const mic = new THREE.Group(), s = 1 / hand.getWorldScale(new THREE.Vector3()).x;   // world metres -> bone units
+  mic.scale.setScalar(s);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.018, .013, .17, 10), mat(0x18181C, { metalness:.5, roughness:.4 })); body.position.y = .06; mic.add(body);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 10), mat(0x9A9AA2, { metalness:.8, roughness:.35 })); ball.position.y = .16; mic.add(ball);
+  mic.position.set(0, .07*s, .03*s); hand.add(mic); mic.visible = false; return mic;
+}
+// an extra (DJ, sleepers, washroom people, the Trio): same set-up as a named person, the cartoon's speech bubble stays
 function attachExtra(b, m, clips, bossHip){
   const g = b.g, k = restHip(m) / bossHip;
   prepReal(m);
   for(const ch of g.children) if(!ch.isCSS2DObject) ch.visible = false;
   g.add(m); m.scale.setScalar(1 / g.scale.x);   // the cartoon group may be scaled: keep the real model life-size
-  if(b.kind === 'karaoke'){
-    m.updateMatrixWorld(true);
-    const head = m.getObjectByName('head'), hand = m.getObjectByName('hand_r');
-    const unit = o => 1 / o.getWorldScale(new THREE.Vector3()).x;   // world metres -> bone units
-    if(head){ const hat = new THREE.Group(), s = unit(head); hat.scale.setScalar(s);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(.12, .36, 16), mat(0x1F8A3A)); cone.position.y = .3; cone.rotation.z = -.35; hat.add(cone);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(.115, .03, 8, 20), mat(0xB3122A)); rim.position.y = .13; rim.rotation.x = Math.PI/2; hat.add(rim);
-      const bell = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), mat(0xFFC857, { metalness:.6, roughness:.3 })); bell.position.set(.08, .47, 0); hat.add(bell);
-      head.add(hat); }
-    if(hand){ const mic = new THREE.Group(), s = unit(hand); mic.scale.setScalar(s);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(.018, .013, .17, 10), mat(0x18181C, { metalness:.5, roughness:.4 })); body.position.y = .06; mic.add(body);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 10), mat(0x9A9AA2, { metalness:.8, roughness:.35 })); ball.position.y = .16; mic.add(ball);
-      mic.position.set(0, .07*s, .03*s); hand.add(mic); }
-  }
   const R = b.real = realMixer(m, clips, k, Math.PI);
   if(b.kind === 'sleep') R.mix.timeScale = .35;   // lying still, just breathing
 }
@@ -1931,9 +2066,9 @@ function extrasRealUpdate(t, dt){
     const R = b.real; if(!R || !b.g.visible || b.kind === 'trio') continue;   // the trio: trioUpdate (one clock for all three)
     let key = 'idle';
     if(b.kind === 'dj') key = 'dance';
-    else if(b.kind === 'karaoke') key = b.away > .5 ? 'idle' : 'dance';
     else if(b.kind === 'wash') key = b.seated ? (b.shy ? 'sitTalk' : 'sit') : b.shy ? 'talk' : 'idle';
     realPlay(b, key); R.mix.update(dt);
+    if(b.kind === 'dj') djArm(b, t);
   }
 }
 function attachReal(c, m, clips, bossHip){
@@ -1955,6 +2090,7 @@ function attachReal(c, m, clips, bossHip){
     acts[key] = mix.clipAction(clip);
   }
   c.real = { m, mix, acts, cur:null, k };
+  if(c.def.does === 'sing') c.real.mic = realMic(m);   // the Mic Tysons: a mic, shown while they sing
   realPlay(c, 'idle', 0);
 }
 function realPlay(c, key, fade = .35){
@@ -1964,6 +2100,50 @@ function realPlay(c, key, fade = .35){
   if(R.cur && R.acts[R.cur]) R.acts[R.cur].fadeOut(fade);
   R.cur = key;
 }
+// typing at a desk (real model): the sitting clip has the hands on the lap, so after it the upper arms swing forward and
+// the forearms reach out flat to the keyboard, with a small typing tap. Swung about the person's own right-hand axis
+// in world space, so it does not depend on each bone's local axes.
+const _dq = new THREE.Quaternion(), _dp = new THREE.Quaternion(), _dw = new THREE.Quaternion(), _dr = new THREE.Vector3();
+function deskTilt(bone, axis, a){
+  bone.parent.getWorldQuaternion(_dp); _dw.setFromAxisAngle(axis, a);
+  bone.quaternion.premultiply(_dq.copy(_dp).invert().multiply(_dw).multiply(_dp));   // parent⁻¹ · turn · parent
+}
+function deskArms(c, t){
+  const m = c.real.m, yaw = c.b.g.rotation.y; _dr.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  m.updateMatrixWorld(true);
+  ['l', 'r'].forEach((s, i)=>{
+    const ua = m.getObjectByName('upperarm_' + s), la = m.getObjectByName('lowerarm_' + s); if(!ua || !la) return;
+    const tap = Math.max(0, Math.sin(t*13 + i*1.9)) * .06;
+    deskTilt(ua, _dr, .7); ua.updateMatrixWorld(true); deskTilt(la, _dr, .15 + tap);
+  });
+}
+// the DJ's left hand in the air (real model): after the dance clip, the upper arm and the forearm are turned to point
+// up (a little forward and out), pumping to the beat. aimBone turns a bone so it points along a world direction.
+const _ab = new THREE.Vector3(), _ac = new THREE.Vector3(), _aq = new THREE.Quaternion(), _ad = new THREE.Vector3();
+function aimBone(bone, dir){
+  const child = bone.children.find(o=>o.isBone); if(!child) return;
+  bone.updateMatrixWorld(true); bone.getWorldPosition(_ab); child.getWorldPosition(_ac);
+  _aq.setFromUnitVectors(_ac.sub(_ab).normalize(), dir);
+  bone.parent.getWorldQuaternion(_dp);
+  bone.quaternion.premultiply(_dq.copy(_dp).invert().multiply(_aq).multiply(_dp));
+}
+function djArm(b, t){
+  const m = b.real.m, ua = m.getObjectByName('upperarm_l'), la = m.getObjectByName('lowerarm_l'); if(!ua || !la) return;
+  const yaw = b.g.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = -Math.cos(yaw), lz = Math.sin(yaw);   // forward, his left
+  const pump = Math.sin(t*Math.PI*2.2);
+  m.updateMatrixWorld(true);
+  aimBone(ua, _ad.set(fx*.3 + lx*.35, 1, fz*.3 + lz*.35).normalize());
+  aimBone(la, _ad.set(fx*(.25 + pump*.3) + lx*.1, 1, fz*(.25 + pump*.3) + lz*.1).normalize());
+}
+// the Mic Tysons singing (real model): after the clip, the right upper arm hangs down and forward and the forearm
+// comes up so the mic in that hand is at the mouth
+function singArm(c, t){
+  const m = c.real.m, ua = m.getObjectByName('upperarm_r'), la = m.getObjectByName('lowerarm_r'); if(!ua || !la) return;
+  const yaw = c.b.g.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);   // forward, his right
+  m.updateMatrixWorld(true);
+  aimBone(ua, _ad.set(fx*.45 + rx*.22, -.8, fz*.45 + rz*.22).normalize());
+  aimBone(la, _ad.set(fx*.2 - rx*.6, 1 + Math.sin(t*3.5)*.08, fz*.2 - rz*.6).normalize());
+}
 function realUpdate(t, dt){
   for(const c of chars){
     const R = c.real; if(!R || c.hidden) continue;
@@ -1971,12 +2151,16 @@ function realUpdate(t, dt){
     let key = 'idle';
     if(c.state === 'walk' && c.sitK <= 0) key = c.name === 'BOSS' ? 'walkFormal' : 'walk';
     else if(c.sitK > .5) key = talking ? 'sitTalk' : 'sit';
-    else if(at.act === 'dance') key = 'dance';
+    else if(at.act === 'dance' || (at.act === 'sing' && !talking)) key = 'dance';
     else if(at.act === 'meeting' || talking || at.act === 'visit' || at.act === 'chat') key = 'talk';
     realPlay(c, key);
     if(c.sitK > 0) c.b.g.position.y = 0;   // the sitting clip already lowers the hips
     c.laptop.visible = false;              // the cartoon laptop does not sit on a real lap
     R.mix.update(dt);
+    if(at.desk && c.sitK > .5 && !talking) deskArms(c, t);
+    const sing = at.act === 'sing' && c.state !== 'walk';
+    if(R.mic) R.mic.visible = sing;
+    if(sing) singArm(c, t);
   }
 }
 let mapSeen = false;
@@ -2061,6 +2245,7 @@ function talkMenu(){   // what you can say back
   return [
     { label: R.joke || 'Ela machan! 😂', go: ()=>talkSay(pickOne([...c.def.lines, ...(CH_LINES.reply || [])]), talkMenu()) },
     { label: R.doing || 'Monada karanne?', go: ()=>talkSay(doingLine(c), talkMenu()) },
+    ...(c.def.does === 'sing' ? [{ label: R.mic || 'Mic eka poddak denna? 🎤', go: ()=>talkSay(pickOne(window.MIC_LINES || c.def.lines), talkMenu()) }] : []),   // never 🙃
     { label: R.bye || 'Passe hambemu 👋', go: ()=>{ talkSay(pickOne(CH_LINES.bye || ['Hari, enjoy! 🎄']), []); convo.end = true; } }
   ];
 }
@@ -2107,7 +2292,7 @@ function talkUpdate(t, dt){
 function talkKey(k){
   if(convo){
     if(k === 'escape'){ closeTalk(); return true; }
-    if(/^[1-3]$/.test(k)){ talkPick(+k-1); return true; }
+    if(/^[1-4]$/.test(k)){ talkPick(+k-1); return true; }
     if(k === 't' || k === 'enter' || k === ' '){ talkNext(); return true; }
     return false;
   }

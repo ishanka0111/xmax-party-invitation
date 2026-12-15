@@ -1,4 +1,4 @@
-# The anonymous extras (no names, no real faces): DJ, two sleepers, one person per washroom, the two Mic Tyson elves.
+# The extras: the two sleepers (Sanduni, Shanada), one person per washroom, the Trio (no names). No real faces.
 # Same MPFB recipe as crew.py (game_engine rig, so BOSS's clips drive them too), exported like export.py, no animations.
 # Run in the Blender that has the crew open:  powershell -File bl.ps1 extras.py
 import bpy, os
@@ -37,19 +37,17 @@ def man(c, x):
     return bm
 
 EXTRAS = [
-  ('man',   {'name':'X_DJ',     'build':'medium',     'age':'20-30', 'top':'tshirt', 'topColor':'#121216', 'fedora':True}),
-  ('woman', {'name':'X_Sleep1', 'age':'20-30', 'hair':'ponytail01', 'topColor':'#B3122A'}),
-  ('man',   {'name':'X_Sleep2', 'build':'medium-big', 'age':'30-40', 'top':'tshirt', 'topColor':'#1D4ED8'}),
+  # the DJ is Chanaka (named, own script: chanaka.py); the Mic Tysons are Dineth (crew) and Eranga (crew)
+  ('woman', {'name':'Sanduni',  'age':'20-30', 'hair':'ponytail01', 'topColor':'#B3122A'}),
+  ('man',   {'name':'Shanada',  'build':'medium-big', 'age':'30-40', 'top':'tshirt', 'topColor':'#1D4ED8'}),
   ('man',   {'name':'X_WashM',  'build':'tall-slim',  'age':'30-40', 'top':'shirt',  'topColor':'#101014', 'sleeves':'long'}),
   ('woman', {'name':'X_WashF',  'age':'30-40', 'hair':'bob02', 'topColor':'#141418'}),
-  ('man',   {'name':'X_Elf1',   'build':'medium',     'age':'20-30', 'top':'tshirt', 'topColor':'#1F8A3A', 'pants':'#B3122A'}),
-  ('man',   {'name':'X_Elf2',   'build':'short',      'age':'20-30', 'top':'tshirt', 'topColor':'#1F8A3A', 'pants':'#B3122A'}),
   # the Trio: three guys who do everything in sync, same navy T-shirt, different builds
   ('man',   {'name':'X_Trio1',  'build':'tall-slim',  'age':'20-30', 'top':'tshirt', 'topColor':'#1E2F6B'}),
   ('man',   {'name':'X_Trio2',  'build':'medium-big', 'age':'30-40', 'top':'tshirt', 'topColor':'#1E2F6B'}),
   ('man',   {'name':'X_Trio3',  'build':'short',      'age':'20-30', 'top':'tshirt', 'topColor':'#1E2F6B'}),
 ]
-FILE = {'X_DJ':'extra-dj', 'X_Sleep1':'extra-sleep1', 'X_Sleep2':'extra-sleep2', 'X_WashM':'extra-washm', 'X_WashF':'extra-washf', 'X_Elf1':'extra-elf1', 'X_Elf2':'extra-elf2', 'X_Trio1':'extra-trio1', 'X_Trio2':'extra-trio2', 'X_Trio3':'extra-trio3'}
+FILE = {'Sanduni':'sanduni', 'Shanada':'shanada', 'X_WashM':'extra-washm', 'X_WashF':'extra-washf', 'X_Trio1':'extra-trio1', 'X_Trio2':'extra-trio2', 'X_Trio3':'extra-trio3'}
 for i, (kind, c) in enumerate(EXTRAS):
     if c['name'] + '.rig' not in bpy.data.objects: (woman if kind == 'woman' else man)(c, -1.0 - 0.95*i)
 out = []

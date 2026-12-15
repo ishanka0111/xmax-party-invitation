@@ -4,14 +4,20 @@
    gender   'm' | 'f'            (f = black / red dress code; ladies to be added later)
    build    'medium' | 'tall-slim' | 'tall-big' | 'very-tall-gym' | 'medium-big' | 'short' | 'short-big'
    age      '20-30' | '30-40' | '40-50' | '50-60'   (50+ gets grey hair)
-   top      'tshirt' | 'shirt'   topColor: '#rrggbb'   sleeves: 'long' | 'short'
+   top      'tshirt' | 'shirt'   topColor: '#rrggbb'   sleeves: 'long' | 'short' | 'none' (arm-cut)
    tucked   true = shirt tucked in with a belt     pockets: true = two chest pockets
    pants    'denim' | 'black'
-   extras   'specs' | 'airpods' | 'watch' | 'smartwatch' | 'necklace' | 'ring'
+   extras   'specs' | 'airpods' | 'watch' | 'smartwatch' | 'necklace' | 'ring' | 'tattoo' (left forearm)
    hair     'short' | 'combed' | 'wavy' | 'midlong' | 'balding'
    beard    'none' | 'short' | 'full' | 'trim'
-   home     where they hang out: 'vip1' | 'bar' | 'dance' | 'sitting'
-   does     what they do there: 'meeting' | 'drink' | 'dance' | 'chat' | 'laptop'
+   skin     optional: 'fair' | 'wheat' | 'brown' | 'dark'   (left out = a mix)
+   home     where they hang out: 'vip1' | 'vip2' (the office chair at VIP 2's desk) | 'bar' | 'dance' | 'sitting'
+            | 'karaoke' (by the JBL speaker, two spots: does 'sing' = a mic, and "give me the mic" is always refused)
+            fixed spots (one person each, there all night, not in the walk-up chats):
+            'dj' (behind the decks, a hand in the air)
+            | 'sleep' (the bean bags in the resting area: first = left bag)
+   does     what they do there: 'meeting' | 'drink' | 'dance' | 'chat' | 'laptop' | 'sing'
+   stay     true = never goes anywhere, stays at home all night
    lines    what they say (speech bubble when they chat or when you walk up to them)
 
    Everybody also wanders now and then: buffet, bar, dance floor, the tree, a VIP room,
@@ -65,8 +71,8 @@ const CHARACTERS = [
   { name:'Dineth', gender:'m', build:'short', age:'20-30',
     top:'shirt', topColor:'#141418', sleeves:'long', tucked:false, pockets:true, pants:'black',
     extras:['specs', 'watch'], hair:'short', beard:'short',
-    home:'dance', does:'dance',
-    lines:['Ada bonne na, ikmanata yanna oni anniversary ekak'] },
+    home:'karaoke', does:'sing',   // one of the Mic Tysons: sings by the JBL, never passes the mic
+    lines:['MY mic. MY rules 🎤', 'Ada bonne na, ikmanata yanna oni anniversary ekak'] },
   { name:'Anurudda', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#1E40AF', pants:'denim',
     extras:['necklace', 'ring', 'watch'], hair:'short', beard:'short',
@@ -92,6 +98,31 @@ const CHARACTERS = [
     extras:['watch'], hair:'short', beard:'short',
     home:'sitting', does:'chat',
     lines:['Sudu nonagen call ekak enawa'] },
+  { name:'Shamendra', gender:'m', build:'medium', age:'20-30', skin:'fair',
+    top:'shirt', topColor:'#1E3A8A', sleeves:'long', tucked:true, pants:'black',
+    extras:['watch'], hair:'short', beard:'none',
+    home:'vip2', does:'laptop', stay:true,
+    lines:['Poddak inna, me bug eka fix karala ennam 💻', 'Party eka? Deploy eka iwara unama ennam 😅'] },
+  // Eranga (the other Mic Tyson), then the people with a fixed spot all night: the DJ, the two sleepers on the bean bags
+  { name:'Chanaka', gender:'m', build:'medium', age:'20-30',
+    top:'tshirt', topColor:'#3A5F8F', sleeves:'none', pants:'denim',   // arm-cut denim T-shirt
+    extras:['tattoo', 'watch'], hair:'short', beard:'none',
+    home:'dj', does:'dj', stay:true,
+    lines:['Hands up! 🙌', 'Next track eka bass ekka 🔊'] },
+  { name:'Eranga', gender:'m', build:'medium', age:'30-40', skin:'brown',
+    top:'tshirt', topColor:'#101014', pants:'denim',
+    extras:['specs', 'watch'], hair:'short', beard:'short',
+    home:'karaoke', does:'sing',   // the other Mic Tyson
+    lines:['Next song is also ours 🎶'] },
+  { name:'Shanada', gender:'m', build:'medium-big', age:'30-40',
+    top:'tshirt', topColor:'#1D4ED8', pants:'denim',
+    extras:['watch'], hair:'short', beard:'none',
+    home:'sleep', does:'sleep', stay:true,
+    lines:['Zzz… 😴'] },
+  { name:'Sanduni', gender:'f', build:'medium', age:'20-30',
+    top:'dress', topColor:'#B3122A', extras:[], hair:'short', beard:'none',
+    home:'sleep', does:'sleep', stay:true,
+    lines:['Zzz… 😴'] },
 ];
 
 // Talking to someone (walk up, press T / Enter or tap "Talk to …"): they open with one of their own lines,
@@ -111,6 +142,7 @@ const PARTY_LINES = {
     selfie:  ['Selfie ekak gannawa 📸'],
     look:    ['Room eka balanawa, lassanai neda?'],
     sink:    ['Ath hodanawa 🧼'],
+    sing:    ['Karaoke! Ahanna, me part eka maru 🎤', 'Encore ekak dennam 🎶'],
   },
   reply: ['Hahaha! 😂', 'Ela ela!', 'Party eka set neda? 🎄'],
   bye:   ['Hari hari, enjoy! 🎄', 'Passe hambemu machan 👋', 'Gift ekak dinapan! 🎁'],

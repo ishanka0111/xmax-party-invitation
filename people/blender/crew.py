@@ -38,8 +38,8 @@ def make(c, x):
              "race":{"asian":.45,"african":.30,"caucasian":.25}}
     macro.update(BUILD[c['build']]); macro.update(c.get('macro', {}))
     bm = HS.create_human(macro_detail_dict=macro, scale=0.1); bm.name = c['name']
-    HS.set_character_skin(J('skins', 'young_african_male' if c['age']=='20-30' else 'middleage_african_male',
-                            ('young' if c['age']=='20-30' else 'middleage') + '_african_male.mhmat'), bm, skin_type='ENHANCED_SSS')
+    sk = c.get('skin') or ('young_african_male' if c['age']=='20-30' else 'middleage_african_male')   # 'skin': e.g. young_asian_male (fair)
+    HS.set_character_skin(J('skins', sk, sk + '.mhmat'), bm, skin_type='ENHANCED_SSS')
     HS.add_builtin_rig(bm, 'game_engine')
     def add(path, kind): return HS.add_mhclo_asset(path, bm, asset_type=kind, subdiv_levels=0, material_type='MAKESKIN')
     for p, k in ((J('eyes','low-poly','low-poly.mhclo'),'Eyes'), (J('eyebrows','eyebrow001','eyebrow001.mhclo'),'Eyebrows'),

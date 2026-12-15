@@ -12,4 +12,6 @@
 {"name":"Duka","build":"medium","age":"30-40","top":"tshirt","topColor":"#18181B"},
 {"name":"Gayan","build":"medium","age":"30-40","top":"tshirt","topColor":"#1D4ED8"},
 {"name":"Deshika","build":"tall-big","age":"20-30","top":"tshirt","topColor":"#0B0B0E"},
-{"name":"Kalana","build":"medium","age":"30-40","top":"tshirt","topColor":"#1E3A8A"}]
+{"name":"Kalana","build":"medium","age":"30-40","top":"tshirt","topColor":"#1E3A8A"},
+{"name":"Shamendra","build":"medium","age":"20-30","top":"shirt","topColor":"#1E3A8A","sleeves":"long","pants":"black","skin":"young_asian_male","macro":{"race":{"asian":0.55,"african":0.0,"caucasian":0.45}}},
+{"name":"Eranga","build":"medium","age":"30-40","top":"tshirt","topColor":"#101014"}]
