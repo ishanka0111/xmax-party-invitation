@@ -49,8 +49,10 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   purple #A855F7, pink #FF2E88, cyan #22D3EE, green #39FF88.
 - Fonts: Unbounded 800 (headlines), Instrument Serif italic (accents like "Year-End"),
   Geist (body).
-- Humour: the four "Santa squad" faces in `assets/faces/` (champagne, sleepy, floor, chill)
-  appear as stickers on cards (the peeking faces, the photo band and the bobble heads in the 3D scene were removed on purpose).
+- Humour: the four "Santa squad" faces in `assets/faces/` (champagne, sleepy, floor, chill). The page uses the full-body
+  3D cut-outs (`assets/opt/squad/`): the loader (champagne Santa hopping, "Popping the champagne…"), the What's on
+  stickers (fixed: games = shades elf, food = sleepy, drinks = champagne, gifts = tinsel guy), Legends, Mic Tysons and
+  #join (the peeking faces, the photo band and the bobble heads in the 3D scene were removed on purpose).
 
 ## Page structure
 1. Hero: team Santa photo (assets/team.jpg) + neon title, nav with a highlighted "3D Map" item.
@@ -124,13 +126,19 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      too on High (`extraFile`: a named extra (`b.name`) loads `<name>.glb`, the rest `extra-*.glb`; `attachExtra`, `extrasRealUpdate`; the DJ raises his tattooed left arm: `djArm` aims the arm bones up after the dance clip). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
-     `PARTY_LINES`): the named office buddies (first names only, ladies to be added later). `makeBuddy(i,{ch})` gives
+     `PARTY_LINES`): the named office buddies, first names only: 31 people (since 15 Dec the whole IT team from the
+     labeled team photo, incl. 4 ladies: Sanduni, Navoda, Imandi, Bonani; looks read from the photo, colours kept to the
+     dress code). `makeBuddy(i,{ch})` gives
      each their own clothes (T-shirt/shirt, sleeves, tucked, pockets, denim), hair, beard, build (`BUILDS`, head keeps
-     its size) and extras (specs, AirPods, watch, smart watch, necklace, ring). `HOME_SLOTS`: where each home is
-     (VIP 1 TV, VIP 2 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), bar high table, dance floor,
-     sofas). Fixed spots (`FIXED_HOMES`: home `dj`, `karaoke`, `sleep`; `fixedDef`) are not chars: those people are the extras
-     (DJ Chanaka: arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left forearm; the sleepers). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark) and `stay:true` (never takes a trip: Shamendra works at
-     the VIP 2 desk all night; his real model types: `deskArms` swings the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop), then
+     its size) and extras (specs, AirPods, watch, smart watch, necklace, ring); ladies: a dress in `topColor` + hair
+     'long' | 'ponytail' | 'bun' (`WOMAN_HAIR`). `HOME_SLOTS`: where each home is
+     (VIP 1 TV, VIP 2 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
+     dance floor, sofas, `buffet` counter, `karaoke` by the JBL). Fixed spots (`FIXED_HOMES`: home `dj`, `sleep`; `fixedDef`)
+     are not chars: those people are the extras (DJ Chanaka: arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
+     forearm; the sleepers Sanduni + Shanada). Only the names in `REAL_MODELS` have a real-looking GLB; the others stay
+     cartoons on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
+     and `stay:true` (never takes a trip: Shamendra works at the VIP 2 desk all night; his real model types: `deskArms` swings
+     the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat, sing), then
      trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
      at once) on the walk grid (`buildNav`: colliders + low furniture, `navPath`: A* + string pulling). `chatter` starts
      SILENT chats between neighbours (they face each other and gesture; no text on purpose). Names are hidden on purpose so
@@ -156,6 +164,11 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      Deck the Halls) synthesized live with Web Audio (no audio files). 🎵 button bottom-left (hidden while the phone map overlay is open);
      "Enter the party" starts it unless switched off before (localStorage `music-v1`). Songs are `SONGS`: melody "note:beats" + one chord per bar.
    - Personal invite links: `?to=Name` shows a greeting pill in the hero (page script, kept in sessionStorage).
+   - **Getting everyone into the 3D map** (the main goal of the page): every `[data-enter-map]` link (hero CTA "Pull up to
+     the 3D party" with a glow + hint line, the `.map-nudge` cards at the end of Details, What's on and #join, the Mic Tysons
+     link, the floating `#map-fab`) scrolls to #map and presses "Enter the party" for the guest (phones: fullscreen map).
+     `#map-fab` (bottom-right) shows only after the hero and while the map frame is off screen; it reads "Back to the 3D
+     party" after entering. Page copy uses a light Gen Z voice (fr fr, it's giving, no cap, slay…), kept office-friendly.
 4. IT Quiz Hunt section (#quiz). What's on, Legends, Dress code, "See you there" (#join: add to calendar .ics + Google
    Calendar; RSVP was removed on purpose).
 

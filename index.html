@@ -32,7 +32,7 @@
 </head>
 <body>
 
-<div id="loader"><img src="assets/opt/faces/champagne.png" alt="Loading"></div>
+<div id="loader"><img src="assets/opt/squad/champagne.webp" alt="Loading" width="453" height="760"><span class="loader-txt">Popping the champagne…</span></div>
 
 <!-- ================= HERO ================= -->
 <header id="hero">
@@ -43,13 +43,13 @@
       <div class="brand">IT Blast presents</div>
       <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
       <nav id="site-nav">
-        <a href="#details">Details</a>
+        <a href="#details">The deets</a>
         <a href="#map" class="nav-map">🗺 3D Map</a>
         <a href="#quiz">🧠 Quiz hunt</a>
-        <a href="#whats-on">What's on</a>
+        <a href="#whats-on">Perks</a>
         <a href="#legends">Legends</a>
-        <a href="#dress">Dress code</a>
-        <a href="#join">Add to calendar</a>
+        <a href="#dress">Fit check</a>
+        <a href="#join">Lock it in 📅</a>
       </nav>
     </div>
     <div class="hero-title">
@@ -58,9 +58,10 @@
       <h1>Christmas<br>Party</h1>
       <div class="date">FRI 18 DEC · FROM 6:30 PM<br>NUGEGODA IT PREMISES</div>
       <div class="hero-actions">
-        <a class="cta" href="#map">🗺 Explore the 3D map</a>
-        <a class="ghost" href="#details">Party details ↓</a>
+        <a class="cta cta-map" href="#map" data-enter-map>🗺 Pull up to the 3D party</a>
+        <a class="ghost" href="#details">The deets ↓</a>
       </div>
+      <p class="hero-hint">✨ No cap, the 3D map is the main character. Walk in, find the quiz notes, meet the squad.</p>
     </div>
     <div class="sticker-badge">It's a<br>Friday night!</div>
   </div>
@@ -69,13 +70,13 @@
 <!-- ================= DETAILS ================= -->
 <section id="details">
   <div class="wrap reveal">
-    <div class="eyebrow">Save the date</div>
+    <div class="eyebrow">Save the date (fr fr)</div>
     <h2>One night. <em>Zero</em> deadlines.</h2>
-    <p class="lead">IT Blast is closing out the year at the office. Come chill, laugh and celebrate together — Jira can wait till Monday.</p>
+    <p class="lead">IT Blast is wrapping up the year at the office and it's giving main-character energy. Pull up, vibe, celebrate the squad. Jira can stay on read till Monday.</p>
     <div class="details">
-      <div class="dcard hot"><div class="k">When</div><div class="v">Fri, 18 Dec</div><div class="s">From 6:30 PM onwards</div></div>
-      <div class="dcard"><div class="k">Where</div><div class="v">Nugegoda IT Premises</div><div class="s">Yes, the office. No, you can't bring your laptop.</div><a class="map-link" href="https://maps.app.goo.gl/jUpFYfgbF3HPB21C7" target="_blank" rel="noopener">📍 Get directions ↗</a></div>
-      <div class="dcard"><div class="k">Vibe</div><div class="v">It's a Friday night!</div><div class="s">Weekend starts right after.</div></div>
+      <div class="dcard hot"><div class="k">When</div><div class="v">Fri, 18 Dec</div><div class="s">From 6:30 PM onwards. Be there or be a 404.</div></div>
+      <div class="dcard"><div class="k">Where</div><div class="v">Nugegoda IT Premises</div><div class="s">Yes, the office. No, your laptop is not invited.</div><a class="map-link" href="https://maps.app.goo.gl/jUpFYfgbF3HPB21C7" target="_blank" rel="noopener">📍 Get directions ↗</a></div>
+      <div class="dcard"><div class="k">Vibe</div><div class="v">It's a Friday night!</div><div class="s">Weekend loading… 99%.</div></div>
     </div>
     <div class="countdown" aria-live="polite">
       <div class="cd"><b id="cd-d">00</b><span>Days</span></div>
@@ -83,6 +84,7 @@
       <div class="cd"><b id="cd-m">00</b><span>Mins</span></div>
       <div class="cd"><b id="cd-s">00</b><span>Secs</span></div>
     </div>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🗺</span><span><b>Can't wait?</b> Scope out the venue in 3D before you pull up</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -91,12 +93,12 @@
   <div class="wrap reveal">
     <div class="eyebrow">IT Quiz Hunt · win gifts</div>
     <h2>Find the questions. <em>Win</em> the gifts.</h2>
-    <p class="lead">Two days only: <b>Thu 17</b> and <b>Fri 18 Dec</b>. Little <b class="q-mark">?</b> question cards are hidden on tables, chairs, sofas… even in the washrooms of the 3D party map. Find one, touch it, answer the IT question, collect points.</p>
+    <p class="lead">Two days only: <b>Thu 17</b> and <b>Fri 18 Dec</b>. Yellow <b class="q-mark">?</b> sticky notes are hiding all over the 3D party map: on laptops, the VIP TV, pictures, calendars… even the washroom mirrors. Find one, answer the IT question, stack those points. Big brain time.</p>
     <div class="quiz-how">
-      <div class="qh"><span>🔍</span><h3>Find</h3><p>Walk the 3D map and look on tables, chairs and in the washrooms.</p></div>
-      <div class="qh"><span>🧠</span><h3>Answer</h3><p>.NET, Angular, SQL, Azure, AI… and a few silly ones. One try each.</p></div>
-      <div class="qh"><span>⚡</span><h3>Score</h3><p>Easy 100 · Medium 200 · Hard 300, plus up to 50 for answering fast.</p></div>
-      <div class="qh"><span>🏆</span><h3>Win</h3><p>15 cards on Thu, 15 new ones on Fri. Top scores at 5:00 PM on Fri 18 Dec win gifts.</p></div>
+      <div class="qh"><span>🔍</span><h3>Find</h3><p>Walk the 3D map. Check the laptops, screens, walls and mirrors.</p></div>
+      <div class="qh"><span>🧠</span><h3>Answer</h3><p>.NET, Angular, SQL, Azure, AI… plus a few unserious ones. One shot each, no take-backs.</p></div>
+      <div class="qh"><span>⚡</span><h3>Score</h3><p>Easy 100 · Medium 200 · Hard 300, plus up to 50 bonus aura for answering fast.</p></div>
+      <div class="qh"><span>🏆</span><h3>Win</h3><p>15 notes on Thu, 15 new ones on Fri. Top of the board at 5:00 PM Fri 18 Dec takes home the gifts.</p></div>
     </div>
     <div class="quiz-rounds" id="quiz-rounds"></div>
     <div class="quiz-bar"><div class="quiz-score" id="quiz-score"></div><button class="cta" id="quiz-start">🧠 Start hunting</button></div>
@@ -110,9 +112,9 @@
 <!-- ================= 3D MAP ================= -->
 <section id="map">
   <div class="wrap">
-    <div class="eyebrow">3D party map</div>
+    <div class="eyebrow">3D party map · the main character</div>
     <h2>Walk the <em>party</em>.</h2>
-    <p class="lead">Walk in like a game — you start at the entrance. Follow the gold arrows, or jump straight to a room with the buttons.</p>
+    <p class="lead">Lowkey the best part of this invite. Walk in like a game from the entrance, follow the gold arrows, talk to the squad, hunt the quiz notes. Or skip the walk and teleport with the room buttons. It's giving open-world office.</p>
   </div>
   <div class="map-frame" id="map-frame">
     <div id="scene" aria-label="3D map of the office party floor"></div>
@@ -159,28 +161,30 @@
   <div class="wrap reveal">
     <div class="eyebrow">What's on</div>
     <h2>Unlimited <em>everything</em>.</h2>
+    <p class="lead">The lineup is stacked and nobody's gatekeeping.</p>
     <div class="perks">
       <div class="perk">
-        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
+        <img class="sticker" src="assets/opt/squad/elf-shades.webp" width="310" height="760" alt="" loading="lazy">
         <div class="icon" style="background:rgba(255,59,78,.15)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF3B4E" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="14" r=".8"/></svg></div>
-        <h3>Fun games</h3><p>Office Olympics. Bragging rights last all year.</p>
+        <h3>Fun games</h3><p>Office Olympics. Winners get bragging rights for all of 2027. Losers get roasted in the group chat.</p>
       </div>
       <div class="perk">
-        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
+        <img class="sticker" src="assets/opt/squad/sleepy.webp" width="595" height="760" alt="" loading="lazy">
         <div class="icon" style="background:rgba(255,200,87,.15)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFC857" stroke-width="2" stroke-linecap="round"><path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v6"/><path d="M17 21V3c-2 1-3 4-3 8h3"/></svg></div>
-        <h3>Unlimited food</h3><p>Dinner sorted. Diet starts January 2nd.</p>
+        <h3>Unlimited food</h3><p>Dinner is sorted and it slaps. The diet starts January 2nd, bestie.</p>
       </div>
       <div class="perk">
-        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
+        <img class="sticker" src="assets/opt/squad/champagne.webp" width="453" height="760" alt="" loading="lazy">
         <div class="icon" style="background:rgba(57,255,136,.12)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#39FF88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/></svg></div>
-        <h3>Unlimited drinks</h3><p>Hydrate responsibly. Arrange a ride home.</p>
+        <h3>Unlimited drinks</h3><p>Bottomless and bussin'. Pace yourself and book a ride home: be iconic, not a cautionary tale.</p>
       </div>
       <div class="perk">
-        <img class="sticker rand-face" src="assets/opt/faces/champagne.png" alt="" loading="lazy">
+        <img class="sticker wide" src="assets/opt/squad/chill.webp" width="760" height="469" alt="" loading="lazy">
         <div class="icon" style="background:rgba(168,85,247,.15)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#A855F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12"/><path d="M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 0 6-1.5S14 5 12 9"/></svg></div>
-        <h3>Gifts for winners</h3><p>Win a game, take home a prize. Losers get memes.</p>
+        <h3>Gifts for winners</h3><p>Win a game, take home a prize. Losers get memes. It is what it is.</p>
       </div>
     </div>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🍸</span><span><b>Peep it before you pull up:</b> the bar, the buffet and the dance floor are already built in 3D</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -189,7 +193,7 @@
   <div class="wrap reveal">
     <div class="eyebrow">Last year's legends</div>
     <h2>Meet the <em>Santa squad</em>.</h2>
-    <p class="lead">They peaked early. Click a legend for their wisdom.</p>
+    <p class="lead">They peaked early and honestly? Iconic. Tap a legend for their wisdom.</p>
     <div class="legends">
       <div class="legend" role="button" tabindex="0" data-say="Cheers! Who's paying for the next round? Oh wait — unlimited. 🥂">
         <div class="fig"><img src="assets/opt/squad/champagne.webp" alt="Santa raising a glass of champagne" loading="lazy" width="453" height="760"></div>
@@ -218,8 +222,8 @@
       <div class="mt-copy">
         <div class="eyebrow">Special guests · karaoke corner</div>
         <h3>The <em>Mic Tysons</em></h3>
-        <p>Two elves. Two mics. Zero sharing. They grabbed the karaoke mics at one office party and nobody has seen them let go since.
-          You'll find them next to the dance floor in the 3D map, guarding the JBL.</p>
+        <p>Two elves. Two mics. Zero sharing. They grabbed the karaoke mics at one office party and nobody has seen them let go since. Certified menaces.
+          They're posted up next to the dance floor in the 3D map, guarding the JBL. Go see for yourself.</p>
         <ol class="mt-rules">
           <li>The mic belongs to the Mic Tysons.</li>
           <li>Want a song? Request it. They'll sing it.</li>
@@ -228,7 +232,7 @@
         </ol>
         <div class="mt-actions">
           <button class="cta mt-ask" id="mt-ask" type="button">🎤 Ask for the mic</button>
-          <a class="mt-map" href="#map">Find them in the 3D map →</a>
+          <a class="mt-map" href="#map" data-enter-map>Pull up on them in the 3D map →</a>
         </div>
         <p class="mt-tries" id="mt-tries" aria-live="polite"></p>
       </div>
@@ -239,8 +243,9 @@
 <!-- ================= DRESS CODE ================= -->
 <section id="dress">
   <div class="wrap reveal">
-    <div class="eyebrow">Dress code</div>
+    <div class="eyebrow">Dress code · fit check</div>
     <h2>Black, plus <em>one</em> colour.</h2>
+    <p class="lead">Coordinate the fits, serve the look, eat the group photo. Zero crumbs.</p>
     <div class="dress">
       <div class="dbox"><div class="sw"><i style="background:#000"></i><i style="background:#2E7BFF"></i></div><div><h3>Men</h3><p>Black &amp; blue</p></div></div>
       <div class="dbox"><div class="sw"><i style="background:#000"></i><i style="background:#FF3B4E"></i></div><div><h3>Women</h3><p>Black &amp; red</p></div></div>
@@ -260,8 +265,9 @@
       <a class="ghost" id="cal-google" target="_blank" rel="noopener">Google Calendar ↗</a>
       <a class="ghost" href="https://maps.app.goo.gl/jUpFYfgbF3HPB21C7" target="_blank" rel="noopener">📍 Directions ↗</a>
     </div>
-    <button class="hype" id="hype-btn">🎉 Can't wait!</button>
-    <p class="small">The calendar invite works with Outlook, Teams, iPhone and Android.</p>
+    <button class="hype" id="hype-btn">🎉 I'm so in</button>
+    <p class="small">Lock it in: the calendar invite works with Outlook, Teams, iPhone and Android.</p>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">👀</span><span><b>Been to the 3D party yet?</b> The squad is already there, waiting for you</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -270,6 +276,8 @@
   <span class="music-ico" aria-hidden="true">🎵</span><span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
   <span class="music-txt">Music <b id="music-now">off</b></span>
 </button>
+<!-- floating shortcut into the 3D map: shows after the hero, hides while the map is on screen or open -->
+<button class="map-fab" id="map-fab" type="button" data-enter-map><span class="mf-ico" aria-hidden="true">🗺</span><span class="mf-txt">Enter the 3D party</span></button>
 <div class="toast" id="toast"></div>
 
 <script src="people/characters.js"></script>

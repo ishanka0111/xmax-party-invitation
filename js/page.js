@@ -39,9 +39,26 @@ window.addEventListener('load', ()=>setTimeout(()=>{
   new IntersectionObserver(([e])=>document.body.classList.toggle('past-hero', !e.isIntersecting), { rootMargin:'-80px 0px 0px 0px' }).observe(document.querySelector('.topbar'));
 }
 
+/* ---------------- 3D map shortcuts ----------------
+   The map is the main thing, so every [data-enter-map] link (hero CTA, section nudges, the floating button)
+   goes straight in: scroll to the map and press "Enter the party" for the guest (on phones that opens the
+   fullscreen map). Already inside, or the map couldn't load: just scroll there. */
+{ const mapSec = document.getElementById('map'), startEl = document.getElementById('map-start'),
+    enterBtn = document.getElementById('start-walk'), fab = document.getElementById('map-fab'), fabTxt = fab.querySelector('.mf-txt');
+  const goToMap = e => { e.preventDefault();
+    mapSec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if(window.mapReady && !startEl.classList.contains('hide')) enterBtn.click(); };
+  document.querySelectorAll('[data-enter-map]').forEach(a => a.addEventListener('click', goToMap));
+  enterBtn.addEventListener('click', () => { fabTxt.textContent = 'Back to the 3D party'; });
+  // the floating button: only after the hero, and never while the map itself is on screen
+  let heroIn = true, mapIn = false;
+  const update = () => fab.classList.toggle('show', !heroIn && !mapIn);
+  new IntersectionObserver(([e]) => { heroIn = e.isIntersecting; update(); }, { threshold:.25 }).observe(document.getElementById('hero'));
+  new IntersectionObserver(([e]) => { mapIn = e.isIntersecting; update(); }, { threshold:.3 }).observe(document.getElementById('map-frame'));
+}
+
 /* ---------------- page fun ---------------- */
-// random face stickers on perk cards
-document.querySelectorAll('.rand-face').forEach(img=>{ img.src = rand(FACES); img.style.transform = `rotate(${Math.round(Math.random()*30-15)}deg)`; });
+// (the perk card stickers are fixed 3D cut-outs in index.html now; FACES stays for the 3D map's bobble heads)
 
 // legends speak (click, tap, or Enter / Space with the keyboard)
 document.querySelectorAll('.legend').forEach(l=>{

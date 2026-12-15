@@ -36,6 +36,27 @@ img{max-width:100%;display:block}
 .hero-title h1{margin:6px 0 0;font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:-.03em;text-transform:uppercase;font-size:clamp(44px,7vw,108px);line-height:.95;color:#FFF1F1;text-shadow:0 0 4px #fff,0 0 14px var(--red),0 0 34px var(--red),0 0 70px #D61F3A}
 .hero-title .date{margin-top:20px;font-family:'Unbounded',sans-serif;font-weight:700;font-size:clamp(15px,1.8vw,21px);letter-spacing:.04em;line-height:1.6;color:#fff;text-shadow:0 0 12px var(--purple)}
 .hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+/* the 3D map is the star: its CTA breathes a gold glow, with a one-line hint under it */
+.cta-map{animation:ctaGlow 2.2s ease-in-out infinite}
+@keyframes ctaGlow{0%,100%{box-shadow:0 0 24px rgba(255,200,87,.5)}50%{box-shadow:0 0 44px rgba(255,200,87,.95),0 0 4px #fff}}
+.hero-hint{margin:16px 0 0;max-width:460px;font-size:14px;line-height:1.5;color:rgba(255,246,232,.85);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+/* "peep it in 3D" nudges at the end of sections */
+.map-nudge{display:flex;align-items:center;gap:14px;max-width:640px;margin-top:34px;padding:16px 20px;border-radius:20px;border:1px dashed rgba(255,200,87,.55);background:rgba(255,200,87,.07);color:var(--ink);text-decoration:none;text-align:left;line-height:1.45;transition:background .25s,border-color .25s,transform .25s}
+.map-nudge b{color:var(--gold)}
+.map-nudge .mn-ico{flex:none;font-size:26px}
+.map-nudge .mn-go{flex:none;margin-left:auto;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--gold);color:#1A0A0E;font-weight:800;transition:transform .25s}
+.map-nudge:hover,.map-nudge:focus-visible{background:rgba(255,200,87,.14);border-style:solid;transform:translateY(-2px)}
+.map-nudge:hover .mn-go,.map-nudge:focus-visible .mn-go{transform:translateX(4px)}
+.rsvp .map-nudge{margin:30px auto 0}
+/* floating "Enter the 3D party" button (bottom-right; the music button is bottom-left) */
+.map-fab{position:fixed;right:18px;bottom:18px;z-index:90;display:flex;align-items:center;gap:10px;height:52px;padding:0 22px 0 16px;border:0;border-radius:999px;background:var(--gold);color:#1A0A0E;font:700 14px 'Unbounded',sans-serif;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(140%);transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .3s;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.map-fab .mf-ico{font-size:20px}
+.map-fab.show{opacity:1;pointer-events:auto;transform:none;animation:fabPulse 2.4s ease-out infinite}
+.map-fab:hover{filter:brightness(1.07)}
+.map-fab:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes fabPulse{0%{box-shadow:0 0 0 0 rgba(255,200,87,.6),0 10px 28px rgba(0,0,0,.45)}70%,100%{box-shadow:0 0 0 16px rgba(255,200,87,0),0 10px 28px rgba(0,0,0,.45)}}
+html.map-open .map-fab{display:none}
+@media (max-width:700px){ .map-fab{right:12px;bottom:12px;height:46px;padding:0 16px 0 13px;font-size:12px} .map-nudge{padding:14px 14px;gap:12px;font-size:14px} .map-nudge .mn-ico{font-size:22px} }
 .ghost{display:inline-flex;align-items:center;font:600 15px 'Geist',sans-serif;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:16px 24px;background:rgba(11,7,16,.5);backdrop-filter:blur(6px)}
 .ghost:hover{border-color:var(--gold);color:var(--gold)}
 .sticker-badge{position:absolute;right:clamp(18px,5vw,72px);bottom:clamp(24px,7vh,80px);transform:rotate(-6deg);background:#E5243B;color:#fff;font:700 clamp(14px,1.5vw,18px)/1.15 'Unbounded',sans-serif;text-align:center;padding:16px 24px;border-radius:999px;box-shadow:0 0 24px rgba(229,36,59,.6)}
@@ -145,7 +166,11 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .perk .icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin-bottom:18px}
 .perk h3{font-family:'Unbounded',sans-serif;font-size:20px;margin:0 0 8px}
 .perk p{margin:0;color:var(--muted);line-height:1.5;font-size:15px}
-.perk .sticker{position:absolute;width:74px;top:-28px;right:-14px;transform:rotate(12deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+/* full-body 3D cut-outs perched on the card corner (standing ones by height, the lying one by width) */
+.perk .sticker{position:absolute;height:96px;width:auto;top:-44px;right:-10px;transform:rotate(8deg);transform-origin:50% 100%;transition:transform .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 8px 12px rgba(0,0,0,.45));pointer-events:none}
+.perk .sticker.wide{height:auto;width:128px;top:-40px;right:-18px;transform:rotate(-4deg)}
+.perk:hover .sticker{transform:rotate(-4deg) scale(1.08)}
+@media (max-width:520px){ .perk .sticker{right:2px} .perk .sticker.wide{right:-2px} }
 
 /* legends */
 .legends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:44px}
@@ -330,9 +355,12 @@ html.map-open .music-btn{display:none}
 .js .reveal{opacity:0;transform:translateY(30px);transition:.8s cubic-bezier(.2,.8,.2,1)}
 .js .reveal.in{opacity:1;transform:none}
 
-#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:100;transition:opacity .6s}
+#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:18px;z-index:100;transition:opacity .6s}
 #loader.hide{opacity:0;pointer-events:none}
-#loader img{width:120px;animation:spin 1s linear infinite}
+/* the champagne Santa hops and raises his glass while the page loads */
+#loader img{height:170px;width:auto;transform-origin:50% 100%;animation:cheers .9s ease-in-out infinite;filter:drop-shadow(0 0 28px rgba(255,200,87,.35))}
+.loader-txt{font:700 13px 'Geist',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+@keyframes cheers{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-14px) rotate(-6deg)}60%{transform:translateY(0) rotate(3deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 @media (max-width:900px){
