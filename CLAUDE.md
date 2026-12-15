@@ -136,6 +136,11 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      Deck the Halls) synthesized live with Web Audio (no audio files). 🎵 button bottom-left (hidden while the phone map overlay is open);
      "Enter the party" starts it unless switched off before (localStorage `music-v1`). Songs are `SONGS`: melody "note:beats" + one chord per bar.
    - Personal invite links: `?to=Name` shows a greeting pill in the hero (page script, kept in sessionStorage).
+   - **Getting everyone into the 3D map** (the main goal of the page): every `[data-enter-map]` link (hero CTA "Pull up to
+     the 3D party" with a glow + hint line, the `.map-nudge` cards at the end of Details, What's on and #join, the Mic Tysons
+     link, the floating `#map-fab`) scrolls to #map and presses "Enter the party" for the guest (phones: fullscreen map).
+     `#map-fab` (bottom-right) shows only after the hero and while the map frame is off screen; it reads "Back to the 3D
+     party" after entering. Page copy uses a light Gen Z voice (fr fr, it's giving, no cap, slay…), kept office-friendly.
 4. IT Quiz Hunt section (#quiz). What's on, Legends, Dress code, "See you there" (#join: add to calendar .ics + Google
    Calendar; RSVP was removed on purpose).
 
