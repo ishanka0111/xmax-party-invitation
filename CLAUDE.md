@@ -5,7 +5,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 
 ## Event facts (do not change unless told)
 - Friday 18 December 2026, from 6:30 PM onwards (countdown: 2026-12-18T18:30:00+05:30; calendar invite 6:30–11:30 PM)
-- Venue: Nugegoda IT Premises (the office)
+- Venue: Nugegoda IT Premises (the office), Google Maps: https://maps.app.goo.gl/jUpFYfgbF3HPB21C7
+  (Where card "Get directions", "Directions" button in #join, and the calendar invite details)
 - Highlights: Fun games, Unlimited food, Unlimited drinks, Gifts for game winners
 - Dress code: Men black & blue; Women black & red
 - Tagline sticker: "It's a Friday night!"
@@ -25,7 +26,10 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   `api/_quiz.js` (quiz questions); Sanjula = `index.html`, `style.css`, `js/page.js` (the website); Ishanka =
   `map/map.js`, `people/models/`, `people/blender/`, the API (3D map, models, putting Anurudda's ideas into the map).
   Work on a branch, merge to main by PR. README.md has the run / deploy steps.
-- Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px).
+- Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px,
+  squad/*.webp = full-body transparent cut-outs, trimmed, 760 px long side, sources in `assets/squad/`:
+  champagne, sleepy, floor, chill = the Legends cards (champagne also toasts in the #join corner),
+  elf-glasses + elf-shades = the Mic Tysons card).
   `assets/og.jpg` = 1200×630 link preview, `assets/icon-180.png` = home-screen icon. Originals stay as sources.
 - Repo: https://github.com/ishanka0111/xmax-party-invitation (main = live). Collaborators: Sanjula, Anurudda.
 - Hosting: Vercel, https://xmax-party-invitation.vercel.app/ (static files + `api/` functions, deploys main on every
@@ -123,8 +127,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    - **Karaoke corner / the Mic Tysons** (`KARAOKE`, `micTysons`, `karaokeUpdate`, `speakerUpdate`): two elf buddies (`makeBuddy` opts
      `elf`, `shades`, `mic`) sing on the left edge of the dance floor next to a JBL-style party speaker (light rings pulse). Their real faces
      float above them as bobble heads (assets/opt/faces/elf-*.png). Walk up in walk mode and they turn their backs and refuse the mic
-     (lines: `MIC_LINES` in the page script, shared via window). Page: "The Mic Tysons" card under the Legends (#mic-tysons, photo
-     assets/opt/mic-tysons.jpg cropped from assets/mic-tysons.jpg, "Ask for the mic" button never succeeds).
+     (lines: `MIC_LINES` in the page script, shared via window). Page: "The Mic Tysons" card under the Legends (#mic-tysons, the two elf
+     cut-outs assets/opt/squad/elf-*.webp bobbing as if singing; the old photo assets/mic-tysons.jpg is no longer used on the page;
+     "Ask for the mic" button never succeeds).
    - **Christmas music** (`Music` in the page script): public-domain carols (Jingle Bells, We Wish You a Merry Christmas,
      Deck the Halls) synthesized live with Web Audio (no audio files). 🎵 button bottom-left (hidden while the phone map overlay is open);
      "Enter the party" starts it unless switched off before (localStorage `music-v1`). Songs are `SONGS`: melody "note:beats" + one chord per bar.
