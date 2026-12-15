@@ -63,3 +63,20 @@ keeps the person's old recipe. It exports `<name>.glb` and sets `built` = `want`
 the shared clips) and Chanaka (`chanaka.py`); ladies' sleeves; a frock is the blouse + skirt in one colour.
 Hair: short = short02, mid short = short04, curly mid short / curly mid long = afro01, mid long = bob01, long = long01,
 curly long = braid01, ponytail = ponytail01 (ladies), full bald = none. Under a cap, long hair becomes short02.
+Skins: ebony = MPFB african, tan = MPFB asian baked to a South Asian brown (`baked` 1.15 / .66 / warm), blonde = MPFB
+caucasian. The exporter takes each person's own skin picture (MPFB's skin node group is shared, so its picture can be
+someone else's). `looks.ps1 -Force -Names A,B` rebuilds people even when they match, everything from the saved look.
+BOSS's skin is swapped in place (he carries the clips), the same tan bake.
+
+### Face shape from a photo (studio "Face photo" → "Match face")
+The studio finds 478 face points with MediaPipe Face Landmarker (loaded from jsDelivr + Google's model file, runs in the
+browser; the photo is never uploaded or saved, only the numbers). It takes 13 ratios (face width, jaw, chin width / length,
+forehead, nose width / length, mouth width, lips, eye size / opening, brow height) from the photo and from the model's own
+face (rendered front-on in the studio, rest pose), and moves one face control per ratio (`want.face`, -1..1). `looks.py`
+turns them into MPFB targets on the new body right after it is made (`<axis>-incr` / `-decr`, `jaw` = head-square /
+head-invertedtriangular, eyes on both l- and r-), before the rig, clothes, hair and beard are fitted. Rebuild, then Match
+face again: each round gets closer. Only with the person's OK.
+Group photo: "👥 Group photo" loads one photo of many people; the studio looks for faces in the whole photo and in
+overlapping pieces (so small faces are found too) and frames them; click a person's face to give it to the person shown
+(a click on a missed face tries a few sizes around the click). The cut-out face is then used like a single photo.
+Checked on a lineup render: the same face against its own model comes out near zero, except the chin under a beard.

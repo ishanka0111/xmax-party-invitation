@@ -21,7 +21,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
     works if Three.js can't load (the module sets `window.mapReady`; otherwise a fallback card appears in the map).
   - `people/characters.js` (character data + dialog lines): plain data script loaded before the page script.
   - `people/studio.html`: the people studio (team tool, not linked from the site): each real-looking model one at a time with
-    a height ruler and the look options; Save writes `people/blender/looks.json` (only through `tools/serve.ps1` on this
+    a height ruler and the look options, and a face match from a photo (MediaPipe, in the browser; the photo is never
+    saved); Save writes `people/blender/looks.json` (only through `tools/serve.ps1` on this
     computer), `people/blender/looks.ps1` rebuilds the changed people in Blender (see `people/blender/README.md`).
   - `api/`: the quiz API (Vercel serverless functions, plain Node, no npm packages) + `api/_quiz.js` = questions,
     answers and schedule (also loaded by the page in offline mode). `vercel.json` blocks direct downloads of `api/_*`.
@@ -129,7 +130,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      too on High (`extraFile`: a named extra (`b.name`) loads `<name>.glb`, the rest `extra-*.glb`; `attachExtra`, `extrasRealUpdate`; the DJ raises his tattooed left arm: `djArm` aims the arm bones up after the dance clip). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
-     `PARTY_LINES`): the named office buddies, first names only: 31 people (since 15 Dec the whole IT team from the
+     `PARTY_LINES`): the named office buddies, first names only: 32 people (since 15 Dec the whole IT team from the
      labeled team photo, incl. 4 ladies: Sanduni, Navoda, Imandi, Bonani; looks read from the photo, colours kept to the
      dress code). `makeBuddy(i,{ch})` gives
      each their own clothes (T-shirt/shirt, sleeves, tucked, pockets, denim), hair, beard, build (`BUILDS`, head keeps
@@ -138,7 +139,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (VIP 1 TV, VIP 2 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
      dance floor, sofas, `buffet` counter, `karaoke` by the JBL). Fixed spots (`FIXED_HOMES`: home `dj`, `sleep`; `fixedDef`)
      are not chars: those people are the extras (DJ Chanaka: arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
-     forearm; the sleepers Sanduni + Shanada). All 33 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
+     forearm; the sleepers Sanduni + Shanada). All 32 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
      cartoon on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
      and `stay:true` (never takes a trip: Shamendra works at the VIP 2 desk all night; his real model types: `deskArms` swings
      the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat, sing), then

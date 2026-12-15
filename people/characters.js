@@ -33,11 +33,6 @@ const CHARACTERS = [
     extras:['specs', 'airpods', 'smartwatch'], hair:'short', beard:'none',
     home:'bar', does:'drink',
     lines:['SP liyaddi piliwelakata liyapan!'] },
-  { name:'Era', gender:'m', build:'medium', age:'30-40',
-    top:'tshirt', topColor:'#16181D', pants:'denim',
-    extras:['watch'], hair:'short', beard:'short',
-    home:'sitting', does:'laptop',
-    lines:['OGF eke network eka kelewela ban'] },
   { name:'Thusitha', gender:'m', build:'short-big', age:'30-40',
     top:'tshirt', topColor:'#1E3A8A', pants:'denim',
     extras:['specs', 'necklace', 'ring', 'watch'], hair:'short', beard:'short',
@@ -103,11 +98,11 @@ const CHARACTERS = [
     extras:['watch'], hair:'short', beard:'none',
     home:'vip2', does:'laptop', stay:true,
     lines:['Poddak inna, me bug eka fix karala ennam 💻', 'Party eka? Deploy eka iwara unama ennam 😅'] },
-  { name:'Eranga', gender:'m', build:'medium', age:'30-40', skin:'brown',
-    top:'tshirt', topColor:'#101014', pants:'denim',
-    extras:['specs', 'watch'], hair:'short', beard:'short',
+  { name:'Eranga', gender:'m', build:'medium', age:'30-40', skin:'brown',   // also called Era (one person)
+    top:'tshirt', topColor:'#16181D', sleeves:'long', pants:'denim',
+    extras:['smartwatch'], hair:'short', beard:'short',
     home:'karaoke', does:'sing',   // the other Mic Tyson (with Dineth)
-    lines:['Next song is also ours 🎶'] },
+    lines:['Next song is also ours 🎶', 'OGF eke network eka kelewela ban'] },
 
   // ---- the rest of the team, from the team photo (looks from the photo, colours kept to the dress code) ----
   // the ladies: a dress in black / red

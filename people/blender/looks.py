@@ -14,12 +14,14 @@ def defs(f, stop):
     src = open(os.path.join(HERE, f), encoding='utf-8').read(); return src[:src.index(stop)]
 if not os.path.exists(LOOKS): raise SystemExit('no looks.json yet: open people/studio.html and press Save first')
 data = json.load(open(LOOKS, encoding='utf-8'))
-KEYS = ['height','body','skin','hair','beard','specs','watch','earbuds','cap','outfit','sleeves','color']
-todo = [n for n in data['want'] if any(data['want'][n].get(k) != data['built'].get(n, {}).get(k) for k in KEYS)]
+KEYS = ['height','body','skin','hair','beard','specs','watch','earbuds','cap','outfit','sleeves','color','face']
+look = lambda d, k: (d.get(k) or {}) if k == 'face' else d.get(k)
+todo = [n for n in data['want'] if any(look(data['want'][n], k) != look(data['built'].get(n, {}), k) for k in KEYS)]
 NAME = ''   # who to rebuild: set by the run (empty = list who needs it)
+FORCE = False   # True = rebuild NAME even if it matches (looks.ps1 -Force)
 if not NAME:
     print('to rebuild:', ' '.join(todo) or 'nobody')
-elif NAME not in todo:
+elif NAME not in todo and not FORCE:
     print(NAME, 'matches the model already')
 elif NAME in ('BOSS', 'Chanaka'):
     # BOSS carries the shared animation clips; Chanaka's arm-cut T-shirt + tattoo come from chanaka.py
@@ -28,6 +30,20 @@ else:
     # ---- the old recipes (crew.py make, extras.py woman, beards.py beard/specs, team.py tables) ----
     _nm = NAME
     exec(defs('team.py', 'MEN = {'), globals()); NAME = _nm
+    # face shape from the studio's photo match: {axis: -1..1} -> MPFB face targets, put on every new body right after it is made
+    import importlib
+    TS = importlib.import_module('bl_ext.blender_org.mpfb.services.targetservice').TargetService
+    if not hasattr(HS, '_plain_create'): HS._plain_create = HS.create_human
+    HS.create_human = HS._plain_create
+    PAIRS = {'jaw':('head-square', 'head-invertedtriangular'), 'eyebrows-trans':('eyebrows-trans-up', 'eyebrows-trans-down')}
+    def face_targets(face):
+        out = []
+        for k, v in (face or {}).items():
+            if not v: continue
+            up, down = PAIRS.get(k, (k + '-incr', k + '-decr'))
+            t = up if v > 0 else down
+            out += [(s + t, abs(v)) for s in ('l-', 'r-')] if k.startswith('eye-') else [(t, abs(v))]
+        return out
     SPECS_OLD = ['BOSS','Thilina','Dineth','Deshika','Eranga'] + SPECS
     MEN = {c['name']: c for c in json.load(open(os.path.join(HERE, 'chars.json'), encoding='utf-8'))}
     LADIES = {c['name']: c for c in json.load(open(os.path.join(HERE, 'ladies.json'), encoding='utf-8'))}
@@ -35,7 +51,7 @@ else:
     woman_ = NAME in LADIES
     old = LADIES.get(NAME) or MEN.get(NAME) or {'name':NAME, 'age':'20-30', 'build':'medium', 'top':'tshirt', 'topColor':w['color']}
     age = old.get('age', '20-30')
-    same = lambda k: w[k] == b.get(k)
+    same = lambda k: not FORCE and w[k] == b.get(k)   # forced: everything from the saved look
 
     # ---- body: height in metres, size, skin + face mix ----
     FT = {"5'5\"":1.651, "5'8\"":1.727, "5'10\"":1.778, "6'":1.829}
@@ -48,10 +64,21 @@ else:
         body = dict(weight=bb.get('weight', .5), muscle=bb.get('muscle', .5))
     elif same('body'): body = dict(weight=old.get('weight', .5), muscle=.45)
     else: body = BODY[w['body']]
-    race = {"asian":.45, "african":.30, "caucasian":.25} if same('skin') else RACE[w['skin']]
+    race = {"asian":.45, "african":.30, "caucasian":.25} if same('skin') or w['skin'] == 'ebony' else RACE[w['skin']]   # ebony keeps the old faces
     sex = 'female' if woman_ else 'male'
-    skin = (old.get('skin') if same('skin') and not woman_ else None) or \
-           ('%s_%s_%s' % ('young' if age == '20-30' else 'middleage', 'african' if same('skin') else SKINR[w['skin']], sex))
+    # the skin always follows the wanted tone; a person's own MPFB skin (chars.json) stays when it is that tone
+    skin = '%s_%s_%s' % ('young' if age == '20-30' else 'middleage', SKINR[w['skin']], sex)
+    if old.get('skin') and not woman_ and SKINR[w['skin']] in old['skin']: skin = old['skin']
+    FT_ = face_targets(data['want'][NAME].get('face'))
+    if FT_:
+        def _with_face(*a, **kw):
+            bm = HS._plain_create(*a, **kw)
+            for t, v in FT_:
+                p = TS.target_full_path(t)
+                if p: TS.load_target(bm, p, weight=v)
+                else: print('no face target', t)
+            return bm
+        HS.create_human = _with_face
     macro = {"gender":0.0 if woman_ else 1.0, "age":AGE[age], "proportions":.6 if woman_ else .5, "cupsize":.5, "firmness":.5,
              "race":race, **body}
     def tall(h):   # build the bare body at macro height h, measure it (metres, barefoot), take it away again
@@ -183,8 +210,19 @@ else:
     # ---- export, then remember what was built ----
     exec(defs('export.py', 'for n, a in NAMES'), globals())
     _conv = convert
-    def convert(m): return m if m.name.endswith('.gl') else _conv(m)
+    # the skin: MPFB's skin node group is shared by everyone, so its picture is not this person's: use the chosen skin's own picture
+    _mh = J('skins', skin, skin + '.mhmat')
+    _png = os.path.join(os.path.dirname(_mh), [l.split(None, 1)[1].strip() for l in open(_mh, encoding='utf-8') if l.startswith('diffuseTexture ')][0])
+    def convert(m):
+        if m.name.endswith('.gl'): return m
+        if [n for n in m.node_tree.nodes if n.type == 'GROUP' and n.node_tree and any(x.type == 'TEX_IMAGE' for x in n.node_tree.nodes)]:
+            src = bpy.data.images.load(_png, check_existing=True)
+            if w['skin'] == 'tan':   # MPFB's asian skin is light: warm it to a South Asian brown, between blonde and ebony
+                return pbr(m.name + '.gl', baked(src, 1.15, .66, (1., .84, .68), NAME + '.skin.tan'), rough=.55)
+            return pbr(m.name + '.gl', small(src), rough=.55)
+        return _conv(m)
     kb = round(export(NAME, False) / 1024)
+    HS.create_human = HS._plain_create   # back to MPFB's own, for any other script run in this Blender
     data['built'][NAME] = dict(w)
     open(LOOKS, 'w', encoding='utf-8').write(json.dumps(data, indent=1, ensure_ascii=False))
     print(NAME, kb, 'KB', 'height %.3f' % t1, 'goal %.3f' % goal)

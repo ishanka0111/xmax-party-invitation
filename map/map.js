@@ -1997,7 +1997,7 @@ const REAL_CLIP = { walk:'MP_Walk', walkFormal:'MP_WalkFormal', idle:'MP_Idle', 
 let realState = 'idle';   // idle -> loading -> done
 // the party characters that have a real-looking model in people/models/<name>.glb; add a name here after building its model.
 // Everyone else (the rest of the team from the photo, added 15 Dec) stays a cartoon on High too.
-const REAL_MODELS = new Set(['BOSS','Thilina','Era','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana',
+const REAL_MODELS = new Set(['BOSS','Thilina','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana',
   'Shamendra','Eranga','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Payyagala','Prabash','Nomina',
   'Navoda','Imandi','Bonani']);   // the DJ (Chanaka) and the sleepers (Sanduni, Shanada) are extras: extraFile
 async function loadRealPeople(){
