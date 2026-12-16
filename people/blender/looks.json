@@ -823,6 +823,22 @@
    "color": "#2AD2D5",
    "note": "",
    "face": {}
+  },
+  "ChamodH": {
+   "height": "5'8\"",
+   "body": "mid",
+   "skin": "fair",
+   "hair": "short",
+   "beard": "half",
+   "specs": "specs",
+   "watch": "no watch",
+   "earbuds": "no earbuds",
+   "cap": "no cap",
+   "outfit": "t-shirt",
+   "sleeves": "short",
+   "color": "#14532D",
+   "note": "",
+   "face": {}
   }
  },
  "want": {
@@ -1647,6 +1663,22 @@
    "outfit": "frock",
    "sleeves": "short",
    "color": "#2AD2D5",
+   "note": "",
+   "face": {}
+  },
+  "ChamodH": {
+   "height": "5'8\"",
+   "body": "mid",
+   "skin": "fair",
+   "hair": "short",
+   "beard": "half",
+   "specs": "specs",
+   "watch": "no watch",
+   "earbuds": "no earbuds",
+   "cap": "no cap",
+   "outfit": "t-shirt",
+   "sleeves": "short",
+   "color": "#14532D",
    "note": "",
    "face": {}
   }

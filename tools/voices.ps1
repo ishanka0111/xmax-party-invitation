@@ -28,7 +28,7 @@ $cast = @{
   janak='Umbriel|m|30'; ishanka='Iapetus|m|20'; manjula='Algenib|m|30'; thisanga='Zubenelgenubi|m|20'
   thiwanka='Enceladus|m|20'; prabash='Algieba|m|20'; nomina='Sadachbia|m|20'
   avantha='Orus|m|20'; chamith='Puck|m|20'; gayanc='Alnilam|m|20'; haritha='Fenrir|m|20'; harshana='Achird|m|20'; pulasthi='Umbriel|m|20'
-  sampath='Rasalgethi|m|20'; thilanka='Algieba|m|20'; thisara='Iapetus|m|20'
+  sampath='Rasalgethi|m|20'; thilanka='Algieba|m|20'; thisara='Iapetus|m|20'; chamodh='Sadaltager|m|20'
   binuri='Zephyr|f|20'; harshani='Kore|f|20'; hashini='Despina|f|20'; maleesha='Callirrhoe|f|20'; sasvi='Autonoe|f|20'; wasana='Erinome|f|20'
   navoda='Leda|f|20'; imandi='Aoede|f|20'; bonani='Laomedeia|f|20'
 }

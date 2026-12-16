@@ -18,6 +18,9 @@
             | 'sleep' (the bean bags in the resting area: first = left bag)
    does     what they do there: 'meeting' | 'drink' | 'dance' | 'chat' | 'laptop' | 'eat' | 'sing'
    stay     true = never goes anywhere, stays at home all night
+   goes     the only places they go now and then: 'dance' 'buffet' 'bar' 'tree' 'vip' 'wash' 'hello' (over to a friend),
+            or one VIP room 'vip2'..'vip5' (over there for a while, then back)
+   seat     'sofa' = in a VIP room, the sofa instead of the desk chair (with 'laptop': a laptop on the lap)
    lines    what they say (speech bubble when they chat or when you walk up to them)
 
    Everybody also wanders now and then: buffet, bar, dance floor, the tree, a VIP room,
@@ -31,7 +34,7 @@ const CHARACTERS = [
   { name:'Thilina', gender:'m', build:'tall-slim', age:'40-50',
     top:'shirt', topColor:'#2F5F9E', sleeves:'short', tucked:false, pants:'denim',
     extras:['specs', 'airpods', 'smartwatch'], hair:'short', beard:'none',
-    home:'bar', does:'drink',
+    home:'bar', does:'drink', goes:['vip4'],   // goes over to VIP 4 now and then, and back
     lines:['Mini යක් විකුණන්න නැද්ද බන්!'] },
   { name:'Thusitha', gender:'m', build:'short-big', age:'30-40',
     top:'tshirt', topColor:'#1E3A8A', pants:'denim',
@@ -86,7 +89,7 @@ const CHARACTERS = [
   { name:'Gayan', gender:'m', build:'medium', age:'30-40',
     top:'tshirt', topColor:'#1D4ED8', pants:'denim',
     extras:['watch'], hair:'balding', beard:'none',
-    home:'sitting', does:'chat',
+    home:'sitting', does:'chat', stay:true,
     lines:['පට්ට සයිස් කිඹුලෙක් සෙට් උනා , පට්ට රහයි.', 'ඩුබායි වලට වෙලාව කීයද බන්.'] },
   { name:'Deshika', gender:'m', build:'tall-big', age:'20-30',
     top:'tshirt', topColor:'#0B0B0E', pants:'denim',
@@ -113,7 +116,7 @@ const CHARACTERS = [
   // the ladies: a dress in black / red
   { name:'Sanduni', gender:'f', build:'medium', age:'20-30', topColor:'#7F1D1D',
     extras:['watch'], hair:'long',
-    home:'sleep', does:'sleep', stay:true,   // asleep on a bean bag in the resting area
+    home:'sleep', does:'sleep', goes:['buffet'],   // asleep on a bean bag in the resting area; wakes up now and then for a round in the dinner room
     lines:['Zzz… 😴', 'Dessert එක කොහෙද?'] },
   { name:'Navoda', gender:'f', build:'medium', age:'20-30', topColor:'#B91C1C',
     extras:['necklace'], hair:'long',
@@ -136,17 +139,17 @@ const CHARACTERS = [
   { name:'Lawan', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#1E40AF', sleeves:'short', tucked:false, pants:'denim',
     extras:['watch'], hair:'short', beard:'short',
-    home:'sitting', does:'chat',
+    home:'sitting', does:'chat', stay:true,
     lines:['මේ task එකක් තියනවා , පොඩිම පොඩි වැඩක් තියෙන්නෙ. අව්ලක් නෑනෙ'] },
   { name:'Janith', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#0F0F12', pants:'denim',
     extras:[], hair:'short', beard:'short',
-    home:'buffet', does:'eat',
+    home:'vip5', does:'laptop', seat:'sofa', goes:['dance','buffet','bar','tree','wash','hello'],   // works on his laptop on the sofa, then out for a while
     lines:['ALOC එක අනිවාර්යෙන් Update කරහන්.'] },
   { name:'Janak', gender:'m', build:'tall-slim', age:'30-40',
     top:'shirt', topColor:'#2F5F9E', sleeves:'long', tucked:true, pants:'black',
     extras:['watch'], hair:'short', beard:'trim',
-    home:'sitting', does:'laptop',
+    home:'vip3', does:'laptop', seat:'sofa', goes:['dance','buffet','bar','tree','wash','hello'],   // works on his laptop on the sofa, then out for a while
     lines:['Laptop එක close කරන්න අමතක වුණා'] },
   { name:'Chanaka', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#3A5F8F', sleeves:'none', pants:'denim',   // the DJ: arm-cut denim T-shirt
@@ -161,7 +164,7 @@ const CHARACTERS = [
   { name:'Manjula', gender:'m', build:'tall-big', age:'30-40',
     top:'shirt', topColor:'#1E2A4A', sleeves:'long', tucked:false, pants:'denim',
     extras:['watch'], hair:'short', beard:'full',
-    home:'bar', does:'drink',
+    home:'sitting', does:'chat', stay:true,
     lines:['කොහොමද පාටි එක? සෙට් නේද?'] },
   { name:'Thisanga', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#16181D', pants:'denim',
@@ -171,17 +174,17 @@ const CHARACTERS = [
   { name:'Thiwanka', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#1D4ED8', sleeves:'short', tucked:false, pants:'denim',   // polo
     extras:['specs', 'watch'], hair:'short', beard:'full',
-    home:'sitting', does:'chat',
+    home:'dinner', does:'chat', goes:['dance'],
     lines:['Machan, කෑම දෙන්නෙ කීයටද?🤫'] },
   { name:'Prabash', gender:'m', build:'medium-big', age:'20-30',
     top:'shirt', topColor:'#16181D', sleeves:'short', tucked:false, pants:'denim',   // polo
     extras:['watch'], hair:'short', beard:'short',
-    home:'bar', does:'drink',
+    home:'dinner', does:'chat', goes:['dance'],
     lines:['හලෝ මචන්, මන් බොන්නෙ නෑ බන්. 😄'] },
   { name:'Shanada', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#141418', pants:'black',
     extras:['specs', 'watch', 'ring'], hair:'short', beard:'short',
-    home:'sleep', does:'sleep', stay:true,   // asleep on a bean bag in the resting area
+    home:'sleep', does:'sleep', goes:['buffet'],   // asleep on a bean bag in the resting area; wakes up now and then for a round in the dinner room
     lines:['Zzz… 😴', 'Dessert එක කොහෙද?'] },
   { name:'Nomina', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#0F2A6B', sleeves:'short', tucked:false, pants:'denim',   // navy polo
@@ -192,7 +195,7 @@ const CHARACTERS = [
   { name:'Avantha', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#D61FD0', sleeves:'short', tucked:false, pants:'denim',
     extras:['watch'], hair:'short', beard:'full', skin:'brown',
-    home:'bar', does:'drink',
+    home:'dinner', does:'chat', goes:['dance'],
     lines:['මගේ ලැප්ටොප් එකේ නම් වැඩ කරනවා! 🤷'] },
   { name:'Chamith', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#16181D', sleeves:'short', tucked:false, pants:'denim',
@@ -202,7 +205,7 @@ const CHARACTERS = [
   { name:'GayanC', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#23B120', sleeves:'short', tucked:false, pants:'denim',
     extras:[], hair:'midlong', beard:'full', skin:'wheat',
-    home:'bar', does:'drink',
+    home:'sitting', does:'chat', stay:true,
     lines:['නෑ නෑ, මම පොඩි ගයාන්!😂', 'අද රෑටත් කුරුල්ලොන්ට කෑම දාන්න කලින් යන්නෝනී!'] },
   { name:'Haritha', gender:'m', build:'medium-big', age:'20-30',
     top:'tshirt', topColor:'#0F0F12', sleeves:'short', tucked:false, pants:'denim',
@@ -217,22 +220,22 @@ const CHARACTERS = [
   { name:'Pulasthi', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#16181D', sleeves:'long', tucked:false, pants:'denim',
     extras:['smartwatch'], hair:'short', beard:'full', skin:'fair',
-    home:'vip3', does:'laptop',
+    home:'bar', does:'drink',
     lines:['Wifi පාස්වර්ඩ් එක මොකක්ද? Data ඉවර උනා📶'] },
   { name:'Sampath', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#1E40AF', sleeves:'short', tucked:false, pants:'denim',
     extras:['watch'], hair:'short', beard:'full', skin:'wheat',
-    home:'buffet', does:'eat',
+    home:'dinner', does:'chat', goes:['dance'],
     lines:['පොඩි meeting එකක්… buffet එකේ😏'] },
   { name:'Thilanka', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#0F0F12', sleeves:'long', tucked:false, pants:'denim',
     extras:[], hair:'short', beard:'none', skin:'wheat',
-    home:'sitting', does:'chat',
+    home:'sitting', does:'chat', stay:true,
     lines:['ගිටාර් එක ගහලා පොඩි සින්දුවක් කියමුනේ.'] },
   { name:'Thisara', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#1B2A4A', sleeves:'short', tucked:false, pants:'denim',
     extras:['specs'], hair:'short', beard:'full', skin:'wheat',
-    home:'vip4', does:'laptop',
+    home:'buffet', does:'eat',
     lines:['Merge conflict එකක් ඇවිල්ලා, පස්සේ බලමු!'] },
   { name:'Binuri', gender:'f', build:'medium-big', age:'20-30', topColor:'#B91C1C',
     extras:[], hair:'long', skin:'wheat',
@@ -256,8 +259,13 @@ const CHARACTERS = [
     lines:['Specs නැතුව මොකුත්ම පේන්නෙ නෑ අනේ මට.'] },
   { name:'Wasana', gender:'f', build:'medium', age:'20-30', topColor:'#2AD2D5',
     extras:['watch'], hair:'long', skin:'fair',
-    home:'sitting', does:'chat',
+    home:'sitting', does:'chat', stay:true,
     lines:['කවුද මගේ පුටුව ගත්තේ? 🤨'] },
+  { name:'ChamodH', gender:'m', build:'medium', age:'20-30',   // "Chamodh (hoda)", the good Chamod
+    top:'tshirt', topColor:'#14532D', sleeves:'short', tucked:false, pants:'denim',
+    extras:['specs'], hair:'short', beard:'short', skin:'fair',
+    home:'bar', does:'drink',
+    lines:['දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ'] },
 ];
 
 // Talking to someone (walk up, press T / Enter or tap "Talk to …"): they open with one of their own lines,

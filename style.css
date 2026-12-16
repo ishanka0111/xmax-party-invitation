@@ -247,11 +247,6 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .quiz-score b{font:800 30px 'Unbounded',sans-serif;text-shadow:0 0 14px var(--purple)}
 .quiz-score span{color:var(--muted);font-size:14px}
 /* shared leaderboard (page section + small one in the quiz pop-up) */
-.quiz-board{margin-top:16px;padding:18px 22px;border-radius:24px;background:rgba(255,200,87,.07);border:1px solid rgba(255,200,87,.35)}
-.quiz-board[hidden]{display:none}
-.qb-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
-.qb-head b{font:800 16px 'Unbounded',sans-serif;color:var(--gold)}
-.qb-head span{color:var(--muted);font-size:13px}
 .qb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .qb-list li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
 .qb-list li.me{background:rgba(34,211,238,.14);outline:1px solid rgba(34,211,238,.5)}
@@ -319,7 +314,7 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 @media (max-width:520px){ .quiz-how{grid-template-columns:1fr 1fr;gap:10px} .qh{padding:16px} }
 
 /* dress code */
-.dress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:40px}
+.dress{display:grid;gap:18px;margin-top:40px;max-width:560px}
 .dbox{border-radius:28px;padding:34px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:22px}
 .sw{display:flex}
 .sw i{width:58px;height:58px;border-radius:50%;border:3px solid var(--ink);display:block}
@@ -385,7 +380,6 @@ html.map-open .music-btn{display:none}
   .sticker-badge{display:none}
   .zone-btn{font-size:12px;padding:8px 12px}
   .details,.perks,.legends{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dress{grid-template-columns:1fr}
   /* phone menu: round button (follows you down the page) + dropdown panel */
   .menu-btn{display:flex;flex-direction:column;justify-content:center;gap:5px;width:46px;height:46px;padding:0 13px;border-radius:50%;border:1px solid var(--line);background:rgba(11,7,16,.75);backdrop-filter:blur(8px);cursor:pointer;z-index:80;flex:none}
   .menu-btn span{display:block;height:2px;background:var(--ink);border-radius:2px;transition:.25s}
@@ -423,3 +417,13 @@ html.map-open .music-btn{display:none}
 .talk-opt:hover,.talk-opt:focus-visible{background:rgba(255,200,87,.18);border-color:var(--gold)}
 .map-frame.touch .talk-prompt kbd{display:none}
 @media (max-width:700px){ .talk-box{bottom:auto;top:96px;padding:12px 14px} .talk-text{font-size:15px} .talk-prompt{bottom:auto;top:96px} }
+/* phones / tablets (touch, 16 Dec): the room buttons sit at the top under the top bar, one scrolling row, so they stay
+   clear of the talk prompt; the talk prompt and box go to the bottom (the box to the right of the joystick) */
+.map-frame.touch .map-ui{top:58px;bottom:auto;padding:0;background:none}
+.map-frame.full.touch .map-ui{top:calc(max(12px,env(safe-area-inset-top)) + 46px)}
+.map-frame.touch .zones{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px;scroll-snap-type:x proximity;touch-action:pan-x}
+.map-frame.touch .zones::-webkit-scrollbar{display:none}
+.map-frame.touch .zones .zone-btn{flex:none;scroll-snap-align:start;font-size:12px;padding:7px 12px}
+.map-frame.touch .joystick{bottom:18px}
+.map-frame.touch .talk-prompt{top:auto;bottom:24px}
+.map-frame.touch .talk-box{top:auto;bottom:14px;left:auto;right:14px;transform:none;width:min(520px,calc(100% - 170px));padding:12px 14px}

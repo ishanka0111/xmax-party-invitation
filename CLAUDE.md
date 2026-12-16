@@ -8,7 +8,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 - Venue: Nugegoda IT Premises (the office), Google Maps: https://maps.app.goo.gl/jUpFYfgbF3HPB21C7
   (Where card "Get directions", "Directions" button in #join, and the calendar invite details)
 - Highlights: Fun games, Unlimited food, Unlimited drinks, Gifts for game winners
-- Dress code: Men black & blue; Women black & red
+- Dress code (since 16 Dec): red, black & green for everyone (the map people still wear the old one: men black & blue, women black & red)
 - Tagline sticker: "It's a Friday night!"
 
 ## Tech
@@ -94,7 +94,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      person (`charHit`) = walk up to them and talk, zone button = glide to its stand spot (`standFor`).
      Collisions: `buildColliders()` collects every BoxGeometry mesh that touches the floor and is
      ≥0.8 tall (walls, counters, DJ booth…) + the tree; rooms are entered through their door gaps.
-     The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
+     The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look; on touch screens the room buttons are one scrolling row at the top (under the top bar) and the talk prompt / box sit at the bottom, the box right of the joystick (`.map-frame.touch` in style.css). No click needed to turn on a computer: the mouse resting near
      the left / right edge turns the view (`edgeFrom`); a tap / click that is not a walkable floor spot turns you toward it (`turnTo`).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus). Since 16 Dec the guest first picks
@@ -102,12 +102,12 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    (Amal → BOSS, Dushyantha → Duka, Gayan Chathuranga → GayanC); only a name from the list counts, "not you?" changes it;
    "Enter" is refused until then). Their gender keeps them out of the other washroom (`noGo` in `step`, a toast); a quiz note
    in that washroom opens from where they stand (`quizGo`). Payyagala was renamed Thiwanka on 16 Dec (model, voice, looks).
-   - **IT Quiz Hunt:** two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
+   - **IT Quiz Hunt** (since 16 Dec the questions are in Sinhala, about the map people and their lines, no tech questions): two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
      Questions + answers + schedule in `api/_quiz.js`. Engine/pop-ups = `Quiz` in `js/page.js` (waits on `Quiz.ready`).
      Online: `/api/quiz` (cards without answers, text only for open rounds), `/api/open` (speed-bonus timer), `/api/answer`
      (checked + stored once on the server), `/api/leaderboard`, `/api/rename`; Redis keys in `api/_lib.js`. The player
-     has a random id + a typed name (localStorage `quiz-player`). `Board` = the shared leaderboard (page section
-     #quiz-board + top 5 in the progress pop-up). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
+     has a random id + a typed name (localStorage `quiz-player`). `Board` = the shared leaderboard: NOT on the page on purpose, only in the map (`boardTV`: a TV hanging
+     over the sitting area, + top 5 in the progress pop-up). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
      scores in localStorage `quiz-v2`. `?quiz=preview` opens all rounds (`quizPreview-v2`, never on the leaderboard;
      live site needs `&key=QUIZ_PREVIEW_KEY`, Vercel preview deployments don't). No glowing
      markers on purpose: each question is a yellow "?" sticky note on a laptop (screen, or the back of the lid), the VIP 1
@@ -124,7 +124,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      shoulders, elbows, neck), no real photos. Men: blue/black shirts with collar, buttons, belt, watch; women: red/black
      dresses + heels; hair styles, beards, glasses, some hold a drink. Each body segment is one merged mesh with vertex
      colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. Extras: DJ (Chanaka),
-     sleepers (Shanada, Sanduni; `b.extra` = the second one hidden on Low), one per washroom (anonymous). Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
+     one per washroom (anonymous). Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
      nudged back out.
    - **Real-looking people** (`loadRealPeople`, `attachReal`, `realUpdate`): Blender + MPFB (MakeHuman) models,
      one Draco GLB each in `people/models/` (~0.5 MB) + `clips.glb` (0.6 MB: a bare skeleton with the shared clips, kept apart so a Blender rebuild can't break them: MP_Walk, MP_WalkFormal,
@@ -137,16 +137,16 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      too on High (`extraFile`: a named extra (`b.name`) loads `<name>.glb`, the rest `extra-*.glb`; `attachExtra`, `extrasRealUpdate`; the DJ raises his tattooed left arm: `djArm` aims the arm bones up after the dance clip). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
-     `PARTY_LINES`): the named office buddies, first names only: 48 people (15 more added 16 Dec, `Avantha` to `Wasana`, GayanC = Gayan Chathuranga: looks set in the people studio; before that 33: the whole IT team + Gihan from the
+     `PARTY_LINES`): the named office buddies, first names only: 49 people (16 more added 16 Dec, `Avantha` to `ChamodH`, GayanC = Gayan Chathuranga, ChamodH = "Chamodh (hoda)", not the same person as Chamod: looks set in the people studio; before that 33: the whole IT team + Gihan from the
      labeled team photo, incl. 4 ladies: Sanduni, Navoda, Imandi, Bonani; looks read from the photo, colours kept to the
      dress code). `makeBuddy(i,{ch})` gives
      each their own clothes (T-shirt/shirt, sleeves, tucked, pockets, denim), hair, beard, build (`BUILDS`, head keeps
      its size) and extras (specs, AirPods, watch, smart watch, necklace, ring); ladies: a dress in `topColor` + hair
      'long' | 'ponytail' | 'bun' (`WOMAN_HAIR`). `HOME_SLOTS`: where each home is
-     (VIP 1 TV, VIP 2-4 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
+     (VIP 1 TV, VIP 2-5 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
      dance floor, sofas, `buffet` counter, `karaoke` by the JBL). Fixed spots (`FIXED_HOMES`: home `dj`, `sleep`; `fixedDef`)
-     are not chars: those people are the extras (DJ Chanaka: arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
-     forearm; the sleepers Sanduni + Shanada). All 48 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
+     are not chars: those people are the extras (DJ Chanaka, "DJ CHANA" on the LED board behind him (`djLed`): arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
+     forearm; the sleepers Sanduni + Shanada). All 49 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
      cartoon on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
      and `stay:true` (never takes a trip: Shamendra works at the VIP 2 desk all night; his real model types: `deskArms` swings
      the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat, sing), then
@@ -158,9 +158,16 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      singers stop and talk to you, all turn to you (real models: the talk clip). Name tag only
      (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
      **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
-     turn right), talk box at the bottom (top on phones): their line types out and the box goes 1 s later
+     turn right), talk box at the bottom (top on phones): their line types out and the box goes 2 s later
      (`TALK_LINGER`); since 16 Dec no replies to pick (`TALK_REPLIES = false`; true brings back 1-3: `PARTY_LINES.you`,
      `doing`, `reply`, `bye`, and the singers' mic reply), Esc or walking away ends it; they stop wandering while you talk (`c.withPlayer`).
+     **Homes and trips (16 Dec):** characters.js `goes:[...]` = the only places someone goes (`tripFor`: dance, buffet, bar, tree,
+     vip, wash, hello, or one room vip2-5). Dinner room four (Prabash, Sampath, Avantha, Thiwanka: home `dinner`, the chairs
+     round the dinner tables) only go out to dance; Thilina goes bar ↔ VIP 4; Janak lives in VIP 3, Janith in VIP 5, both working on a laptop on the sofa (`seat:'sofa'`, `lapLaptop`, `LAP_AT`) (each VIP
+     room has the desk chair + a sofa place; desks go to `does:laptop` first). Nobody works at the VIP 3-5 desks any more (Pulasthi, ChamodH → bar, Thisara → buffet: asked 16 Dec). Thilanka, Manjula, Lawan, Wasana, Gayan, GayanC
+     stay in the sitting area (`stay`); the other sitting people get up more often. People with `goes` and the sitting
+     walkers skip `MAX_TRIPS`. The sleepers Sanduni + Shanada are party characters (home `sleep`, `lieUpdate`, `lieK`): asleep
+     on the bean bags, now and then they get up, eat in the dinner room and lie down again; no talking while asleep.
      VIP 1 TV (`tvTex`) shows a generic video meeting (BOSS's "meeting"). **Club lights** on the dance floor: `clubLights` + `clubUpdate` (additive fakes; 2 real
      SpotLights only on High via `decorLights`).
    - **Karaoke corner / the Mic Tysons** (`KARAOKE`, `jbl`, `speakerUpdate`): a JBL-style party speaker (light rings pulse) on the left
@@ -223,7 +230,7 @@ desk height (0.85–1.35 m). Outside each window stands a backdrop with the real
 sources in `assets/view/`; the hall pictures hang on the partition; the only photo textures in the
 scene; walk mode only), graded on a canvas into a golden-hour evening. Nothing hangs on those walls (the bar's picture
 is on its front wall, VIP 2's on its right wall, the dinner room's on its front wall) except the dinner room's wreath. The party is a golden-hour evening: warm hemisphere light, a low orange sun (`key`) from the
-street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway. The entrance door leaves are
+street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway (bird's-eye only, `entSky`; in walk mode the doorway shows the left street photo, `entView`). The entrance door leaves are
 frosted glass with an aluminium frame (built after `frostedGlass`).
 `ROUTES` = guest walking paths (moving gold arrows). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:
 move them with the rooms. Each `type` has a builder in `builders` (vip, dining, bar, sitting, dance, dj, resting, wash).

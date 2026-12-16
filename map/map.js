@@ -165,12 +165,13 @@ const upperWalls = [
 }
 
 /* entrance: gap is faked with a glowing arch + red carpet on the back wall */
+let entSky = null, entView = null;   // the doorway: painted sky (bird's-eye) or the street photo (walk mode)
 const ent = new THREE.Group(); ent.position.copy(toW(ENTRANCE.x, ENTRANCE.y)); ent.position.x += .2; ent.rotation.y = Math.PI/2; scene.add(ent);
 { // golden-hour sky seen through the open doorway (canvas gradient, low sun glow near the bottom)
   const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, '#3B2A6E'); gr.addColorStop(.45, '#C8576A'); gr.addColorStop(.78, '#FF9A4D'); gr.addColorStop(1, '#FFD27A');
   x.fillStyle = gr; x.fillRect(0, 0, 4, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  box(3.4, WALL_H+.2, .04, new THREE.MeshBasicMaterial({ map:t, toneMapped:false }), 0, WALL_H/2+.1, 0, ent);
+  entSky = box(3.4, WALL_H+.2, .04, new THREE.MeshBasicMaterial({ map:t, toneMapped:false }), 0, WALL_H/2+.1, 0, ent);   // bird's-eye only: in walk mode the street view shows through
 }   // the two door leaves (frosted glass) are built after frostedGlass() below
 box(.25, WALL_H+.6, .5, glow(0xFFC857, 2.5), -1.8, (WALL_H+.6)/2, 0, ent);
 box(.25, WALL_H+.6, .5, glow(0xFFC857, 2.5),  1.8, (WALL_H+.6)/2, 0, ent);
@@ -300,6 +301,11 @@ const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.p
     for(let i=0;i<uv.count;i++) uv.setX(i, uv.getX(i)*o.crop);
     const v = new THREE.Mesh(geo, o.mat); v.position.set(wx + sg*D, 1.95 - (.5 - o.hz)*H, zc); v.rotation.y = -sg*Math.PI/2; walkOnly.add(v);
   }
+  // the entrance doorway (left wall, painted on the wall): the left side's street view in it (walk mode; in bird's-eye
+  // the painted sky stays, entSky). The doorway is about the photo's shape, so the whole photo fits.
+  { const o = OUT.left, geo = new THREE.PlaneGeometry(3.4, WALL_H+.2), uv = geo.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setX(i, uv.getX(i)*o.crop);
+    entView = new THREE.Mesh(geo, o.mat); entView.position.set(0, WALL_H/2+.1, .03); entView.visible = false; ent.add(entView); }
   const fm = (arr, parent) => { const m = new THREE.Mesh(mergeGeometries(arr), frameM); m.castShadow = false; parent.add(m); };
   fm(lowF, scene); fm(upF, walkOnly);
 }
@@ -637,6 +643,15 @@ const builders = {
       const cone=new THREE.Mesh(new THREE.ConeGeometry(1.6,10,24,1,true), new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
       cone.geometry.translate(0,-5,0); const p=new THREE.Group(); p.position.set(-1.5+i,5.5,-.5); p.rotation.x=-.5; p.add(cone); g.add(p); beams.push(p);
     });
+    // the LED board on the wall behind him: DJ CHANA in dots, the colour runs with the lights (animate)
+    const led = new THREE.Group(); led.position.set(0, 3.2, sz/2 - .3); led.rotation.y = Math.PI; g.add(led);
+    box(3.7, 1.15, .08, mat(0x08080A), 0, 0, 0, led);
+    djLed = new THREE.Mesh(new THREE.PlaneGeometry(3.56, 1.0), new THREE.MeshBasicMaterial({ toneMapped:false, map:canvasTex(1068, 300, (x,w,h)=>{
+      x.fillStyle = '#000'; x.fillRect(0,0,w,h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "900 190px 'Arial Black', system-ui, sans-serif"; x.fillText('DJ CHANA', w/2, h/2 + 6, w - 70);
+      const px = x.getImageData(0,0,w,h).data, S = 10; x.fillStyle = '#000'; x.fillRect(0,0,w,h);
+      for(let b=S/2;b<h;b+=S) for(let a=S/2;a<w;a+=S){ x.fillStyle = px[(Math.floor(b)*w + Math.floor(a))*4] > 110 ? '#fff' : '#1c1c1c'; x.beginPath(); x.arc(a, b, S*.42, 0, 7); x.fill(); }
+    }) }));
+    djLed.position.z = .045; led.add(djLed);
     djLight = new THREE.PointLight(0xFF2E88, 30, 18); djLight.position.set(0,3,-3); g.add(djLight);
   },
   resting(g, sx, sz){
@@ -688,6 +703,7 @@ let sparkles = null;
 const tileColors = [0xFF2E88,0x22D3EE,0xA855F7,0x39FF88,0xFFC857];
 const tileGeo = new THREE.BoxGeometry(1.12,.05,1.12), tileMats = [];
 tileColors.forEach(c=>{ for(let k=0;k<2;k++) tileMats.push(new THREE.MeshStandardMaterial({color:0x111111, emissive:c, emissiveIntensity:.3})); });
+let djLed;
 let djFront, djLight;
 decorLights.push(entLight);
 
@@ -928,7 +944,7 @@ function setMode(m){
   modeBtn.innerHTML = walking ? "🗺 <span class=\"t\">Bird's-eye view</span>" : '🚶 <span class="t">Walk around</span>';
   mapFrame.classList.toggle('walking', walking);
   document.getElementById('map-back').hidden = true;
-  walkOnly.visible = walking; snow.visible = !walking;
+  walkOnly.visible = walking; snow.visible = !walking; entSky.visible = !walking; entView.visible = walking;
   if(walking){ fly = null; applyWalkCamera(); }
   else {
     // start the bird's-eye camera looking at where the player stands, then fly up to the whole floor
@@ -1126,7 +1142,7 @@ function introUpdate(dt){
   camera.fov = 45 + 10*smooth(0, intro.treeT, t) + (walkFov() - 55)*smooth(intro.passT + .2, end, t); camera.updateProjectionMatrix();
   const h = Math.min(1, Math.max(0, (camera.position.y - EYE) / 30));   // fog follows the height: far when high, close inside
   scene.fog.near = 18 + 82*h; scene.fog.far = 70 + 190*h;
-  walkOnly.visible = camera.position.y < CEIL - .4; snow.visible = !walkOnly.visible;
+  walkOnly.visible = camera.position.y < CEIL - .4; snow.visible = !walkOnly.visible; entSky.visible = !walkOnly.visible; entView.visible = walkOnly.visible;
   // the letters fly in as the camera backs through the gap and fade at the end; room labels step aside meanwhile
   const tt = t - intro.passT;
   for(const [at, name] of [[0, 'wind'], [intro.treeT - .2, 'bells'], [intro.passT - .5, 'title']]) if(t >= at && !intro.heard.has(name)){ intro.heard.add(name); sfx(name); }
@@ -1219,7 +1235,7 @@ const _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _onRay = new THREE.V
 function charHit(){
   let best = null, bestD = 30;
   for(const c of chars){
-    if(c.hidden || !c.b.g.visible) continue;
+    if(c.hidden || !c.b.g.visible || c.lieK > 0) continue;   // let sleepers sleep
     const p = c.b.g.position, h = 1.75 * c.b.g.scale.y;
     _s0.set(p.x, p.y + .15, p.z); _s1.set(p.x, p.y + h, p.z);
     if(ray.ray.distanceSqToSegment(_s0, _s1, _onRay) > .16) continue;
@@ -1284,7 +1300,7 @@ function placeSounds(t){
   const play = (name, k, gap) => { if(k > 0 && t > nextSound[name]){ nextSound[name] = t + gap; sfx(name, k*k); } };
   play('clink', far(zb('bar'), 3), 2 + Math.random()*4);
   play('water', Math.max(far(zb('washM'), 2.5), far(zb('washF'), 2.5)), 5 + Math.random()*4);
-  let s = 0; for(const b of buddies) if(b.kind === 'sleep' && b.g.visible) s = Math.max(s, 1 - Math.hypot(p.x - b.g.position.x, p.z - b.g.position.z) / 7);
+  let s = 0; for(const c of chars) if(c.home.lie && c.lieK > .9) s = Math.max(s, 1 - Math.hypot(p.x - c.b.g.position.x, p.z - c.b.g.position.z) / 7);   // snoring: only while asleep
   play('snore', s, 3.6);
 }
 function walkUpdate(dt){
@@ -1365,7 +1381,7 @@ function applyLabelText(){
 }
 const SHOW_LABELS = false;   // the floating room names (VIP ROOM 2, XMAS TREE...) are off on purpose; true = back
 function updateLabels(){
-  if(!SHOW_LABELS){ labelObjs.forEach(L=>{ L.o.visible = false; }); return; }
+  if(!SHOW_LABELS){ labelObjs.forEach(L=>{ if(!L.el.classList.contains('shy-bubble')) L.o.visible = false; }); return; }   // the washroom bubble stays: washUpdate shows it
   const W = host.clientWidth, H = host.clientHeight, walking = mode==='walk', items = [];
   for(const L of labelObjs){
     L.o.getWorldPosition(_lp);
@@ -1620,18 +1636,15 @@ function pose(b, p){
 }
 // people with a fixed spot all night (characters.js home 'dj' / 'sleep'): they are these extras, with a
 // name (their real model = people/models/<name>.glb), and they are not in the walk-up chats
-const FIXED_HOMES = ['dj', 'sleep'];
+const FIXED_HOMES = ['dj'];   // the sleepers (home 'sleep') are party characters since 16 Dec: they wake up now and then (lieUpdate)
 const fixedDef = (home, k) => (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(d=>d.home === home)[k] || null;
 {
   let n = 40;   // (the named party characters use 0..39, see PARTY CHARACTERS below; n only varies skin / hair colour)
   // DJ behind the decks (decks face the dance floor = -z): Chanaka, his left hand in the air
   { const z = zoneBox(PLAN.find(p=>p.id==='dj')), def = fixedDef('dj', 0), b = makeBuddy(n++, { woman:false, hat:true, ch:def });
     b.kind = 'dj'; b.name = def && def.name; b.g.position.set(z.c.x, .5, z.c.z+.75); }
-  // sleepers lying back on bean bags in the resting area (hips on the bag, body along the yaw): Shanada, Sanduni
-  { const z = zoneBox(PLAN.find(p=>p.id==='resting'));
-    [[1,-1,1.9],[2,1,-1.4]].forEach(([i,s,ry],k)=>{ const def = fixedDef('sleep', k), b = makeBuddy(n++, { hat:true, ch:def }); b.kind = 'sleep'; b.name = def && def.name; b.extra = k === 1;
-      const bag = new THREE.Vector3(z.c.x - z.sx/2 + 1 + i*(z.sx-2)/3, 0, z.c.z + s*z.sz*.2), back = HIP_Y*b.g.scale.x;
-      b.g.position.set(bag.x - Math.sin(ry)*back, .4, bag.z - Math.cos(ry)*back); b.g.rotation.set(Math.PI/2 - .3, ry, 0, 'YXZ'); }); }
+  // (the sleepers on the bean bags, Sanduni + Shanada, are party characters now: HOME_SLOTS.sleep + lieUpdate)
+  n += 2;   // keeps the washroom people's looks as they were
   // one buddy in each washroom, standing at the back facing the door (door = -z side)
   PLAN.filter(p=>p.type==='wash').forEach(r=>{
     const z = zoneBox(r), b = makeBuddy(n++, { woman: r.id==='washF' }); b.kind = 'wash';
@@ -1639,7 +1652,7 @@ const fixedDef = (home, k) => (typeof CHARACTERS !== 'undefined' ? CHARACTERS : 
     // ladies: she sits on the left toilet (seat .48 high, facing the door); the shy gag happens without getting up
     if(r.id === 'washF'){ b.seated = true; b.seat = new THREE.Vector3(z.c.x - (z.sx/2 - .55), 0, z.c.z + z.sz/2 - .55 - .02); b.g.position.copy(b.seat); }
     b.box = z; b.out = z.c.clone().add(new THREE.Vector3(0,0,-z.sz/2 - 1.4)); b.look = zoneBox(PLAN.find(p=>p.id==='resting')).c;
-    const d = document.createElement('div'); d.className = 'zlabel shy-bubble'; d.textContent = 'Occupied! 🙈 Knock first!';
+    const d = document.createElement('div'); d.className = 'zlabel shy-bubble'; d.textContent = 'අම්මෝ! මෙතන කෙනෙක් ඉන්නවා! 🙈';
     b.bubble = new CSS2DObject(d); b.bubble.position.set(0, 2.3, 0); b.bubble.visible = false; b.g.add(b.bubble);
   });
 }
@@ -1786,7 +1799,7 @@ function buddiesUpdate(t, dt){
 // the washroom gag: jump, turn away, cover up, blush, "Occupied!", and the player gets nudged back out
 function washUpdate(b, t, dt){
   const inside = mode === 'walk' && Math.abs(player.pos.x-b.box.c.x) < b.box.sx/2 && Math.abs(player.pos.z-b.box.c.z) < b.box.sz/2;
-  if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🙈 Occupied! Knock first!'); sfx('flush'); }
+  if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🚽 පොඩි private meeting එකක් යනවා. දොරට තට්ටු කරලා එන්න හොඳේ!'); sfx('flush'); }
   if(b.seated){   // on the toilet: stays seated; when you walk in she covers up and shoos you out
     // the real sitting clip puts the hips .25 behind its feet and .48 up: shift so they rest on the seat
     b.g.rotation.y = 0; b.g.position.set(b.seat.x, b.real ? .1 : .48 - HIP_Y*b.g.scale.y, b.seat.z - (b.real ? .27 : 0)); b.up.position.y = HIP_Y; b.up.rotation.set(b.shy ? .25 : 0, 0, 0);
@@ -1833,7 +1846,9 @@ const faceYaw = (from, to) => yawTo(from, to);
 // where people stand / sit (world). Sitting-area sofas: same maths as builders.sitting
 function sofaSeat(col, side, off){
   const z = zb('sitting'), n = Math.max(2, Math.floor(z.sx/4.2));
-  return { pos:new THREE.Vector3(z.c.x - z.sx/2 + z.sx/n*(col+.5) + off, 0, z.c.z + side*z.sz*.27 + side*.6), yaw: side < 0 ? Math.PI : 0, sit:true };
+  // the seat's middle is side*.55 from the row line; the sitting clip puts the hips ~.27 behind the feet, so the feet go
+  // at the seat's front edge (side*.1): with the feet on the seat the legs folded onto the cushion and they looked kneeling
+  return { pos:new THREE.Vector3(z.c.x - z.sx/2 + z.sx/n*(col+.5) + off, 0, z.c.z + side*z.sz*.27 + side*.1), yaw: side < 0 ? Math.PI : 0, sit:true };
 }
 const BAR_TABLES = [[-1.3,.4],[-1.3,2.6],[.9,1.5]];   // high tables in the bar (room-local), as in builders.bar
 function barSpot(ti, ang){ const z = zb('bar'), [x,y] = BAR_TABLES[ti], tc = new THREE.Vector3(z.c.x+x, 0, z.c.z+y);
@@ -1849,9 +1864,19 @@ const HOME_SLOTS = (()=>{
       sofaSeat(1,-1,-.8), sofaSeat(1,-1,.8), sofaSeat(0,1,-.8), sofaSeat(0,1,.8)],
     // at the buffet counter with a plate (same spots as the buffet trip), spread along the counter
     buffet: [.12, .32, .52, .72, .92].map(f=>({ pos:new THREE.Vector3(dn.c.x - dn.sx/2 + padL + (dn.sx-padL)*f, 0, dn.c.z - dn.sz/2 + 1.55), yaw:0 })),
+    // dinner room (home 'dinner'): on the chairs round the first two tables, facing the table (same maths as builders.dining)
+    dinner: [[0,0],[0,3],[1,1],[1,4],[0,2],[1,5]].map(([ti,k])=>{ const nx = Math.max(1, Math.floor((dn.sx-padL)/3.4)), nz = Math.max(1, Math.floor(dn.sz/3.4)), a = Math.floor(ti/nz) % nx, b = ti % nz;
+      const tc = new THREE.Vector3(dn.c.x - dn.sx/2 + padL + (dn.sx-padL)/nx*(a+.5), 0, dn.c.z - dn.sz/2 + 1.3 + (dn.sz-1.3)/nz*(b+.5)), an = k/6*Math.PI*2;
+      // the stools are 1.4 from the middle; the sitting clip puts the hips ~.27 behind the feet, so the feet go 1.13 out
+      const pos = tc.clone().add(new THREE.Vector3(Math.cos(an)*1.13, 0, Math.sin(an)*1.13)); return { pos, yaw:yawTo(pos, tc), sit:true }; }),
+    // the bean bags in the resting area (home 'sleep'): they stand at the foot of the bag, then lie back onto it (lieUpdate)
+    sleep: [[1,-1,1.9],[2,1,-1.4]].map(([i,s,ry])=>{ const z = zb('resting'), bag = new THREE.Vector3(z.c.x - z.sx/2 + 1 + i*(z.sx-2)/3, 0, z.c.z + s*z.sz*.2);
+      return { pos:new THREE.Vector3(bag.x - Math.sin(ry)*HIP_Y, 0, bag.z - Math.cos(ry)*HIP_Y), yaw:ry, lie:true }; }),
     karaoke: KARAOKE.singers.map(([x,y],k)=>({ pos:toW(x,y).setY(0), yaw:Math.PI/2 + (k ? -.3 : .3) })),   // the Mic Tysons, by the JBL
-    // an office chair in VIP 2-4 (the vip builder: desk on the left wall .55 in, chair .75 from it), facing the desk and its laptop
-    ...Object.fromEntries(['vip2','vip3','vip4'].map(v=>{ const z = zb(v); return [v, [{ pos:new THREE.Vector3(z.c.x - z.sx/2 + 1.12, 0, z.c.z + .5), yaw:Math.PI/2, sit:true, desk:true }]]; }))
+    // an office chair in VIP 2-5 (the vip builder: desk on the left wall .55 in, chair .75 from it), facing the desk and its laptop
+    // + a second place on the lounge sofa (back wall, facing into the room; the builder's sofa is at x .4, z -sz/2+.7)
+    ...Object.fromEntries(['vip2','vip3','vip4','vip5'].map(v=>{ const z = zb(v); return [v, [{ pos:new THREE.Vector3(z.c.x - z.sx/2 + 1.12, 0, z.c.z + (v === 'vip5' ? -1.05 : .5)), yaw:Math.PI/2, sit:true, desk:true },
+      { pos:new THREE.Vector3(z.c.x + 1.3, 0, z.c.z - z.sz/2 + .98), yaw:Math.PI, sit:true }]]; }))   // feet .27 in front of the seat's middle
   };
 })();
 
@@ -1941,38 +1966,58 @@ function makeChar(def, i){
   chars.push(c); return c;
 }
 {
-  const used = {};
+  const used = {}, slotOf = new Map();
+  // places in a room go to laptop users first (a VIP room's desk goes to the one who works there)
+  const deskFirst = d => d.does === 'laptop' && d.seat !== 'sofa' ? 0 : 1;   // seat:'sofa' = the sofa place (a laptop on the lap)
+  [...CH_DEFS].sort((a,b)=>deskFirst(a) - deskFirst(b)).forEach(def=>{ slotOf.set(def, used[def.home] = (used[def.home] || 0)); used[def.home]++; });
   CH_DEFS.forEach((def, i)=>{
-    const c = makeChar(def, i), list = HOME_SLOTS[def.home] || HOME_SLOTS.dance, k = used[def.home] = (used[def.home] || 0);
-    used[def.home]++;
+    const c = makeChar(def, i), list = HOME_SLOTS[def.home] || HOME_SLOTS.dance, k = slotOf.get(def);
     const slot = list[k % list.length];
-    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, desk:!!slot.desk, act:def.does || 'chat' };
+    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, desk:!!slot.desk, lie:!!slot.lie, act:def.does || 'chat' };
     if(k >= list.length) c.home.pos.add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.6,.6)));
     c.at = c.home; c.style = i % 3;
     c.b.g.position.copy(c.home.pos); c.b.g.rotation.y = c.home.yaw; c.sitK = c.home.sit ? 1 : 0;
-    c.nextTrip = def.stay ? Infinity : rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);   // stay: never leaves home
+    c.lieK = c.home.lie ? 1 : 0; if(c.home.lie) c.b.g.rotation.order = 'YXZ';   // asleep from the start (charsUpdate -> lieUpdate)
+    c.nextTrip = def.stay ? Infinity : c.home.lie ? rnd(45, 90) : rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);   // stay: never leaves home
   });
 }
 
+/* --- sleepers (home 'sleep'): lieK 0 = standing at the foot of the bean bag, 1 = lying back on it (hips on the bag),
+   eased in between, so they sit up / lie down instead of snapping --- */
+const LIE_TILT = Math.PI/2 - .3;
+const asleep = c => c.home.lie && c.lieK > .5;
+function lieUpdate(c, t){
+  const b = c.b, g = b.g, k = c.lieK, e = k*k*(3 - 2*k);
+  g.rotation.y = c.home.yaw; g.rotation.x = e*LIE_TILT; g.position.set(c.home.pos.x, e*.4, c.home.pos.z);
+  c.glass.visible = c.plate.visible = c.phone.visible = c.laptop.visible = c.mic.visible = false;
+  b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0);
+  b.up.scale.set(1, 1, 1 + Math.sin(t*1.6 + c.ph)*.05*e);   // breathing
+  pose(b, { hip:[.1*e, .3*e], knee:[.2*e, .6*e], arm:[.15*e, -.1*e], out:[.35*e, .3*e], elbow:[.6*e, .4*e] });
+  b.head.rotation.set(.15*e, .4*e, 0);
+}
 /* --- trips --- */
 const MAX_TRIPS = 7;   // at most this many out and about at once (31 people now)
 let stallBusy = {};
 function tripFor(c){
-  const opts = [], add = (w, f) => opts.push([w, f]);
+  // characters.js goes:[...] = the only places this person goes ('dance', 'buffet', 'bar', 'tree', 'vip', 'wash', 'hello',
+  // or one VIP room: 'vip2'..'vip5' = over to that room for a while, then back)
+  const only = c.def.goes, opts = [], add = (w, f, k) => { if(!only || only.includes(k)) opts.push([w, f]); };
+  if(only) only.filter(k=>/^vip[2-5]$/.test(k)).forEach(v=>add(1, ()=>{ const z = zb(v), desk = HOME_SLOTS[v][0].pos;
+    const pos = z.c.clone().add(new THREE.Vector3(-.2, 0, rnd(-.2,.3))).setY(0); return { pos, yaw:faceYaw(pos, desk), act:'chat', dur:rnd(14,24), where:'vip' }; }, v));
   const wash = c.def.gender === 'f' ? 'washF' : 'washM';
   add(2, ()=>{ const z = zb(wash); const free = [-1,1].filter(s=>!stallBusy[wash+s]); if(!free.length) return null; const s = pickOne(free);
-    return { pos:new THREE.Vector3(z.c.x + s*(z.sx/2-.55), 0, z.c.z + z.sz/2 - 1.35), yaw:Math.PI, act:'stall', dur:rnd(7,12), wash, s, where:'wash' }; });
+    return { pos:new THREE.Vector3(z.c.x + s*(z.sx/2-.55), 0, z.c.z + z.sz/2 - 1.35), yaw:Math.PI, act:'stall', dur:rnd(7,12), wash, s, where:'wash' }; }, 'wash');
   add(3, ()=>{ const r = PLAN.find(p=>p.id==='dining'), z = zoneBox(r), padL = r.door==='x-' ? 2 : 0, nxT = Math.max(1, Math.floor((z.sx-padL)/3.4));
     const tx = -z.sx/2 + padL + (z.sx-padL)/nxT*(Math.floor(Math.random()*nxT)+.5) + rnd(-.3,.3);
-    return { pos:new THREE.Vector3(z.c.x + tx, 0, z.c.z - z.sz/2 + 1.55), yaw:0, act:'eat', dur:rnd(9,15), where:'buffet' }; });
-  if(c.def.home !== 'bar') add(2, ()=>{ const s = barSpot(Math.random() < .5 ? 0 : 1, rnd(0, Math.PI*2)); return { ...s, act:'drink', dur:rnd(8,13), where:'bar' }; });
-  if(c.def.home !== 'dance') add(2, ()=>{ const d = zb('dance'); return { pos:new THREE.Vector3(d.c.x + rnd(-.33,.33)*d.sx, 0, d.c.z + rnd(-.33,.33)*d.sz), yaw:rnd(0,6), act:'dance', dur:rnd(10,18), where:'dance' }; });
+    return { pos:new THREE.Vector3(z.c.x + tx, 0, z.c.z - z.sz/2 + 1.55), yaw:0, act:'eat', dur:rnd(9,15), where:'buffet' }; }, 'buffet');
+  if(c.def.home !== 'bar') add(2, ()=>{ const s = barSpot(Math.random() < .5 ? 0 : 1, rnd(0, Math.PI*2)); return { ...s, act:'drink', dur:rnd(8,13), where:'bar' }; }, 'bar');
+  if(c.def.home !== 'dance') add(2, ()=>{ const d = zb('dance'); return { pos:new THREE.Vector3(d.c.x + rnd(-.33,.33)*d.sx, 0, d.c.z + rnd(-.33,.33)*d.sz), yaw:rnd(0,6), act:'dance', dur:rnd(10,18), where:'dance' }; }, 'dance');
   add(1.5, ()=>{ const a = Math.PI + rnd(-.7,.7), pos = tree.position.clone().add(new THREE.Vector3(Math.cos(a)*3.1, 0, Math.sin(a)*3.1)).setY(0);
-    return { pos, yaw:faceYaw(tree.position, pos), act:'selfie', dur:rnd(5,8), where:'tree' }; });
-  add(1, ()=>{ const z = zb(pickOne(['vip2','vip3','vip4'])); const pos = z.c.clone().add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.3,.5))).setY(0); return { pos, yaw:rnd(0,6), act:'look', dur:rnd(5,8), where:'vip' }; });
-  add(3, ()=>{ const fr = chars.filter(f=>f!==c && f.state==='home' && !f.home.sit && !f.hidden); if(!fr.length) return null;
+    return { pos, yaw:faceYaw(tree.position, pos), act:'selfie', dur:rnd(5,8), where:'tree' }; }, 'tree');
+  add(1, ()=>{ const z = zb(pickOne(['vip2','vip3','vip4'])); const pos = z.c.clone().add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.3,.5))).setY(0); return { pos, yaw:rnd(0,6), act:'look', dur:rnd(5,8), where:'vip' }; }, 'vip');
+  add(3, ()=>{ const fr = chars.filter(f=>f!==c && f.state==='home' && !f.home.sit && !f.home.lie && !f.hidden); if(!fr.length) return null;
     const f = pickOne(fr), dir = c.b.g.position.clone().sub(f.b.g.position).setY(0); if(dir.lengthSq() < .01) dir.set(1,0,0); dir.normalize();
-    const pos = f.b.g.position.clone().setY(0).add(dir.multiplyScalar(1.05)); return { pos, yaw:faceYaw(pos, f.b.g.position), act:'visit', dur:rnd(7,10), friend:f, where:'hello' }; });
+    const pos = f.b.g.position.clone().setY(0).add(dir.multiplyScalar(1.05)); return { pos, yaw:faceYaw(pos, f.b.g.position), act:'visit', dur:rnd(7,10), friend:f, where:'hello' }; }, 'hello');
   let tot = opts.reduce((s,o)=>s+o[0], 0), r = Math.random()*tot;
   for(const [w,f] of opts){ if((r -= w) <= 0) return f(); }
   return null;
@@ -1989,7 +2034,9 @@ function startTrip(c, t){
 }
 function arrive(c, t){
   const d = c.dest;
-  if(c.then === 'home'){ c.state = 'home'; c.at = c.home; c.nextTrip = t + rnd(25,70) + (c.def.home==='vip1' ? 50 : 0); return; }
+  if(c.then === 'home'){ c.state = 'home'; c.at = c.home;
+    // sleepers nap a good while before the next round; the sitting area's walkers are up again sooner (16 Dec)
+    c.nextTrip = t + (c.home.lie ? rnd(90,160) : c.def.home === 'sitting' ? rnd(12,35) : rnd(25,70) + (c.def.home==='vip1' ? 50 : 0)); return; }
   if(c.then === 'sink'){ c.state = 'act'; c.at = { ...d, act:'sink' }; c.until = t + rnd(3,4.5); c.after = 'home'; return; }
   // trip destination
   c.state = 'act'; c.at = d; c.until = t + d.dur; c.after = d.act === 'stall' ? 'sink' : 'home';
@@ -2022,7 +2069,7 @@ function talk(a, b, t){   // a says a line, b answers with one of theirs, someti
 let nextChat = 4;
 function chatter(t){
   if(t < nextChat) return; nextChat = t + rnd(3.5, 7);
-  const idle = chars.filter(c=>(c.state==='home' || c.state==='act') && !c.hidden && c.talkUntil < t && !sayQ.some(q=>q.c===c) && c.at && c.at.act !== 'stall');
+  const idle = chars.filter(c=>(c.state==='home' || c.state==='act') && !c.hidden && !(c.home.lie && c.lieK > 0) && c.talkUntil < t && !sayQ.some(q=>q.c===c) && c.at && c.at.act !== 'stall');
   const a = pickOne(idle); if(!a) return;
   if(a.name === 'BOSS' && a.state === 'home'){ say(a, pickOne(a.def.lines), t); return; }   // talking to the Teams call
   const near = idle.filter(b=>b!==a && b.b.g.position.distanceTo(a.b.g.position) < 2.9);
@@ -2096,8 +2143,8 @@ let realState = 'idle';   // idle -> loading -> done
 // Everyone else (the rest of the team from the photo, added 15 Dec) stays a cartoon on High too.
 const REAL_MODELS = new Set(['BOSS','Thilina','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana',
   'Shamendra','Eranga','Gihan','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Thiwanka','Prabash','Nomina',
-  'Navoda','Imandi','Bonani',
-  'Avantha','Chamith','GayanC','Haritha','Harshana','Pulasthi','Sampath','Thilanka','Thisara','Binuri','Harshani','Hashini','Maleesha','Sasvi','Wasana']);   // the DJ (Chanaka) and the sleepers (Sanduni, Shanada) are extras: extraFile
+  'Navoda','Imandi','Bonani','Sanduni','Shanada',
+  'Avantha','Chamith','GayanC','Haritha','Harshana','Pulasthi','Sampath','Thilanka','Thisara','Binuri','Harshani','Hashini','Maleesha','Sasvi','Wasana','ChamodH']);   // the DJ (Chanaka) is an extra: extraFile
 async function loadRealPeople(){
   if(realState !== 'idle' || location.protocol === 'file:') return; realState = 'loading';
   try {
@@ -2205,6 +2252,7 @@ function attachReal(c, m, clips, bossHip){
   }
   c.real = { m, mix, acts, cur:null, k };
   if(c.def.does === 'sing') c.real.mic = realMic(m);   // the Mic Tysons: a mic, shown while they sing
+  if(c.def.does === 'laptop') c.real.lap = lapLaptop(g);   // a laptop on the lap when they work away from a desk (VIP sofa)
   realPlay(c, 'idle', 0);
 }
 function realPlay(c, key, fade = .35){
@@ -2222,14 +2270,25 @@ function deskTilt(bone, axis, a){
   bone.parent.getWorldQuaternion(_dp); _dw.setFromAxisAngle(axis, a);
   bone.quaternion.premultiply(_dq.copy(_dp).invert().multiply(_dw).multiply(_dp));   // parent⁻¹ · turn · parent
 }
-function deskArms(c, t){
+function deskArms(c, t, up = .7, fore = .15){
   const m = c.real.m, yaw = c.b.g.rotation.y; _dr.set(Math.cos(yaw), 0, -Math.sin(yaw));
   m.updateMatrixWorld(true);
   ['l', 'r'].forEach((s, i)=>{
     const ua = m.getObjectByName('upperarm_' + s), la = m.getObjectByName('lowerarm_' + s); if(!ua || !la) return;
     const tap = Math.max(0, Math.sin(t*13 + i*1.9)) * .06;
-    deskTilt(ua, _dr, .7); ua.updateMatrixWorld(true); deskTilt(la, _dr, .15 + tap);
+    deskTilt(ua, _dr, up); ua.updateMatrixWorld(true); deskTilt(la, _dr, fore + tap);
   });
+}
+// a laptop on a real model's lap (sitting clip: thighs ~.6 up, knees ~.3 in front of the feet... the group origin is
+// at the feet, the hips .27 behind them): base on the thighs, lid up, screen facing the person
+const LAP_AT = { y:.64, z:.02 }, LAP_ARM = { up:.45, fore:.35 };   // where the laptop sits, how far the arms reach to it
+function lapLaptop(g){
+  const lap = new THREE.Group(), dark = mat(0x22242A, { roughness:.4 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(.34, .02, .24), dark); lap.add(base);
+  const lid = new THREE.Group(); lid.position.set(0, .01, -.12); lid.rotation.x = .25; lap.add(lid);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.34, .23, .012), dark); back.position.y = .115; lid.add(back);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.3, .19), new THREE.MeshBasicMaterial({ color:0x9CC9FF, toneMapped:false })); scr.position.set(0, .115, .007); lid.add(scr);
+  lap.position.set(0, LAP_AT.y, LAP_AT.z); lap.visible = false; g.add(lap); return lap;
 }
 // the DJ's left hand in the air (real model): after the dance clip, the upper arm and the forearm are turned to point
 // up (a little forward and out), pumping to the beat. aimBone turns a bone so it points along a world direction.
@@ -2249,15 +2308,46 @@ function djArm(b, t){
   aimBone(ua, _ad.set(fx*.3 + lx*.35, 1, fz*.3 + lz*.35).normalize());
   aimBone(la, _ad.set(fx*(.25 + pump*.3) + lx*.1, 1, fz*(.25 + pump*.3) + lz*.1).normalize());
 }
-// the Mic Tysons singing (real model): after the clip, the right upper arm hangs down and forward and the forearm
-// comes up so the mic in that hand is at the mouth
+// the Mic Tysons singing (real model): after the clip, the right arm is bent (two-bone IK, elbow down and out) so the
+// mic's head sits right in front of the mouth, the mic pointing up and back at it like a singer holds it. Two passes:
+// the second one corrects by how far the mic's head still is from the mouth.
+const _sS = new THREE.Vector3(), _sE = new THREE.Vector3(), _sH = new THREE.Vector3(), _sW = new THREE.Vector3(), _sM = new THREE.Vector3(),
+  _sD = new THREE.Vector3(), _sP = new THREE.Vector3(), _sA = new THREE.Vector3(), _sB = new THREE.Vector3(), _sq = new THREE.Quaternion();
+function twoBone(ua, la, hand, W, pole){
+  ua.getWorldPosition(_sS); la.getWorldPosition(_sE); hand.getWorldPosition(_sH);
+  const a = _sS.distanceTo(_sE), b = _sE.distanceTo(_sH);
+  _sD.subVectors(W, _sS); const d = Math.min(_sD.length(), a + b - 1e-3); _sD.normalize();
+  const cosA = Math.max(-1, Math.min(1, (a*a + d*d - b*b) / (2*a*d))), sinA = Math.sqrt(1 - cosA*cosA);
+  _sP.copy(pole).addScaledVector(_sD, -pole.dot(_sD)).normalize();
+  const E = _sE.copy(_sS).addScaledVector(_sD, a*cosA).addScaledVector(_sP, a*sinA);
+  aimBone(ua, _ad.subVectors(E, _sS).normalize()); ua.updateMatrixWorld(true);
+  const Wd = _sB.copy(_sS).addScaledVector(_sD, d);
+  aimBone(la, _ad.subVectors(Wd, E).normalize()); la.updateMatrixWorld(true);
+}
+function aimMic(hand, mic, dir){   // turn the hand so the mic (its local +y) points along dir
+  hand.updateMatrixWorld(true);
+  const now = _sA.set(0, 1, 0).applyQuaternion(mic.getWorldQuaternion(_sq)).normalize();
+  _aq.setFromUnitVectors(now, dir); hand.parent.getWorldQuaternion(_dp);
+  hand.quaternion.premultiply(_dq.copy(_dp).invert().multiply(_aq).multiply(_dp)); hand.updateMatrixWorld(true);
+}
 function singArm(c, t){
-  const m = c.real.m, ua = m.getObjectByName('upperarm_r'), la = m.getObjectByName('lowerarm_r'); if(!ua || !la) return;
+  const R = c.real, m = R.m, mic = R.mic, ua = m.getObjectByName('upperarm_r'), la = m.getObjectByName('lowerarm_r'),
+    hand = m.getObjectByName('hand_r'), head = m.getObjectByName('head'); if(!ua || !la || !hand || !head || !mic) return;
   const yaw = c.b.g.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);   // forward, his right
   m.updateMatrixWorld(true);
-  aimBone(ua, _ad.set(fx*.45 + rx*.22, -.8, fz*.45 + rz*.22).normalize());
-  aimBone(la, _ad.set(fx*.2 - rx*.6, 1 + Math.sin(t*3.5)*.08, fz*.2 - rz*.6).normalize());
+  // the mouth: up and forward from the head bone (which sits at the top of the neck); the mic sways a little with the song
+  const sway = Math.sin(t*3.5)*.012;
+  head.getWorldPosition(_sM); _sM.x += fx*MIC_AT.fwd; _sM.z += fz*MIC_AT.fwd; _sM.y += MIC_AT.up + sway;
+  const dir = new THREE.Vector3(-fx*.45 - rx*.12, .88, -fz*.45 - rz*.12).normalize();   // up, tilted back toward the mouth
+  const pole = new THREE.Vector3(rx*.7 - fx*.1, -1, rz*.7 - fz*.1);                       // elbow down and out to his right
+  const ball = mic.children[1];
+  _sW.copy(_sM).addScaledVector(dir, -.24);                                                 // first guess for the wrist
+  for(let i = 0; i < 2; i++){
+    twoBone(ua, la, hand, _sW, pole); aimMic(hand, mic, dir);
+    ball.getWorldPosition(_sH); _sW.add(_sA.subVectors(_sM, _sH));                         // move the wrist by the miss
+  }
 }
+const MIC_AT = { fwd:.1, up:-.055 };   // where the mic's head goes, from the head bone (metres): at the mouth, the face still shows
 function realUpdate(t, dt){
   for(const c of chars){
     const R = c.real; if(!R || c.hidden) continue;
@@ -2270,10 +2360,13 @@ function realUpdate(t, dt){
     else if(!c.withPlayer && (at.act === 'dance' || (at.act === 'sing' && !talking))) key = 'dance';
     else if(at.act === 'meeting' || talking || at.act === 'visit' || at.act === 'chat') key = 'talk';
     realPlay(c, key);
+    R.mix.timeScale = asleep(c) ? .35 : 1;   // asleep: lying still, just breathing
     if(c.sitK > 0) c.b.g.position.y = 0;   // the sitting clip already lowers the hips
     c.laptop.visible = false;              // the cartoon laptop does not sit on a real lap
     R.mix.update(dt);
     if(at.desk && c.sitK > .5 && !talking) deskArms(c, t);
+    const onLap = R.lap && at.act === 'laptop' && !at.desk && c.state === 'home' && c.sitK > .5;   // working on the sofa
+    if(R.lap){ R.lap.visible = onLap; if(onLap && !talking){ R.lap.position.set(0, LAP_AT.y, LAP_AT.z); deskArms(c, t, LAP_ARM.up, LAP_ARM.fore); } }
     const sing = at.act === 'sing' && c.state !== 'walk';
     if(R.mic) R.mic.visible = sing;
     if(sing) singArm(c, t);
@@ -2296,7 +2389,16 @@ function charsUpdate(t, dt){
     if(c.faceUntil && t > c.faceUntil){ c.faceTo = null; c.faceUntil = 0; }
     // you walk up: they look at you (they talk only when you start a conversation, see the talk box)
     if(mode === 'walk' && !c.hidden && c.state !== 'walk' && Math.hypot(player.pos.x-g.position.x, player.pos.z-g.position.z) < 2.3) c.facePlayer = Math.max(c.facePlayer || 0, t + 1.5);
-    if(c.state === 'home' && entered && t > c.nextTrip && trips < MAX_TRIPS && c.talkUntil < t && !c.faceTo && !c.withPlayer && !comingFor(c)){ startTrip(c, t); if(c.state === 'walk') trips++; }
+    // the sitting area's walkers and people with their own trips (goes: the dinner room four, Thilina, the sleepers) don't wait
+    // for a free trip place (only a few people, so it stays calm)
+    const ownPace = c.home.lie || !!c.def.goes || (c.def.home === 'sitting' && !c.def.stay);
+    if(c.state === 'home' && entered && t > c.nextTrip && (trips < MAX_TRIPS || ownPace) && c.talkUntil < t && !c.faceTo && !c.withPlayer && !comingFor(c)){ startTrip(c, t); if(c.state === 'walk' && !ownPace) trips++; }
+    if(c.home.lie){   // sleepers: lie back onto the bean bag once home and turned round; get up before walking off
+      const want = c.state === 'home' && Math.abs(angDiff(g.rotation.y, c.home.yaw)) < .15 && Math.hypot(g.position.x - c.home.pos.x, g.position.z - c.home.pos.z) < .3 ? 1 : 0;
+      if(c.lieK !== want){ c.lieK += Math.sign(want - c.lieK) * Math.min(Math.abs(want - c.lieK), dt*.8); }
+      if(c.lieK > 0){ lieUpdate(c, t); if(c.state === 'walk' || c.lieK > .02) continue; }
+      g.rotation.x = 0;
+    }
     if(c.state === 'walk'){
       // stand up first
       if(c.sitK > 0){ c.sitK = Math.max(0, c.sitK - dt*2.5); g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK; poseAct(c, c.at ? c.at.act : 'chat', t, false); continue; }
@@ -2350,7 +2452,7 @@ const talkPrompt = document.getElementById('talk-prompt'), talkBox = document.ge
 const talkName = talkBox.querySelector('.talk-name'), talkText = talkBox.querySelector('.talk-text'), talkOpts = talkBox.querySelector('.talk-opts');
 let convo = null, nearChar = null;
 const tagName = c => !SHOW_NAMES ? '???' : c.name === 'BOSS' ? '👑 BOSS' : c.name;
-const boxName = c => c.name === 'BOSS' ? '👑 BOSS' : c.name;   // the talk box always says who you're talking to (since 16 Dec)
+const boxName = c => c.name === 'BOSS' ? '👑 BOSS' : nameLabel(c.name);   // the talk box always says who you're talking to (since 16 Dec)
 const doingLine = c => { const a = (c.state === 'home' ? c.home : c.at || c.home).act; const L = CH_LINES.doing || {}; return pickOne(L[a] || L.chat || ['Party eka set! 🎄']); };
 /* Voices (made by tools/voices.ps1 from people/voice-lines.md): when someone says a line that has a recording, it plays.
    index.json = { name: { "text on the screen": { f: file } } }; no file = the line is only text, as before. */
@@ -2378,9 +2480,9 @@ function talkMenu(){   // what you can say back
     { label: R.bye || 'Passe hambemu 👋', go: ()=>{ talkSay(pickOne(CH_LINES.bye || ['Hari, enjoy! 🎄']), []); convo.end = true; } }
   ];
 }
-// Since 16 Dec: they say one line and that's it: no replies to pick; the box goes 1 s after the line has typed out
+// Since 16 Dec: they say one line and that's it: no replies to pick; the box goes 2 s after the line has typed out
 // (TALK_REPLIES = true brings the reply buttons back). Their voice, if it is still playing, finishes.
-const TALK_REPLIES = false, TALK_LINGER = 1;
+const TALK_REPLIES = false, TALK_LINGER = 2;   // the box goes 2 s after the line
 let talkAgain = 0;   // the prompt waits a moment after a line, so it doesn't pop straight back up
 function openTalk(c){
   convo = { c, end:false, doneAt:0 }; c.withPlayer = true; c.faceTo = null;
@@ -2417,7 +2519,7 @@ function talkUpdate(t, dt){
   nearChar = null;
   let best = 2.4;
   if(walking){
-    for(const c of chars){ if(c.hidden || (c.state === 'walk' && c.sitK > 0)) continue;   // walking people too: they stop for you
+    for(const c of chars){ if(c.hidden || (c.state === 'walk' && c.sitK > 0) || c.lieK > 0) continue;   // walking people too: they stop for you (not the sleepers)
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
@@ -2494,11 +2596,43 @@ function buildQuizMarkers(){
   Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
   quizHud.addEventListener('click', ()=>Quiz.panel());
 }
+// the leaderboard: a TV hanging from the ceiling over the middle of the sitting area, the same picture on both sides
+// (walk mode only). It is nowhere on the page: you have to come in to see it.
+const boardTV = { tex:null, t:-99 };
+function drawBoard(){
+  const cv = boardTV.tex.image, x = cv.getContext('2d'), w = cv.width, h = cv.height, F = (s, b = '') => `${b} ${s}px system-ui, 'Nirmala UI', 'Noto Sans Sinhala', sans-serif`;
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1B0F2E'); g.addColorStop(1, '#0B0710'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const d = Board.last(), nr = Quiz.nextRound(), open = Quiz.active().length > 0, mid = (s, y, size, c, b = 'bold') => { x.textAlign = 'center'; x.font = F(size, b); x.fillStyle = c; x.fillText(s, w/2, y, w - 60); };
+  mid('🏆 LEADERBOARD', 74, 54, '#FFC857', '900'); x.fillStyle = '#FF3B4E'; x.fillRect(60, 98, w - 120, 4);
+  if(!open && !Quiz.isClosed()){
+    const soon = nr && Quiz.opensText(nr).includes('හෙට');
+    mid('🧠 IT Quiz Hunt', 210, 52, '#fff'); mid(soon ? 'Game එක හෙට open වෙනවා!' : nr ? `Opens ${Quiz.day(nr)}` : 'Coming soon', 320, 66, '#39FF88'); mid('ප්‍රශ්න 15යි · කට්ටිය එක්ක කතා කරලා ලෑස්ති වෙන්න', 420, 36, '#D8CFE6', '');
+  } else if(!d || !d.top.length) mid(Quiz.isOnline() ? 'තාම ලකුණු නෑ. පළවෙනියා වෙන්න! 🚀' : 'Scores show on the live site', 310, 48, '#fff');
+  else d.top.slice(0, 8).forEach((r, i)=>{
+    const y = 150 + i*48; if(r.me){ x.fillStyle = 'rgba(255,200,87,.22)'; x.fillRect(50, y - 36, w - 100, 46); }
+    x.font = F(34, 'bold'); x.fillStyle = r.me ? '#FFC857' : '#fff'; x.textAlign = 'left'; x.fillText(['🥇','🥈','🥉'][r.rank-1] || '#' + r.rank, 70, y); x.fillText(r.name, 160, y, 560);
+    x.textAlign = 'right'; x.fillStyle = '#39FF88'; x.fillText(r.pts + ' pts', w - 70, y); });
+  if(open || Quiz.isClosed()) mid(Quiz.isClosed() ? 'Final scores 🏁' : nr ? Quiz.opensText(nr) : 'ඉවර වෙන්නේ සිකුරාදා 5:00 PM ට ⏰', 552, 28, '#D8CFE6', '');
+  boardTV.tex.needsUpdate = true;
+}
+{
+  const c = zoneBox(PLAN.find(p=>p.id==='sitting')).c, tv = new THREE.Group(); tv.position.set(c.x, 2.95, c.z); walkOnly.add(tv);
+  const dark = mat(0x0A0A0C, { metalness:.6, roughness:.3 });
+  boardTV.tex = canvasTex(1024, 576, ()=>{});
+  box(.12, 1.56, 2.72, dark, 0, 0, 0, tv);
+  const scr = new THREE.MeshBasicMaterial({ map:boardTV.tex, toneMapped:false });
+  [-1, 1].forEach(s=>{ const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.4625), scr); p.position.x = s*.064; p.rotation.y = s*Math.PI/2; tv.add(p); });
+  [-.9, .9].forEach(z=>box(.05, CEIL - 2.95 - .78, .05, dark, 0, .78 + (CEIL - 2.95 - .78)/2, z, tv));
+  drawBoard(); Board.onChange(drawBoard);
+}
+// fresh scores once a minute while you're in the map
+function boardUpdate(t){ if(t - boardTV.t < 60) return; boardTV.t = t; if(Quiz.isOnline()) Board.refresh(); else drawBoard(); }
 function refreshQuiz(){
+  if(boardTV.tex) drawBoard();
   const act = Quiz.active(), ids = new Set(act.map(q=>q.id));
   quizMarkers.forEach(m=>{ m.g.visible = ids.has(m.q.id) && !Quiz.result(m.q.id); });   // only today's open, not yet answered cards
   const found = act.filter(q=>Quiz.result(q.id)).length, nr = Quiz.nextRound();
-  quizHud.textContent = act.length ? `🧠 ${found}/${act.length} · ${Quiz.total()} pts` : Quiz.isClosed() ? '🧠 Hunt over' : nr ? `🧠 Quiz opens ${Quiz.day(nr)}` : '🧠 Quiz';
+  quizHud.textContent = act.length ? `🧠 ${found}/${act.length} · ${Quiz.total()} pts` : Quiz.isClosed() ? '🧠 Hunt over' : nr ? `🧠 ${Quiz.opensText(nr)}` : '🧠 Quiz';
 }
 // tapped / clicked a card? (walk mode: not through a wall)
 function quizHit(){
@@ -2620,7 +2754,7 @@ setStartCard(false);
    only a name from the list counts). Kept in localStorage; it sets which washroom they may walk into. --- */
 const ME_KEY = 'map-me-v1';
 const ALIAS = { BOSS:'Amal', Duka:'Dushyantha', GayanC:'Gayan Chathuranga' };   // also found when typing these
-const nameLabel = n => n === 'GayanC' ? 'Gayan C' : n;
+const nameLabel = n => ({ GayanC:'Gayan C', ChamodH:'Chamodh (hoda)' })[n] || n;
 const PEOPLE = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).map(c => ({ name:c.name, gender:c.gender || 'm', label:nameLabel(c.name), alias:ALIAS[c.name] || '' }))
   .sort((a, b) => a.label.localeCompare(b.label));
 let me = null;
@@ -2790,7 +2924,7 @@ function animate(){
   const dt = Math.min(clock.getDelta(), .1);       // no big jumps after scrolling away or switching tabs
   if(!mapVisible){ if(frameN % 30 === 0) djFeed(); frameN++; return; }
   frameN++;
-  if(frameN % 3 === 0){ djFeed(); if(entered) placeSounds(clock.elapsedTime); }
+  if(frameN % 3 === 0){ djFeed(); if(entered){ placeSounds(clock.elapsedTime); boardUpdate(clock.elapsedTime); } }
   if(!entered && frameN % 3) return;               // behind the start card: ~20 fps is plenty
   const t = clock.elapsedTime;
   const beat = (Math.sin(t*8)+1)/2;
@@ -2798,6 +2932,7 @@ function animate(){
   beams.forEach((b,i)=>{ b.rotation.z=Math.sin(t*1.2+i)*.6; b.rotation.x=Math.cos(t*.9+i)*.4; });
   decks.forEach(d=>d.rotation.y+=dt*4);
   if(djFront) djFront.material.emissive.setHSL((t*.1)%1,.9,.5);
+  if(djLed) djLed.material.color.setHSL((t*.1+.5)%1, 1, .62 + beat*.12);
   djLight.color.setHSL((t*.15)%1,1,.6);
   // dance floor: calm pulsing glow, a quarter of the tiles change colour twice a second
   tileMats.forEach((m,i)=>{ m.emissiveIntensity = .18 + .32*(.5+.5*Math.sin(t*2.2+i*1.3)); });

@@ -58,6 +58,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | thilanka | Thilanka | m |
 | thisara | Thisara | m |
 | wasana | Wasana | f |
+| chamodh | Chamodh (hoda) | m |
 | chanaka | Chanaka (DJ) | m |
 | sanduni | Sanduni | f |
 | shanada | Shanada | m |
@@ -128,6 +129,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | thilanka-1 | Thilanka | ගිටාර් එක ගහලා පොඩි සින්දුවක් කියමුනේ. | ගිටාර් එක ගහලා පොඩි සින්දුවක් කියමුනේ. | relieved, happy |
 | thisara-1 | Thisara | Merge conflict එකක් ඇවිල්ලා, පස්සේ බලමු! | මර්ජ් කන්ෆ්ලික්ට් එකක් ඇවිල්ලා, පස්සේ බලමු! | careless, laughing |
 | wasana-1 | Wasana | කවුද මගේ පුටුව ගත්තේ? 🤨 | කවුද මගේ පුටුව ගත්තේ? | suspicious, dramatic |
+| chamodh-1 | Chamodh (hoda) | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | warm, generous, proud host from the south |
 
 ## 2. DJ සහ නිදාගෙන ඉන්න දෙන්නා
 

@@ -114,7 +114,7 @@ cdTimer = setInterval(tick, 1000); tick();
 /* ---------------- add to calendar ---------------- */
 { const EV = { title:'IT Blast Year-End Christmas Party 🎄', start:'20261218T130000Z', end:'20261218T180000Z',   // 6:30 PM – 11:30 PM Sri Lanka time
     where:'Nugegoda IT Premises', map:'https://maps.app.goo.gl/jUpFYfgbF3HPB21C7',
-    details:'Fun games · unlimited food & drinks · gifts for game winners.\nDress code: men black & blue, women black & red.' };
+    details:'Fun games · unlimited food & drinks · gifts for game winners.\nDress code: red, black & green.' };
   EV.details += '\nDirections: ' + EV.map;
   const link = /^https?:/.test(location.href) ? location.href.split('#')[0] : '';
   const esc = s => s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
@@ -222,6 +222,8 @@ const Quiz = (()=>{
   const total = () => Object.values(data.answers).reduce((s,a)=>s+a.pts, 0);
   const answeredCount = () => Object.keys(data.answers).length;
   const day = r => new Date(r.opens+'T12:00:00+05:30').toLocaleDateString('en-GB',{ weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Colombo' });
+  // "tomorrow" in the hours before a round opens
+  const opensText = r => opensAt(r) - now() < 864e5 ? `Round ${r.n} හෙට open වෙනවා! 🔓` : `Round ${r.n} opens ${day(r)}`;
   const nextRound = () => CFG && CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
   const listeners = [];
   const changed = () => { listeners.forEach(f=>f()); renderSection(); };
@@ -359,7 +361,7 @@ const Quiz = (()=>{
     const nr = nextRound();
     s.append(el('b',null, `${total()} pts`), el('span',null, isClosed() ? 'The hunt is over — winners at the party!'
       : active().length ? `${answeredCount()}/${QS.length} answered` + (preview ? ' · preview mode' : '') + (online && !preview && me.name ? ` · ${me.name}` : '')
-      : nr ? `Round 1 opens ${day(nr)}` : ''));
+      : nr ? opensText(nr) : ''));
   }
   let loaded = false;
   renderSection();
@@ -376,17 +378,17 @@ const Quiz = (()=>{
   });
 
   const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
-  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, day, isClosed, get preview(){ return preview; }, ready,
+  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, opensText, day, isClosed, get preview(){ return preview; }, ready,
     isOnline: () => online, player: me, api, el,
     isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
 })();
 
 /* ================= LEADERBOARD (shared, online only) =================
-   Top 10 in the quiz section (refreshed every minute while it's on screen and after each answer) and a
-   top 5 + "you" in the quiz progress pop-up. Hidden when there's no API (offline mode). */
+   Not on the page on purpose: only guests who enter the 3D map see it, on the TV over the sitting area (map.js:
+   boardTV, through onChange / last) and as a top 5 + "you" in the quiz progress pop-up. */
 const Board = (()=>{
-  const box = document.getElementById('quiz-board'), list = document.getElementById('quiz-board-list'), sub = document.getElementById('quiz-board-sub');
-  let last = null, busy = null, seen = false;
+  const listeners = [];
+  let last = null, busy = null;
   const el = Quiz.el;
   function rows(target, d, n){
     target.replaceChildren();
@@ -405,8 +407,7 @@ const Board = (()=>{
     if(!Quiz.isOnline()) return Promise.resolve(null);
     if(busy) return busy;
     busy = Quiz.api('leaderboard').then(d=>{ last = d; busy = null;
-      box.hidden = false; rows(list, d, 10);
-      sub.textContent = d.closed ? 'Final scores 🏁' : `${d.players} ${d.players === 1 ? 'hunter' : 'hunters'} so far`;
+      listeners.forEach(f=>f());
       return d; }).catch(()=>{ busy = null; return null; });
     return busy;
   }
@@ -416,12 +417,7 @@ const Board = (()=>{
     if(last) rows(ol, last, n);
     refresh().then(d=>{ if(d) rows(ol, d, n); });
   }
-  Quiz.ready.then(()=>{ if(!Quiz.isOnline()) return;
-    refresh();
-    new IntersectionObserver(es=>{ seen = es[0].isIntersecting; if(seen) refresh(); }).observe(box.parentElement);
-    setInterval(()=>{ if(seen && !document.hidden) refresh(); }, 60000);
-  });
-  return { refresh, into };
+  return { refresh, into, last: () => last, onChange: f => listeners.push(f) };
 })();
 
 /* ================= CHRISTMAS MUSIC =================
@@ -579,7 +575,7 @@ const Music = (() => {
   function play(){
     if(on) return; if(!ctx && !setup()){ toast('This browser can\'t play the music 😢'); return; }
     on = true; ctx.resume();
-    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(.55, t+1.2);
+    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(.38, t+1.2);   // was .55: a bit softer (16 Dec)
     startSong(song, t + .15); djActive = false; const lv = djLevel; djLevel = -1; setDJ(lv);
     clearInterval(timer); timer = setInterval(tick, 100); tick(); render();
   }
