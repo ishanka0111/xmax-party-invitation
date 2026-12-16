@@ -62,6 +62,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | chanaka | Chanaka (DJ) | m |
 | sanduni | Sanduni | f |
 | shanada | Shanada | m |
+| painting | Resting area එකේ ගඟේ පින්තූරය | m |
 
 ## 1. Characters ලාගේම lines
 
@@ -131,6 +132,17 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | wasana-1 | Wasana | කවුද මගේ පුටුව ගත්තේ? 🤨 | කවුද මගේ පුටුව ගත්තේ? | suspicious, dramatic |
 | chamodh-1 | Chamodh (hoda) | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | warm, generous, proud host from the south |
 
+## 1c. ඔයාගේ double එක (3D map)
+
+Map එකේ ඔයාගේම නමින් ඉන්න කෙනාව හොයාගෙන කතා කළාම එයා කියන line එක. පිරිමි අයට `meetm` voice එක, ගැහැනු අයට `meetf`.
+Screen text එක `map/map.js` එකේ `MEET_LINE` එකට (හෝ `characters.js` එකේ `PARTY_LINES.meetYou` එකට) සමාන වෙන්න ඕන.
+හදන්න: `tools\voices.ps1 -Only meetm,meetf`
+
+| ID | Character | Screen | Voice | Style |
+|---|---|---|---|---|
+| meetm-1 | ඔයාගේ double එක (පිරිමි) | මගේකා, මාව හොයාගන්න මෙච්චර වෙලා ගියාද? ඔයා දැන් මෙතන ඉන්න, මන් යනවා 👋 Merry Christmas and Happy New Year, enjoy the party! 🎄 | මගේකා, මාව හොයාගන්න මෙච්චර වෙලා ගියාද? <short pause> ඔයා දැන් මෙතන ඉන්න, මන් යනවා. <short pause> Merry Christmas and Happy New Year, enjoy the party! | Talking to his own double who finally found him: teasing at first, a little dramatic, then warm and cheerful for the holiday wishes |
+| meetf-1 | ඔයාගේ double එක (ගැහැනු) | මගේකා, මාව හොයාගන්න මෙච්චර වෙලා ගියාද? ඔයා දැන් මෙතන ඉන්න, මන් යනවා 👋 Merry Christmas and Happy New Year, enjoy the party! 🎄 | මගේකා, මාව හොයාගන්න මෙච්චර වෙලා ගියාද? <short pause> ඔයා දැන් මෙතන ඉන්න, මන් යනවා. <short pause> Merry Christmas and Happy New Year, enjoy the party! | Talking to her own double who finally found her: teasing at first, a little dramatic, then warm and cheerful for the holiday wishes |
+
 ## 2. DJ සහ නිදාගෙන ඉන්න දෙන්නා
 
 මේ තුන්දෙනා එක්ක map එකේ කතා කරන්න බෑ, ඒ නිසා මේ lines දැනට පාවිච්චි වෙන්නේ නෑ.
@@ -142,6 +154,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | sanduni-2 | Sanduni | Dessert එක කොහෙද? | ඩෙසර්ට් එක කොහෙද? | sleepy, half awake |
 | shanada-1 | Shanada | Zzz… 😴 |  | snoring |
 | shanada-2 | Shanada | Dessert එක කොහෙද? | ඩෙසර්ට් එක කොහෙද? | sleepy, half awake |
+| painting-1 | Resting area එකේ ගඟේ පින්තූරය | යථා නින්නං පවත්තති - සියලු ගංගාවෝ පහත් තැන් වලින් පමණක් ගලා බසී | යථා නින්නං පවත්තති. <short pause> සියලු ගංගාවෝ, පහත් තැන් වලින් පමණක් ගලා බසී. | An elderly Sri Lankan Buddhist monk giving a sermon: deep, slow, calm and kind. The first sentence is a Pali verse, recited solemnly and drawn out; then its meaning in formal Sinhala. |
 
 ## 3. හැමෝටම පොදු lines
 

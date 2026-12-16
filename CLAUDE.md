@@ -43,7 +43,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
   name tags / speech bubbles in the 3D scene (no bobble heads in the scene any more: removed on purpose).
 - Needs a web server for the 3D map (a module file does not load from file://): run `tools/serve.ps1` (http://localhost:8765, also on the LAN for phones) or any
   static server. Opened from disk, the page itself still works and the map shows its fallback card.
-  No image textures loaded into WebGL (use HTML <img> through CSS2DObject, or canvas textures), except the window view
+  No image textures loaded into WebGL (use HTML <img> through CSS2DObject, or canvas textures), except the river painting in the resting area (`RIVER`, `assets/opt/river.webp`; click / tap it = a monk's voice reads its line, `painting-1` in voice-lines.md), the window view
   (`assets/opt/office-view.jpg`, `office-view-right.jpg`, `office-view-back.jpg`), the people's GLB pictures and the four comic
   "no entry" stickers of old friends, all on the left entrance door leaf seen from outside, in one row right under the five "no ..." signs, same size and columns (a 2 x 5 grid) (`assets/banned/*.webp`, made by the team, `loadBanned`, `BANNED_ROW`: room for five). The right leaf has a small "IT BLAST" name board (canvas).
   The real-looking people (`people/models/*.glb`) load only on High graphics; on Low the cartoon people stay,
@@ -89,13 +89,14 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    hidden behind walls in walk mode (own room's walls ignored), overlap culling, short text on narrow
    screens (`mkLabel` full/short).
    Modes in the 3D map:
+   - **third person (since 17 Dec, the default):** `view3`, `applyWalkCamera`: the camera sits behind you over the right shoulder (`CAM3`) and pulls in at walls (`freeDist`, ray on `occluders`); 👁 button (`#view-btn`, made in map.js, walk mode only) / V = first person, kept in localStorage `map-view-v1`. Your body = `you` (`youBuild` on "Enter", `youReal`, `youUpdate`): a copy of the person you picked, cartoon on Low, their real model on High, walk / idle / talk clip by your speed. **Your double:** the party character with your name is still in the map; find them and talk: `MEET_LINE` (or `PARTY_LINES.meetYou`), the camera swings to a two-shot (`meet`), then a little film (`meetFilm`, `meetCam`; no walking, any key / tap skips: `meetEnd`): the camera follows them as they walk off (`FOLLOW_T` 3.5 s), cuts to the lift lobby, the lift dings (`sfx ding`) and opens (`LIFT_DOORS`, `liftDoors`), they step in, turn and wave, the doors close, gone (`meetLeave`, `leaveUpdate`, `goneFor`), then back to you; once per visit (sessionStorage `metDouble-v1`). The line has a voice: `meetm` / `meetf` (by your gender, `MEET_VOICE`), section 1c of `people/voice-lines.md`, made with `tools\voices.ps1 -Only meetm,meetf`.
    - **walk (game-style):** first person at eye height 1.65, starts inside the entrance
      (START). ↑/W ↓/S walk, ←/→ (or Q/E) turn, A/D strafe, Shift run, mouse drag = look,
      click / tap the floor = walk there (round walls via `navPath`, `walkPlayerTo`; no jumping since 16 Dec), click / tap a
-     person (`charHit`) = walk up to them and talk, zone button = glide to its stand spot (`standFor`).
+     person (`charHit`) = walk up to them and talk. The row of room buttons was taken out on purpose (17 Dec); bird's-eye: click a room = fly to it.
      Collisions: `buildColliders()` collects every BoxGeometry mesh that touches the floor and is
      ≥0.8 tall (walls, counters, DJ booth…) + the tree; rooms are entered through their door gaps.
-     The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look; on touch screens the room buttons are one scrolling row at the top (under the top bar) and the talk prompt / box sit at the bottom, the box right of the joystick (`.map-frame.touch` in style.css). No click needed to turn on a computer: the mouse resting near
+     The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look; on touch screens the talk prompt / box sit at the bottom, the box right of the joystick (`.map-frame.touch` in style.css). No click needed to turn on a computer: the mouse resting near
      the left / right edge turns the view (`edgeFrom`); a tap / click that is not a walkable floor spot turns you toward it (`turnTo`).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus). Since 16 Dec the guest first picks
@@ -107,8 +108,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      Questions + answers + schedule in `api/_quiz.js`. Engine/pop-ups = `Quiz` in `js/page.js` (waits on `Quiz.ready`).
      Online: `/api/quiz` (cards without answers, text only for open rounds), `/api/open` (speed-bonus timer), `/api/answer`
      (checked + stored once on the server), `/api/leaderboard`, `/api/rename`; Redis keys in `api/_lib.js`. The player
-     has a random id + the name picked on the map's start card (`Quiz.setName`; no name box in the quiz since 17 Dec) (localStorage `quiz-player`). `Board` = the shared leaderboard: NOT on the page on purpose, only in the map (`boardTV`: a TV hanging
-     over the sitting area, + top 5 in the progress pop-up). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
+     has a random id + the name picked on the map's start card (`Quiz.setName`; no name box in the quiz since 17 Dec) (localStorage `quiz-player`). `Board` = the shared leaderboard: NOT on the page or in the quiz pop-up on purpose, only in the map (`boardTV`: a TV hanging
+     over the sitting area: top 8, or top 7 + your own place). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
      scores in localStorage `quiz-v2`. `?quiz=preview` opens all rounds (`quizPreview-v2`, never on the leaderboard;
      live site needs `&key=QUIZ_PREVIEW_KEY`, Vercel preview deployments don't). No glowing
      markers on purpose: each question is a yellow "?" sticky note on a laptop (screen, or the back of the lid), the VIP 1
@@ -235,7 +236,7 @@ street side, a dusk background (0x160B14) and a sunset sky in the entrance doorw
 frosted glass with an aluminium frame (built after `frostedGlass`).
 `ROUTES` = guest walking paths (moving gold arrows; taken out on 17 Dec: `ROUTES_ON = false`). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:
 move them with the rooms. Each `type` has a builder in `builders` (vip, dining, bar, sitting, dance, dj, resting, wash).
-Camera presets are in `VIEWS`; zone buttons in the hero use the same keys.
+Camera presets are in `VIEWS`.
 To move or resize an area: edit its numbers in PLAN, then check ROUTES, SPOTS, PARTITION_GAPS and the hall decor block.
 
 ## Later

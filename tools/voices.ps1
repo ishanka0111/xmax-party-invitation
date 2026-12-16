@@ -32,6 +32,8 @@ $cast = @{
   binuri='Zephyr|f|20'; harshani='Kore|f|20'; hashini='Despina|f|20'; maleesha='Callirrhoe|f|20'; sasvi='Autonoe|f|20'; wasana='Erinome|f|20'
   navoda='Leda|f|20'; imandi='Aoede|f|20'; bonani='Laomedeia|f|20'; sanduni='Vindemiatrix|f|20'
   shanada='Enceladus|m|20'
+  painting='Schedar|m|60'   # the river painting in the resting area: a monk
+  meetm='Fenrir|m|20'; meetf='Kore|f|20'   # "your double" in the 3D map (the man's / the woman's voice), section 1c of voice-lines.md
 }
 
 # the lines: one row per line, columns by the table's heading
@@ -55,6 +57,7 @@ foreach ($who in ($cast.Keys | Sort-Object)) {
     if (-not $mine -and -not $common) { continue }
     $voice, $sex, $age = $cast[$who] -split '\|'
     $style = "Colloquial Sri Lankan Sinhala, natural and funny, a $(if ($sex -eq 'f') { 'woman' } else { 'man' }) in the ${age}s at an office party. $($r.Style)".Trim()
+    if ($who -eq 'painting') { $style = $r.Style }   # no party mood here
     $hashes = $allModels | ForEach-Object { $s = [Security.Cryptography.SHA1]::Create().ComputeHash($utf8.GetBytes("$_|$voice|$style|$($r.Voice)")); -join ($s[0..4] | ForEach-Object { $_.ToString('x2') }) }   # made with any of the models = up to date
     $jobs += [pscustomobject]@{ Who=$who; Id=$r.Id; Screen=$r.Screen; Text=$r.Voice; Voice=$voice; Style=$style; Hash=$hashes[0]; Hashes=$hashes }
   }

@@ -306,7 +306,6 @@ const Quiz = (()=>{
       sub.append(document.createElement('br'), el('span','q-who', `Playing as ${me.name}`));
     }
     card.append(sub);
-    if(online){ const mini = el('div','q-mini'); card.append(mini); Board.into(mini, 5); }
     const list = el('div','q-rounds');
     CFG.rounds.forEach(r=>{
       const box = el('div','q-round');
@@ -375,25 +374,11 @@ const Quiz = (()=>{
 })();
 
 /* ================= LEADERBOARD (shared, online only) =================
-   Not on the page on purpose: only guests who enter the 3D map see it, on the TV over the sitting area (map.js:
-   boardTV, through onChange / last) and as a top 5 + "you" in the quiz progress pop-up. */
+   Not on the page or in the quiz pop-up on purpose: only on the TV over the sitting area in the 3D map (map.js:
+   boardTV, through onChange / last). */
 const Board = (()=>{
   const listeners = [];
   let last = null, busy = null;
-  const el = Quiz.el;
-  function rows(target, d, n){
-    target.replaceChildren();
-    if(!d.top.length){ target.append(el('li','qb-empty','No scores yet. Be the first! 🚀')); return; }
-    d.top.slice(0, n).forEach(r=>{
-      const li = el('li', r.me ? 'me' : ''); const medal = ['🥇','🥈','🥉'][r.rank-1];
-      li.append(el('span','qb-rank', medal || '#' + r.rank), el('span','qb-name', r.name + (r.me ? ' (you)' : '')), el('b','qb-pts', r.pts + ' pts'));
-      target.append(li);
-    });
-    if(d.me && !d.top.slice(0, n).some(r=>r.me)){
-      const li = el('li','me gap'); li.append(el('span','qb-rank','#' + d.me.rank), el('span','qb-name','You'), el('b','qb-pts', d.me.pts + ' pts'));
-      target.append(li);
-    }
-  }
   function refresh(){
     if(!Quiz.isOnline()) return Promise.resolve(null);
     if(busy) return busy;
@@ -402,13 +387,7 @@ const Board = (()=>{
       return d; }).catch(()=>{ busy = null; return null; });
     return busy;
   }
-  // the small board in the pop-up
-  function into(target, n){
-    const ol = el('ol','qb-list mini'); target.replaceChildren(el('div','q-minihead','🏆 Leaderboard'), ol);
-    if(last) rows(ol, last, n);
-    refresh().then(d=>{ if(d) rows(ol, d, n); });
-  }
-  return { refresh, into, last: () => last, onChange: f => listeners.push(f) };
+  return { refresh, last: () => last, onChange: f => listeners.push(f) };
 })();
 
 /* ================= CHRISTMAS MUSIC =================

@@ -42,6 +42,7 @@ const SOUNDS = {
   // walking and talking
   step(t, k){ hiss(t, 420*rnd(.85, 1.15), 160, .09, .34*k, .004, 'lowpass'); tone(t, 95*rnd(.9, 1.1), 55, .08, .22*k); },
   pop(t){ tone(t, 320, 920, .09, .4); },
+  ding(t){ tone(t, 1175, 1175, .9, .2, 'sine', .005); tone(t + .3, 932, 932, 1.2, .18, 'sine', .005); },   // the lift arrives (your double leaves)
   // the quiz
   paper(t){ [0, .07, .16].forEach(d => hiss(t + d, rnd(2500, 4500), rnd(4500, 7000), .1, .3, .02, 'highpass', .5)); },
   right(t){ tone(t, 988, 988, .25, .28, 'triangle'); tone(t + .12, 1319, 1319, .7, .3, 'triangle'); sparkle(t + .3, .06); },

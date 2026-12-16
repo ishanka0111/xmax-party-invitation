@@ -131,6 +131,7 @@ const wallM = mat(0x3A2A55,{emissive:0x1C1033, emissiveIntensity:1}), WALL_H = 2
 const DOOR_GAP = [91, 159];             // the entrance arch (plan y): no low glass there, the lift lobby is behind it
 const WINDOWS = { left:[[0, 505]], right:[[0, 505]], back:[[0, PW]] };
 const LOBBY = { w:3.9, d:4.2, h:3.1 };     // the lift lobby outside the entrance door (3rd floor), walk mode only
+const LIFT_DOORS = [];                    // the two steel lift doors (lobby builder); liftDoors(open 0..1) slides them apart
 const planZ = py => (py - PH/2)*K, planX = px => (px - PW/2)*K;
 function solidSide(side, y0, h, m, parent=scene){   // one outer wall minus its windows
   const back = side==='back', x = (side==='left' ? -1 : 1) * FLOOR_W/2, out = [], end = back ? PW : PH; let a = 0;
@@ -356,7 +357,7 @@ const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.p
     const lx = X/2 + .08, fz = Z + .06;
     put1(X + .1, h, .12, wall, X/2, h/2, Z);
     put1(1.5, 2.3, .06, dark, lx, 1.15, fz + .01); [-.7, .7].forEach(o=>put1(.12, 2.3, .12, steel, lx + o, 1.15, fz + .04)); put1(1.52, .12, .12, steel, lx, 2.29, fz + .04);
-    [-.32, .32].forEach(o=>put1(.625, 2.2, .04, steel, lx + o, 1.12, fz + .05));
+    [-.32, .32].forEach(o=>{ const d = put1(.625, 2.2, .04, steel, lx + o, 1.12, fz + .05); d.userData.x0 = lx + o; d.userData.dir = Math.sign(o); LIFT_DOORS.push(d); });   // they slide open for your double (liftDoors)
     sign(256, 72, .72, .2, lx, 2.5, fz + .03, (x, W, H)=>{ x.fillStyle = '#0A0808'; x.fillRect(0,0,W,H); x.fillStyle = '#FFB020'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 54px ' + F; x.fillText('▲  3', W/2, H/2 + 3); });
     sign(512, 110, 1.5, .32, lx, 2.82, fz + .03, (x, W, H)=>{ x.fillStyle = '#1B1020'; x.fillRect(0,0,W,H); x.fillStyle = '#FFC857'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 54px ' + F; x.fillText('3rd FLOOR · IT', W/2, H/2 + 3, W - 30); });
     const bx = lx - .86; put1(.11, .3, .03, steel, bx, 1.2, fz + .02); [1.26, 1.14].forEach((y, i)=>put1(.05, .05, .02, glow(i ? 0xFF3B4E : 0xFFC857, 2), bx, y, fz + .04));
@@ -522,6 +523,14 @@ function picture(tex, w, h, x, y, z, ry, frame=0xC9A227){
   if(!picMats.has(tex)) picMats.set(tex, new THREE.MeshStandardMaterial({ map:tex, roughness:.8, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.3 }));
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w,h), picMats.get(tex)); p.position.z = .022; g.add(p);
   return g;
+}
+// the river painting in the resting area: click / tap it and an old monk's voice reads the line (people/voice-lines.md: painting-1)
+const RIVER = { text:'යථා නින්නං පවත්තති - සියලු ගංගාවෝ පහත් තැන් වලින් පමණක් ගලා බසී', tex:new THREE.Texture(), mesh:null };
+RIVER.tex.colorSpace = THREE.SRGBColorSpace;
+function loadRiver(){ new THREE.ImageLoader().load('assets/opt/river.webp', img=>{ RIVER.tex.image = img; RIVER.tex.needsUpdate = true; }); }
+function riverHit(){   // under the mouse / finger (setRay first), near enough and not behind a wall
+  const h = mode === 'walk' && RIVER.mesh && ray.intersectObject(RIVER.mesh, false)[0]; if(!h || h.distance > 9) return false;
+  const w = ray.intersectObjects(occluders, false)[0]; return !(w && w.distance < h.distance - .3);
 }
 const art = i => artTex[i] ||= canvasTex(256, 192, ARTS[i]);
 let calTex = null;
@@ -932,6 +941,7 @@ const chevrons = [];
   const front = FLOOR_D/2 - IN;
   hideAt('resting-art2', picture(art(1), 1.2, .85, wx(150), 1.7, front, Math.PI, 0xFFFFFF), .4, -.24, .03, { note:.15 });
   hideAt('resting-art3', picture(art(2), .9, .9, wx(320), 1.7, front, Math.PI, 0x5A3A22), -.3, -.3, .03, { note:.15 });
+  RIVER.mesh = picture(RIVER.tex, .9, 1.041, wx(196), 1.65, front, Math.PI).children[1];   // the river painting, between them
   // plants (solid: you walk round them)
   [[105,102],[461,490]].forEach(([x,y])=>plantAt(x, y, .9));
   // balloon bunches
@@ -1081,7 +1091,6 @@ const whereEl = document.getElementById('map-where');
 /* --- go to a zone (walk mode: glide there; map mode: fly the camera) --- */
 function goTo(name){
   if(mode==='intro') return;
-  document.querySelectorAll('.zone-btn[data-zone]').forEach(b=>b.classList.toggle('active', b.dataset.zone===name));
   if(mode==='map') return flyTo(name);
   const st = standFor(name); if(!st) return;
   walkTo = { teleport:true, t:0, from:player.pos.clone(), pos:st.pos, yaw0:player.yaw, yaw1:yawTo(st.pos, st.look), pitch0:player.pitch };
@@ -1099,7 +1108,6 @@ function snapOverview(){
   lastView = 'overview'; fly = null; whereEl.textContent = v.label;
   document.getElementById('map-back').hidden = true;
 }
-document.querySelectorAll('.zone-btn[data-zone]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.zone)));
 document.getElementById('map-back').addEventListener('click',()=>goTo('overview'));
 
 /* --- switch between walk and bird's-eye --- */
@@ -1112,6 +1120,7 @@ function setMode(m){
   scene.fog.near = walking ? 18 : 100; scene.fog.far = walking ? 70 : 260;
   modeBtn.innerHTML = walking ? "🗺 <span class=\"t\">Bird's-eye view</span>" : '🚶 <span class="t">Walk around</span>';
   mapFrame.classList.toggle('walking', walking);
+  viewBtn.hidden = !walking;
   document.getElementById('map-back').hidden = true;
   walkOnly.visible = walking; snow.visible = !walking; entSky.visible = !walking;
   if(walking){ fly = null; applyWalkCamera(); }
@@ -1124,9 +1133,61 @@ function setMode(m){
   updateLabels();
 }
 modeBtn.addEventListener('click', ()=>mode !== 'intro' && setMode(mode==='walk' ? 'map' : 'walk'));
+// 👁 first / third person (walk mode only; the choice is kept on this device). The button says what it switches to.
+const viewBtn = document.createElement('button'); viewBtn.type = 'button'; viewBtn.className = 'zone-btn'; viewBtn.id = 'view-btn'; viewBtn.title = 'First / third person (V)';
+modeBtn.after(viewBtn);
+function setView(v3, save){
+  view3 = v3; cam3D = CAM3.dist;
+  viewBtn.innerHTML = v3 ? '👁 <span class="t">First person</span>' : '👁 <span class="t">Third person</span>';
+  if(save){ try { localStorage.setItem(VIEW_KEY, v3 ? '3rd' : '1st'); } catch(e){} }
+  if(mode === 'walk') applyWalkCamera();
+}
+viewBtn.addEventListener('click', e=>{ e.stopPropagation(); setView(!view3, true); mapFrame.focus({ preventScroll:true }); });
 // portrait phones get a taller field of view, otherwise walk mode feels like looking through a slot
 function walkFov(){ const a = camera.aspect; return a >= 1 ? 70 : Math.min(90, 70 + (1-a)*40); }
-function applyWalkCamera(){ camera.position.set(player.pos.x, EYE, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
+/* Third-person view (since 17 Dec, the default): the camera sits behind you and a little over your right shoulder,
+   looking where you look; it pulls in when a wall is behind you (eased back out). 👁 button / V = first person.
+   While you meet your double (`meet`) it swings to the side for a two-shot of the two of you. */
+const CAM3 = { dist:2.7, pivot:1.5, side:.3, tilt:-.14, top:2.9 };
+const VIEW_KEY = 'map-view-v1';
+let view3 = true; try { view3 = localStorage.getItem(VIEW_KEY) !== '1st'; } catch(e){}
+let cam3D = CAM3.dist;
+let meet = null;   // meeting your double: { c, on, k (0..1 two-shot), side, dist }
+setView(view3);   // the 👁 button text (the button is made above)
+const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _cp = new THREE.Vector3(), _cb = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cm = new THREE.Vector3();
+const camRay = new THREE.Raycaster();
+function freeDist(from, dir, max){ camRay.set(from, dir); camRay.far = max + .3; const h = camRay.intersectObjects(occluders, false)[0]; return h ? Math.max(.35, h.distance - .3) : max; }
+function applyWalkCamera(dt = 0){
+  if(meet && meet.cine && !meet.on){ camera.position.copy(meet.cine.pos); camera.lookAt(meet.cine.look); return; }   // your double's little film
+  if(!view3){ camera.position.set(player.pos.x, EYE, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
+  else {
+    const pitch = player.pitch + CAM3.tilt, cy = Math.cos(pitch);
+    _cf.set(-Math.sin(player.yaw)*cy, Math.sin(pitch), -Math.cos(player.yaw)*cy);      // where you look
+    _cr.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));                            // your right
+    _cp.set(player.pos.x, CAM3.pivot, player.pos.z).addScaledVector(_cr, CAM3.side);
+    _cb.copy(_cf).negate();
+    const want = freeDist(_cp, _cb, CAM3.dist);
+    cam3D = !dt || want < cam3D ? want : cam3D + (want - cam3D)*Math.min(1, dt*2.5);   // in at once, out slowly
+    camera.position.copy(_cp).addScaledVector(_cb, cam3D);
+    camera.position.y = Math.min(camera.position.y, CAM3.top);
+    camera.rotation.set(pitch, player.yaw, 0, 'YXZ');
+  }
+  if(meet && meet.k > 0){   // the two-shot: from the side, both of you in the picture
+    const a = player.pos, b = meet.c.b.g.position, e = meet.k*meet.k*(3 - 2*meet.k);
+    _cm.set((a.x + b.x)/2, 1.45, (a.z + b.z)/2);
+    if(meet.side === undefined){   // the side with more room, worked out once
+      _cr.set(b.x - a.x, 0, b.z - a.z).normalize(); _cr.set(-_cr.z, 0, _cr.x);
+      const l = freeDist(_cm, _cr, 2.6), r = freeDist(_cm, _cb.copy(_cr).negate(), 2.6);
+      meet.side = l >= r ? 1 : -1; meet.dist = Math.max(l, r);
+    }
+    _cr.set(b.x - a.x, 0, b.z - a.z).normalize(); _cr.set(-_cr.z*meet.side, 0, _cr.x*meet.side);
+    _cp.copy(_cm).addScaledVector(_cr, meet.dist).setY(1.6);
+    _cq.copy(camera.quaternion);
+    camera.position.lerp(_cp, e);
+    const p0 = camera.position.clone(); camera.position.copy(_cp); camera.lookAt(_cm); camera.position.copy(p0);
+    camera.quaternion.copy(_cq.slerp(camera.quaternion, e));
+  }
+}
 
 /* --- intro title: 'SIHINA VILLA / PROUDLY PRESENTS' in real 3D letters (extruded + bevelled), gold metal (warm sunset reflection +
    a top-to-bottom gold gradient), standing square in the entrance corridor. The intro camera backs through the gap between
@@ -1360,6 +1421,7 @@ renderer.domElement.addEventListener('pointerleave', ()=>{ edge.x = 0; });
 let turnTo = null;      // tap / click: turn smoothly toward that spot
 renderer.domElement.addEventListener('pointerdown', e=>{
   if(mode==='intro' || down) return;                                 // one finger looks; a second finger is ignored
+  if(meet && !meet.on){ meetEnd(); return; }                         // a tap skips your double's little film
   down = { id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:0 }; try { renderer.domElement.setPointerCapture(e.pointerId); } catch(_){}
 });
 renderer.domElement.addEventListener('pointermove', e=>{
@@ -1375,7 +1437,7 @@ renderer.domElement.addEventListener('pointermove', e=>{
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
   const ex = edgeFrom(e);
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -1391,9 +1453,10 @@ renderer.domElement.addEventListener('pointerup', e=>{
   // walk mode (since 16 Dec no jumping on a tap): tap / click a person = walk up to them and talk; tap / click the floor
   // = walk there, round the walls if needed (navPath); anywhere else (a wall, up high) turns you toward it
   setRay(e);
-  const who = charHit();
+  const river = riverHit(), who = charHit(river ? .04 : .16);   // someone in front of the painting: only a tap right on them counts
   if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
+  if(river){ if(convo) closeTalk(); walkTo = null; turnTo = want; toast(RIVER.text); voicePlay({ name:'painting' }, RIVER.text); return; }
   if(ray.ray.intersectPlane(floorPlane, _hit) && Math.abs(_hit.x) < FLOOR_W/2 && Math.abs(_hit.z) < FLOOR_D/2){
     const fx = _hit.x-player.pos.x, fz = _hit.z-player.pos.z;
     if(clearSight(player.pos, new THREE.Vector3(_hit.x - fx*.05, 0, _hit.z - fz*.05), [.4])){ turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) }; return; }
@@ -1403,13 +1466,13 @@ renderer.domElement.addEventListener('pointerup', e=>{
 });
 // the party character under the tap / click (the ray passing within .4 m of their body line), nearest first
 const _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _onRay = new THREE.Vector3();
-function charHit(){
+function charHit(near = .16){
   let best = null, bestD = 30;
   for(const c of chars){
-    if(c.hidden || !c.b.g.visible || c.lieK > 0) continue;   // let sleepers sleep
+    if(c.hidden || c.leaving || !c.b.g.visible || c.lieK > 0) continue;   // let sleepers sleep
     const p = c.b.g.position, h = 1.75 * c.b.g.scale.y;
     _s0.set(p.x, p.y + .15, p.z); _s1.set(p.x, p.y + h, p.z);
-    if(ray.ray.distanceSqToSegment(_s0, _s1, _onRay) > .16) continue;
+    if(ray.ray.distanceSqToSegment(_s0, _s1, _onRay) > near) continue;
     const d = _onRay.distanceTo(ray.ray.origin); if(d < bestD){ bestD = d; best = c; }
   }
   return best;
@@ -1433,9 +1496,11 @@ mapFrame.addEventListener('keydown', e=>{
     if(k==='escape') Quiz.close(); else if(/^[1-4]$/.test(k) && Quiz.view()==='q') Quiz.chooseAt(+k-1);
     return;
   }
+  if(meet && !meet.on){ e.preventDefault(); meetEnd(); return; }   // any key skips your double's little film
   if(talkKey(k)){ e.preventDefault(); return; }   // talking to someone (T / Enter, 1-3, Esc)
   if(k==='escape' && mapFrame.classList.contains('full')){ setFull(false); return; }
   if(mode==='intro'){ if(NAV.includes(k) || k===' ' || k==='enter') e.preventDefault(); return; }
+  if(k==='v' && mode==='walk'){ e.preventDefault(); setView(!view3, true); return; }   // first / third person
   if(NAV.includes(k)){ e.preventDefault(); keys.add(k); if(k!=='shift') walkTo=null; fly=null; }
 });
 mapFrame.addEventListener('keyup', e=>keys.delete(e.key.toLowerCase()));
@@ -1475,6 +1540,13 @@ function placeSounds(t){
   play('snore', s, 3.6);
 }
 function walkUpdate(dt){
+  if(meet){   // meeting your double: no walking while they talk (you turn to them, two-shot) nor during their little film
+    walkTo = null; turnTo = null;
+    if(meet.on){ meet.k = Math.min(1, meet.k + dt/.8); player.yaw += angDiff(player.yaw, yawTo(player.pos, meet.c.b.g.position))*Math.min(1, dt*5); }
+    else meetFilm(dt);
+    if(meet) applyWalkCamera(dt);
+    return;
+  }
   // keyboard
   const run = keys.has('shift') ? RUN : WALK;
   if(keys.has('arrowleft') || keys.has('q')) player.yaw += TURN*dt;
@@ -1520,7 +1592,7 @@ function walkUpdate(dt){
   }
   stepSound();
   quizProximity();
-  applyWalkCamera();
+  applyWalkCamera(dt);
   const where = zoneAt(player.pos.x, player.pos.z);
   if(whereEl.textContent !== where) whereEl.textContent = where;
 }
@@ -2324,6 +2396,7 @@ async function loadRealPeople(){
     const load = name => loader.loadAsync(`people/models/${name.toLowerCase()}.glb`).catch(()=>null);
     const anim = await load('clips'); if(!anim || !anim.animations.length) return;
     const clips = anim.animations, bossHip = restHip(anim.scene);   // the hip height of the skeleton the clips were made on
+    realKit = { load, clips, bossHip }; youReal();   // your own body (third person) gets its real model too
     // the rest: 4 downloads at a time (one by one was slow on mobile data: ~21 MB in all); each person changes from
     // cartoon to real as soon as their model is in. The people first, then the extras: DJ, sleepers (named: <name>.glb),
     // washroom people, the Trio (people/blender/extras.py, chanaka.py)
@@ -2543,8 +2616,120 @@ function realUpdate(t, dt){
     if(sing) singArm(c, t);
   }
 }
+/* --- you (third person, since 17 Dec): your own body, the person you picked on the start card. A copy of that person:
+   the cartoon on Low, their real model on High (loaded like the others). Not one of the party people: it just follows
+   the player (position, facing) and walks / stands / talks by how fast you move.
+   Your double: the party character with your name is still in the map. Find them and talk to them: they say MEET_LINE,
+   the camera swings round for a two-shot, then they walk out of the door to the lift and are gone for this visit
+   (sessionStorage, like the fly-through). PARTY_LINES.meetYou in characters.js can change the line. --- */
+let realKit = null;   // { load, clips, bossHip } once loadRealPeople has the clips
+const you = { g:null, b:null, real:null, name:null, wph:0, speed:0, last:new THREE.Vector3(), mic:{ visible:false } };
+const MEET_KEY = 'metDouble-v1';
+const MEET_LINE = 'මගේකා, මාව හොයාගන්න මෙච්චර වෙලා ගියාද? ඔයා දැන් මෙතන ඉන්න, මන් යනවා 👋 Merry Christmas and Happy New Year, enjoy the party! 🎄';
+const isDouble = c => !!me && c.name === me.name && !c.leaving && !c.gone;
+function youBuild(){
+  if(!me || you.name === me.name) return;
+  if(you.g) scene.remove(you.g);
+  you.g = you.b = you.real = null; you.name = me.name;
+  const c = chars.find(c=>c.name === me.name); if(!c) return;
+  const b = makeBuddy(c.i, { ch:c.def }); buddies.splice(buddies.indexOf(b), 1);   // not a party person (setQuality, buddiesUpdate)
+  you.b = b; you.g = b.g; b.g.visible = false; you.last.copy(player.pos);
+  let met = false; try { met = sessionStorage.getItem(MEET_KEY) === me.name; } catch(e){}
+  if(met) goneFor(c);   // already met this visit: your double has left
+  youReal();
+}
+function goneFor(c){ c.leaving = false; c.gone = c.hidden = true; c.b.g.visible = false; c.withPlayer = false; if(c.trip && c.trip.wash) stallBusy[c.trip.wash + c.trip.s] = null; c.trip = null; }
+async function youReal(){
+  if(!realKit || !you.g || you.real || !REAL_MODELS.has(you.name)) return;
+  const name = you.name, gl = await realKit.load(name);
+  while(intro) await new Promise(r=>setTimeout(r, 250));   // never during the fly-through (it would stutter)
+  if(!gl || you.name !== name || you.real) return;
+  const m = gl.scene, g = you.g; prepReal(m);
+  for(const ch of g.children) ch.visible = false;
+  g.scale.set(1, 1, 1); g.add(m);
+  you.real = realMixer(m, realKit.clips, restHip(m) / realKit.bossHip); realPlay(you, 'idle', 0);
+}
+function youUpdate(t, dt){
+  const g = you.g; if(!g) return;
+  const walking = mode === 'walk', show = entered && !intro && (walking ? (view3 ? cam3D > .75 : !!meet && meet.k > .3) : mode === 'map');
+  if(g.visible !== show) g.visible = show;
+  const v = dt > 0 ? Math.hypot(player.pos.x - you.last.x, player.pos.z - you.last.z) / dt : 0; you.last.copy(player.pos);
+  you.speed += (Math.min(v, 9) - you.speed)*Math.min(1, dt*8);
+  if(!show) return;
+  g.position.set(player.pos.x, 0, player.pos.z);
+  g.rotation.y += angDiff(g.rotation.y, player.yaw)*Math.min(1, dt*10);
+  const moving = you.speed > .5, rate = Math.min(2.6, Math.max(.8, you.speed/1.3));
+  if(you.real){
+    realPlay(you, moving ? 'walk' : convo ? 'talk' : 'idle', .25);
+    you.real.mix.timeScale = moving ? rate : 1; you.real.mix.update(dt);
+  } else if(moving){ you.wph += dt*6.5*rate; poseWalk(you, 0); }
+  else { const b = you.b; pose(b, { hip:[0, 0], knee:[.04, .04], arm:[.05, .05], out:[.05, .08], elbow:[.25, .3] }); b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0); }
+}
+/* Your double says the line (openTalk, with a voice: MEET_VOICE), then a short film, like the fly-through:
+   phase 'follow' = the camera follows them as they walk off (FOLLOW_T s); then a cut to the lift lobby ('lift'): they come
+   in through the door, the lift dings and opens, they step in, turn round and wave, the doors close, gone. Then back to
+   you. You can't walk meanwhile; any key or tap skips it. */
+const FOLLOW_T = 3.5, MEET_VOICE = { m:'meetm', f:'meetf' };   // the voices: assets/voice/meetm|meetf (tools/voices.ps1 -Only meetm,meetf)
+const lobbyAt = (x, z, y = 0) => { ent.updateMatrixWorld(true); return ent.localToWorld(new THREE.Vector3(x, 0, z)).setY(y); };   // lobby / entrance local -> world
+function liftDoors(k){ for(const d of LIFT_DOORS) d.position.x = d.userData.x0 + d.userData.dir*.58*k; }
+function meetStart(c){ meet = { c, on:true, k:0, phase:'talk' }; }
+function meetLeave(){
+  const c = meet.c; meet.on = false; meet.phase = 'follow'; meet.t = 0; meet.door = 0; meet.doorWant = 0;
+  try { sessionStorage.setItem(MEET_KEY, c.name); } catch(e){}
+  const lx = LOBBY.w/4 + .08, door = lobbyAt(0, 1.1), path = navPath(c.b.g.position, door) || [door];
+  c.leavePath = [...path, lobbyAt(0, -1.3), lobbyAt(lx, -LOBBY.d + 1.2), lobbyAt(lx, -LOBBY.d - .02)]; c.lpi = 0;
+  c.doorIdx = path.length - 1; c.liftFront = c.leavePath[c.leavePath.length - 2]; c.inLift = 0;
+  meet.liftCam = lobbyAt(-LOBBY.w/2 + .5, -LOBBY.d + 1.3, 1.7);   // the far corner by the glass: the door and the lift in view
+  c.leaving = true; c.state = 'walk'; c.withPlayer = false; c.faceTo = null; c.facePlayer = 0; c.talkUntil = 0;
+  if(c.trip && c.trip.wash) stallBusy[c.trip.wash + c.trip.s] = null; c.trip = null;
+}
+function meetEnd(){ if(!meet) return; const c = meet.c; if(!c.gone) goneFor(c); liftDoors(0); meet = null; cam3D = CAM3.dist; if(mode === 'walk') applyWalkCamera(); }
+// the camera of the little film: eased toward where it wants to be (a cut = snap)
+function meetCam(dt){
+  const c = meet.c, g = c.b.g, r = meet.cine || (meet.cine = { pos:camera.position.clone(), look:_cm.clone(), snap:false });
+  let wp, wl;
+  if(meet.phase === 'follow'){
+    const fx = -Math.sin(g.rotation.y), fz = -Math.cos(g.rotation.y), head = new THREE.Vector3(g.position.x, 1.6, g.position.z);
+    const back = freeDist(head, _cb.set(-fx, .35, -fz).normalize(), 3.4);
+    wp = head.addScaledVector(_cb, back); wl = new THREE.Vector3(g.position.x + fx*1.5, 1.2, g.position.z + fz*1.5);
+  } else { wp = meet.liftCam; wl = new THREE.Vector3(g.position.x, 1.3, g.position.z); }
+  const a = r.snap ? 1 : 1 - Math.exp(-dt*2.5), b = r.snap ? 1 : 1 - Math.exp(-dt*4); r.snap = false;
+  r.pos.lerp(wp, a); r.look.lerp(wl, b);
+}
+// the film's clock (walkUpdate): the cut to the lobby and the lift doors
+function meetFilm(dt){
+  const c = meet.c; meet.t += dt;
+  if(meet.phase === 'follow' && (c.lpi > c.doorIdx || meet.t > FOLLOW_T)){   // cut: they are already at the door
+    if(c.lpi <= c.doorIdx){ const p = c.leavePath[c.doorIdx]; c.b.g.position.set(p.x, 0, p.z); c.sitK = c.lieK = 0; c.lpi = c.doorIdx + 1; }
+    meet.phase = 'lift'; if(meet.cine) meet.cine.snap = true;
+  }
+  if(meet.phase === 'lift' && !meet.doorWant && c.b.g.position.distanceTo(c.liftFront) < 2.2){ meet.doorWant = 1; sfx('ding'); }
+  meet.door += Math.sign(meet.doorWant - meet.door) * Math.min(Math.abs(meet.doorWant - meet.door), dt/.9);
+  liftDoors(meet.door*meet.door*(3 - 2*meet.door));
+  meetCam(dt);
+}
+function leaveUpdate(c, t, dt){
+  const b = c.b, g = b.g;
+  c.glass.visible = c.plate.visible = c.phone.visible = c.laptop.visible = c.mic.visible = false; g.rotation.x = 0;
+  if(c.lieK > 0){ c.lieK = Math.max(0, c.lieK - dt*.8); lieUpdate(c, t); return; }
+  if(c.sitK > 0){ c.sitK = Math.max(0, c.sitK - dt*2.5); g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK; poseAct(c, c.home.act, t, false); return; }
+  const tgt = c.leavePath[c.lpi];
+  if(!tgt){   // in the lift: turn round, wave, the doors close, gone
+    if(!c.inLift){ c.inLift = t; c.state = 'act'; c.at = { pos:g.position.clone(), yaw:yawTo(g.position, c.liftFront), act:'chat' }; }
+    const k = t - c.inLift;
+    g.rotation.y += angDiff(g.rotation.y, c.at.yaw)*Math.min(1, dt*5); c.talkUntil = t + .5; poseAct(c, 'chat', t, true);
+    if(meet && meet.c === c){ if(k > 2) meet.doorWant = 0; if(k > 3.1) meetEnd(); }
+    else if(k > 2) goneFor(c);
+    return;
+  }
+  _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*1.5;
+  if(d <= stepL){ g.position.x = tgt.x; g.position.z = tgt.z; c.lpi++; }
+  else { g.position.addScaledVector(_cv, stepL/d); g.rotation.y += angDiff(g.rotation.y, Math.atan2(-_cv.x, -_cv.z))*Math.min(1, dt*8); }
+  g.position.y = 0; poseWalk(c, dt);
+}
+
 let mapSeen = false;
-new IntersectionObserver((es, ob)=>{ if(es.some(e=>e.isIntersecting)){ ob.disconnect(); mapSeen = true; loadBanned(); if(quality === 'high') loadRealPeople(); setTimeout(prewarm, 800); } }).observe(mapFrame);
+new IntersectionObserver((es, ob)=>{ if(es.some(e=>e.isIntersecting)){ ob.disconnect(); mapSeen = true; loadBanned(); loadRiver(); if(quality === 'high') loadRealPeople(); setTimeout(prewarm, 800); } }).observe(mapFrame);
 
 const _cv = new THREE.Vector3();
 const comingFor = c => !!(walkTo && walkTo.talkWith === c);   // you tapped them and are walking over: they wait
@@ -2556,6 +2741,8 @@ function charsUpdate(t, dt){
   let trips = chars.filter(c=>c.state==='walk' || c.state==='act').length;
   for(const c of chars){
     const b = c.b, g = b.g;
+    if(c.gone) continue;                                   // your double, gone in the lift
+    if(c.leaving){ leaveUpdate(c, t, dt); continue; }      // ... on the way out
     if(c.talkUntil && t > c.talkUntil) endSay(c);
     if(c.faceUntil && t > c.faceUntil){ c.faceTo = null; c.faceUntil = 0; }
     // you walk up: they look at you (they talk only when you start a conversation, see the talk box)
@@ -2658,9 +2845,13 @@ let talkAgain = 0;   // the prompt waits a moment after a line, so it doesn't po
 function openTalk(c){
   convo = { c, end:false, doneAt:0 }; c.withPlayer = true; c.faceTo = null;
   talkBox.hidden = false; talkPrompt.hidden = true; sfx('pop');
+  if(isDouble(c)){   // you found yourself: the line, in a man's or a woman's voice
+    const line = CH_LINES.meetYou || MEET_LINE; meetStart(c); convo.linger = 4; talkSay(line, []);
+    voicePlay({ name:MEET_VOICE[me.gender === 'f' ? 'f' : 'm'] }, line); return; }
   talkSay(pickOne(c.home.lie ? c.def.lines.filter(l=>!l.startsWith('Zzz')) : c.def.lines), TALK_REPLIES ? talkMenu() : []);   // sleepers talk only when they are up: no Zzz then
 }
-function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
+function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); const c = convo.c; c.withPlayer = false; c.facePlayer = 0; convo = null; talkBox.hidden = true;
+  if(meet && meet.on && meet.c === c) meetLeave(); }   // your double: off to the lift
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
   if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
@@ -2671,7 +2862,7 @@ talkPrompt.addEventListener('click', e=>{ e.stopPropagation(); talkNext(); });
 talkBox.addEventListener('click', e=>{ e.stopPropagation(); talkNext(); });
 ['pointerdown','pointerup'].forEach(ev=>{ talkBox.addEventListener(ev, e=>e.stopPropagation()); talkPrompt.addEventListener(ev, e=>e.stopPropagation()); });
 function talkUpdate(t, dt){
-  const walking = mode === 'walk' && entered && !(Quiz && Quiz.isOpen());
+  const walking = mode === 'walk' && entered && !(Quiz && Quiz.isOpen()) && !(meet && !meet.on);   // not during your double's little film
   if(convo){
     const c = convo.c, d = Math.hypot(player.pos.x-c.b.g.position.x, player.pos.z-c.b.g.position.z);
     if(!walking || d > 3.6 || c.hidden){ closeTalk(); return; }
@@ -2680,7 +2871,7 @@ function talkUpdate(t, dt){
     else if(talkText.textContent.length !== convo.full.length){ talkText.textContent = convo.full; }
     if(convo.shown >= convo.full.length && talkOpts.hidden && convo.opts.length) talkShowOpts();
     if(!TALK_REPLIES && convo.shown >= convo.full.length){
-      if(!convo.doneAt) convo.doneAt = t + TALK_LINGER;
+      if(!convo.doneAt) convo.doneAt = t + (convo.linger || TALK_LINGER);
       else if(t >= convo.doneAt){ closeTalk(true); talkAgain = t + 1.5; }
     }
     return;
@@ -2690,7 +2881,7 @@ function talkUpdate(t, dt){
   nearChar = null;
   let best = 2.4;
   if(walking){
-    for(const c of chars){ if(c.hidden || (c.state === 'walk' && c.sitK > 0) || c.lieK > 0) continue;   // walking people too: they stop for you (not the sleepers)
+    for(const c of chars){ if(c.hidden || c.leaving || (c.state === 'walk' && c.sitK > 0) || c.lieK > 0) continue;   // walking people too: they stop for you (not the sleepers)
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
@@ -2779,7 +2970,7 @@ function drawBoard(){
     const soon = nr && Quiz.opensText(nr).includes('හෙට');
     mid('🧠 IT Quiz Hunt', 210, 52, '#fff'); mid(soon ? 'Game එක හෙට open වෙනවා!' : nr ? `Opens ${Quiz.day(nr)}` : 'Coming soon', 320, 66, '#39FF88'); mid('ප්‍රශ්න 15යි · කට්ටිය එක්ක කතා කරලා ලෑස්ති වෙන්න', 420, 36, '#D8CFE6', '');
   } else if(!d || !d.top.length) mid(Quiz.isOnline() ? 'තාම ලකුණු නෑ. පළවෙනියා වෙන්න! 🚀' : 'Scores show on the live site', 310, 48, '#fff');
-  else d.top.slice(0, 8).forEach((r, i)=>{
+  else (d.me && !d.top.slice(0, 8).some(r=>r.me) ? [...d.top.slice(0, 7), { ...d.me, name:'ඔයා', me:true }] : d.top.slice(0, 8)).forEach((r, i)=>{   // not in the top 8: your own place is the last row
     const y = 150 + i*48; if(r.me){ x.fillStyle = 'rgba(255,200,87,.22)'; x.fillRect(50, y - 36, w - 100, 46); }
     x.font = F(34, 'bold'); x.fillStyle = r.me ? '#FFC857' : '#fff'; x.textAlign = 'left'; x.fillText(['🥇','🥈','🥉'][r.rank-1] || '#' + r.rank, 70, y); x.fillText(r.name, 160, y, 560);
     x.textAlign = 'right'; x.fillStyle = '#39FF88'; x.fillText(r.pts + ' pts', w - 70, y); });
@@ -3006,6 +3197,7 @@ document.getElementById('start-walk').addEventListener('click', ()=>{
   startEl.classList.add('hide');
   if(!isFull()) setFull(true);   // the party always opens full screen (phones: overlay, computers: Fullscreen API)
   mapFrame.focus({preventScroll:true});
+  youBuild();   // your own body (third person) + your double's state
   if(entered) return;
   sfxReady();
   entered = true; fpsWatch = { t:-1, n:0 };
@@ -3120,7 +3312,7 @@ function animate(){
   buddiesUpdate(t, dt);
   charsUpdate(t, dt);
   talkUpdate(t, dt);
-  realUpdate(t, dt); extrasRealUpdate(t, dt);
+  realUpdate(t, dt); extrasRealUpdate(t, dt); youUpdate(t, dt);
   quizMarkers.forEach(m=>{ if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
