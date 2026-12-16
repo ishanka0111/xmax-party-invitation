@@ -7,7 +7,7 @@
    Each question is a yellow "?" sticky note stuck on something in the 3D map. spot = where (hideAt() in map/map.js):
    laptops: vip1-laptop..vip5-laptop (on the screen), dj-laptop, bar-laptop, sitting-laptop1..2 (on the lid);
    vip1-tv; pictures: vip2-art..vip5-art, buffet-wreath, buffet-art1..2, bar-art, hall-art1..3, resting-art1..3;
-   calendars: buffet-calendar, hall-calendar, resting-calendar; mirrors: washM-mirror1..2, washF-mirror1..2.
+   calendars: buffet-calendar, hall-calendar, resting-calendar; washM-mirror1..2, washF-mirror1..2 (under the signs by the washroom doors).
    (Flat cards on tables / chairs also work: vip1-table, vip1-chair, buffet-chair4, bar-stool2, washM-sink1…)
    Keep every question on its own spot.
    id must stay unique and never change once the round is open (scores are stored by id).

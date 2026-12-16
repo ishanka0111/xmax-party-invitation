@@ -44,7 +44,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 - Needs a web server for the 3D map (a module file does not load from file://): run `tools/serve.ps1` (http://localhost:8765, also on the LAN for phones) or any
   static server. Opened from disk, the page itself still works and the map shows its fallback card.
   No image textures loaded into WebGL (use HTML <img> through CSS2DObject, or canvas textures), except the window view
-  (`assets/opt/office-view.jpg`, `office-view-right.jpg`, `office-view-back.jpg`) and the people's GLB pictures.
+  (`assets/opt/office-view.jpg`, `office-view-right.jpg`, `office-view-back.jpg`), the people's GLB pictures and the four comic
+  "no entry" stickers of old friends, all on the left entrance door leaf seen from outside, in one row right under the five "no ..." signs, same size and columns (a 2 x 5 grid) (`assets/banned/*.webp`, made by the team, `loadBanned`, `BANNED_ROW`: room for five). The right leaf has a small "IT BLAST" name board (canvas).
   The real-looking people (`people/models/*.glb`) load only on High graphics; on Low the cartoon people stay,
   so the page never depends on them.
 
@@ -70,7 +71,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    before the end; the look point glides after its goal (lerp) and the camera banks a little into turns (`roll`).
    The move: bird's-eye down to the front of the Christmas tree (sitting-area side), a quick turn round the tree, then
    backwards across the hall into the entrance corridor (looking the other way from where it moves), through the gap
-   between the two words of the "SIHINA VILLA / PROUDLY PRESENTS" title, settling slowly at START looking at the title
+   between the two words of the "SIHINA VILLA / PROUDLY PRESENTS" title, backing on out of the door and settling slowly in the middle of the lift lobby (`BACK`; the walk starts there) looking in at the title
    while it fades. The title (`TITLE`, `titleUpdate`: real 3D extruded letters, Helvetiker Bold from the three.js CDN;
    gold metal to match the golden hour: metalness 1 + an envMap made from a small canvas sunset (PMREM) + a vertex-colour
    gradient, bright top to deep amber foot; the small line is pale champagne gold)
@@ -100,13 +101,13 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus). Since 16 Dec the guest first picks
    their own name on it (`me`, localStorage `map-me-v1`: type → up to 6 suggestions from `CHARACTERS`, also by `ALIAS`
    (Amal → BOSS, Dushyantha → Duka, Gayan Chathuranga → GayanC); only a name from the list counts, "not you?" changes it;
-   "Enter" is refused until then). Their gender keeps them out of the other washroom (`noGo` in `step`, a toast); a quiz note
+   "Enter" is refused until then). Their gender keeps them out of the other washroom (`noGo` in `step`, a toast; both are already stopped at the start of the passage to the other washroom); a quiz note
    in that washroom opens from where they stand (`quizGo`). Payyagala was renamed Thiwanka on 16 Dec (model, voice, looks).
    - **IT Quiz Hunt** (since 16 Dec the questions are in Sinhala, about the map people and their lines, no tech questions): two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
      Questions + answers + schedule in `api/_quiz.js`. Engine/pop-ups = `Quiz` in `js/page.js` (waits on `Quiz.ready`).
      Online: `/api/quiz` (cards without answers, text only for open rounds), `/api/open` (speed-bonus timer), `/api/answer`
      (checked + stored once on the server), `/api/leaderboard`, `/api/rename`; Redis keys in `api/_lib.js`. The player
-     has a random id + a typed name (localStorage `quiz-player`). `Board` = the shared leaderboard: NOT on the page on purpose, only in the map (`boardTV`: a TV hanging
+     has a random id + the name picked on the map's start card (`Quiz.setName`; no name box in the quiz since 17 Dec) (localStorage `quiz-player`). `Board` = the shared leaderboard: NOT on the page on purpose, only in the map (`boardTV`: a TV hanging
      over the sitting area, + top 5 in the progress pop-up). Offline (no API: local server, GitHub Pages): loads `api/_quiz.js`,
      scores in localStorage `quiz-v2`. `?quiz=preview` opens all rounds (`quizPreview-v2`, never on the leaderboard;
      live site needs `&key=QUIZ_PREVIEW_KEY`, Vercel preview deployments don't). No glowing
@@ -119,7 +120,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      spot in front of it. Answered notes disappear. The progress panel only hints the room (no "go" button).
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
-     canvas textures (no image files). Washrooms have tiles, toilets in stalls, sinks + mirrors. Plants are solid (`decorColliders`).
+     canvas textures (no image files). Washrooms have tiles, toilets in stalls, sinks + mirrors; each has an open double door (blue / pink), six funny signs on the outer wall beside it (`toiletRules` gents, `ladiesSigns` ladies: canvases), with its two quiz notes (`wash?-mirror1..2`) under them. Five small "no ..." signs (`banSigns`, drawn on a canvas) are a sticker on the glass of the left entrance door leaf. Plants are solid (`decorColliders`).
    - **Office buddies** (`makeBuddy`, `pose`, `buddiesUpdate`): human-shaped cartoon people (joints at hips, knees,
      shoulders, elbows, neck), no real photos. Men: blue/black shirts with collar, buttons, belt, watch; women: red/black
      dresses + heels; hair styles, beards, glasses, some hold a drink. Each body segment is one merged mesh with vertex
@@ -219,10 +220,10 @@ VIP, dinner and bar walls are frosted glass (`frostedGlass(tint)`: alphaMap canv
 frame drawn as instanced 'frame' boxes (`put`). Instanced meshes are skipped by `buildColliders` (their bounds cover the whole
 floor); the glass wall boxes themselves are the colliders. Every VIP room has a lounge (sofa, coffee table) and an office corner
 (desk, laptop, lamp, office chair) on its left wall; VIP 1 has a big smart TV on a stand + low cabinet in front of the back window (`tvTex`) with the sofa facing it.
-The bar keeps the label 'Bar' (its old 'සිහින Villa' neon sign was removed on purpose; the name now lives in the intro title). The bar counter sits near the back wall (`cz`) with stools and high tables in front; the bar door is on its right ('x+').
+The bar keeps the label 'Bar' (its old 'සිහින Villa' neon sign was removed on purpose; the name now lives in the intro title) and has a neon board "වෙල් ෆැන්ටා by Sihina Villa" in the middle of the bottle shelf (asked 17 Dec; a canvas texture). The bar counter sits near the back wall (`cz`) with stools and high tables in front; the bar door is on its right ('x+').
 Wall-mounted things in rooms stand .2 in from the room edge so they stay clear of the outer walls.
 Street windows (`WINDOWS`, plan px ranges per outer wall: left / right along y, back along x; `solidSide` builds the rest
-of those walls): the left wall along VIP 4, VIP 3 and the bar, the whole right wall down to the partition (dinner room, VIP 5,
+of those walls): the left wall down to the partition (VIP 1, round and above the entrance arch `DOOR_GAP`, VIP 4, VIP 3, bar), the whole right wall down to the partition (dinner room, VIP 5,
 dance floor, DJ; the ladies washroom stays solid) and the whole back wall (VIP 1, VIP 2, dinner room) are floor-to-ceiling
 glass with aluminium mullions and a frosted band at
 desk height (0.85–1.35 m). Outside each window stands a backdrop with the real view from the office, one photo per side
@@ -230,9 +231,9 @@ desk height (0.85–1.35 m). Outside each window stands a backdrop with the real
 sources in `assets/view/`; the hall pictures hang on the partition; the only photo textures in the
 scene; walk mode only), graded on a canvas into a golden-hour evening. Nothing hangs on those walls (the bar's picture
 is on its front wall, VIP 2's on its right wall, the dinner room's on its front wall) except the dinner room's wreath. The party is a golden-hour evening: warm hemisphere light, a low orange sun (`key`) from the
-street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway (bird's-eye only, `entSky`; in walk mode the doorway shows the left street photo, `entView`). The entrance door leaves are
+street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway (bird's-eye only, `entSky`). In walk mode the doorway opens to a small lift lobby (`LOBBY`, since 17 Dec: the office is on the 3rd floor): steel lift doors, "3rd FLOOR" signs, glass with the street view; guests can walk out to the lift with the keys / joystick (`inLobby`), the map people never go there. The entrance door leaves are
 frosted glass with an aluminium frame (built after `frostedGlass`).
-`ROUTES` = guest walking paths (moving gold arrows). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:
+`ROUTES` = guest walking paths (moving gold arrows; taken out on 17 Dec: `ROUTES_ON = false`). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:
 move them with the rooms. Each `type` has a builder in `builders` (vip, dining, bar, sitting, dance, dj, resting, wash).
 Camera presets are in `VIEWS`; zone buttons in the hero use the same keys.
 To move or resize an area: edit its numbers in PLAN, then check ROUTES, SPOTS, PARTITION_GAPS and the hall decor block.

@@ -235,21 +235,14 @@ const Quiz = (()=>{
   const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
   const closeBtn = () => { const x = el('button','qx','✕'); x.dataset.close = ''; x.setAttribute('aria-label','Close'); return x; };
   function show(){ modal.hidden = false; hooks.onOpen && hooks.onOpen(); }
-  // first card: ask for a name (it goes on the leaderboard)
-  function askName(then){
-    view = 'name'; cur = null; card.replaceChildren(closeBtn());
-    card.append(el('div','eyebrow','IT Quiz Hunt'), el('h3','q-title','Who\'s hunting?'),
-      el('p','q-sub','Your name goes on the leaderboard, so the team knows who to cheer for.'));
-    const f = el('form','q-name'), inp = el('input'), go = el('button','cta','Start hunting');
-    inp.maxLength = 24; inp.placeholder = 'Your name'; inp.autocomplete = 'name'; inp.value = me.name || ''; inp.required = true;
-    f.append(inp, go); card.append(f);
-    f.addEventListener('submit', e=>{ e.preventDefault(); const n = inp.value.replace(/\s+/g,' ').trim();
-      if(n.length < 2){ inp.focus(); return; } me.name = n.slice(0, 24); saveMe(); then(); });
-    show(); setTimeout(()=>inp.focus({ preventScroll:true }), 50);
+  // the name on the leaderboard = the one picked when entering the map (map.js calls this; there is no name box here)
+  function setName(n){
+    if(!n || me.name === n) return;
+    me.name = n; saveMe();
+    Quiz.ready.then(()=>{ if(online && !preview && answeredCount()) api('rename', { player:me.id, name:n }).then(()=>Board.refresh()).catch(()=>{}); });
   }
   function open(id){
     const q = QS.find(x=>x.id===id); if(!q || !q.q) return;
-    if(online && !preview && !me.name && !result(id)) return askName(()=>open(id));
     view = 'q'; cur = { q, t0: performance.now() };
     card.replaceChildren(closeBtn());
     const meta = el('div','q-meta');
@@ -310,8 +303,7 @@ const Quiz = (()=>{
     card.append(el('h3','q-title', `${total()} pts`));
     const sub = el('p','q-sub', `${answeredCount()} of ${QS.length} questions answered` + (isClosed() ? ' · the hunt is over' : ''));
     if(online && !preview && me.name){
-      const who = el('button','q-who', `Playing as ${me.name} ✏️`); who.type = 'button'; who.dataset.rename = '';
-      sub.append(document.createElement('br'), who);
+      sub.append(document.createElement('br'), el('span','q-who', `Playing as ${me.name}`));
     }
     card.append(sub);
     if(online){ const mini = el('div','q-mini'); card.append(mini); Board.into(mini, 5); }
@@ -342,7 +334,6 @@ const Quiz = (()=>{
     if(e.target === modal || e.target.closest('[data-close]')) return close();
     const o = e.target.closest('.q-opt'); if(o) return choose(+o.dataset.i);
     if(e.target.closest('[data-panel]')) return panel();
-    if(e.target.closest('[data-rename]')) return askName(()=>{ panel(); api('rename', { player:me.id, name:me.name }).then(()=>Board.refresh()).catch(()=>{}); });
     const v = e.target.closest('[data-view]'); if(v) return open(v.dataset.view);
   });
 
@@ -378,7 +369,7 @@ const Quiz = (()=>{
   });
 
   const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
-  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, opensText, day, isClosed, get preview(){ return preview; }, ready,
+  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, opensText, setName, day, isClosed, get preview(){ return preview; }, ready,
     isOnline: () => online, player: me, api, el,
     isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
 })();

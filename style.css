@@ -258,10 +258,7 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .qb-list.mini li{padding:6px 10px;font-size:14px}
 .q-mini{margin:4px 0 14px}
 .q-minihead{font-weight:800;font-size:13px;color:var(--gold);margin-bottom:6px}
-.q-who{background:none;border:0;padding:0;margin-top:4px;color:var(--cyan);font:inherit;font-size:13px;cursor:pointer}
-.q-name{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.q-name input{flex:1 1 180px;min-width:0;padding:12px 16px;border-radius:999px;border:1px solid rgba(34,211,238,.5);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px}
-.q-name input:focus{outline:2px solid var(--cyan);outline-offset:2px}
+.q-who{color:var(--cyan);font-size:13px}
 .q-opt.sending{opacity:.7;animation:qpulse .8s ease-in-out infinite alternate}
 @keyframes qpulse{to{opacity:.35}}
 /* in-map HUD + pop-up */

@@ -30,7 +30,8 @@ $cast = @{
   avantha='Orus|m|20'; chamith='Puck|m|20'; gayanc='Alnilam|m|20'; haritha='Fenrir|m|20'; harshana='Achird|m|20'; pulasthi='Umbriel|m|20'
   sampath='Rasalgethi|m|20'; thilanka='Algieba|m|20'; thisara='Iapetus|m|20'; chamodh='Sadaltager|m|20'
   binuri='Zephyr|f|20'; harshani='Kore|f|20'; hashini='Despina|f|20'; maleesha='Callirrhoe|f|20'; sasvi='Autonoe|f|20'; wasana='Erinome|f|20'
-  navoda='Leda|f|20'; imandi='Aoede|f|20'; bonani='Laomedeia|f|20'
+  navoda='Leda|f|20'; imandi='Aoede|f|20'; bonani='Laomedeia|f|20'; sanduni='Vindemiatrix|f|20'
+  shanada='Enceladus|m|20'
 }
 
 # the lines: one row per line, columns by the table's heading
