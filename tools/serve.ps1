@@ -1,11 +1,11 @@
 param([string]$Root = (Split-Path $PSScriptRoot -Parent), [int]$Port = 8765)
 # Tiny static file server on all interfaces (LAN access, no admin / URL ACL needed).
-# Also takes POST /people/blender/looks.json from this computer only (the people studio, people/studio.html, saves there).
+# Also takes POST from this computer only, for the files in $saveable (people/studio.html saves looks.json, people/voice.html saves voice-lines.md).
 $types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.css'='text/css; charset=utf-8';
   '.png'='image/png'; '.jpg'='image/jpeg'; '.jpeg'='image/jpeg'; '.glb'='model/gltf-binary'; '.json'='application/json';
   '.svg'='image/svg+xml'; '.ico'='image/x-icon'; '.webp'='image/webp'; '.ics'='text/calendar'; '.txt'='text/plain; charset=utf-8';
-  '.wasm'='application/wasm'; '.mp3'='audio/mpeg'; '.webmanifest'='application/manifest+json' }
-$saveable = @('people/blender/looks.json')
+  '.wasm'='application/wasm'; '.m4a'='audio/mp4'; '.mp3'='audio/mpeg'; '.webmanifest'='application/manifest+json' }
+$saveable = @('people/blender/looks.json', 'people/voice-lines.md')
 $rootFull = [IO.Path]::GetFullPath($Root)
 $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Any, $Port)
 try { $l.Start() } catch { Write-Host "Port $Port is already in use: $($_.Exception.InnerException.Message)"; exit 1 }

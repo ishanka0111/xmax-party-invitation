@@ -100,10 +100,11 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 
 // ---- the look options (the team's words) ----
 const FT = { "5'5\"":1.651, "5'8\"":1.727, "5'10\"":1.778, "6'":1.829 };
+const SKIN4 = ['fair', 'wheat', 'brown', 'dark'];   // Sri Lankan skin tones (the same names as characters.js)
 const OPT = {
   height:  { t:'Height', v:Object.keys(FT) },
   body:    { t:'Body size', v:['slim', 'mid', 'fat'] },
-  skin:    { t:'Skin', v:['ebony', 'tan', 'blonde'] },
+  skin:    { t:'Skin', v:['fair', 'wheat', 'brown', 'dark'] },
   hair:    { t:'Hair', v:['full bald', 'short', 'mid short', 'curly mid short', 'mid long', 'curly mid long', 'long', 'curly long'], f:['ponytail'] },
   beard:   { t:'Beard', v:['full', 'half', 'no beard'], men:true },
   specs:   { t:'Specs', v:['specs', 'no specs'] },
@@ -121,7 +122,7 @@ function fromChar(c){
   return {
     height: f ? "5'5\"" : /^short/.test(b) ? "5'5\"" : /^medium/.test(b) ? "5'8\"" : b === 'tall-slim' ? "5'10\"" : "6'",
     body: /slim/.test(b) ? 'slim' : /big/.test(b) ? 'fat' : 'mid',
-    skin: { fair:'blonde', wheat:'tan', brown:'tan', dark:'ebony' }[c.skin] || 'ebony',
+    skin: SKIN4.includes(c.skin) ? c.skin : 'dark',
     hair: c.name === 'Gayan' ? 'full bald' : hair,
     beard: f ? 'no beard' : { full:'full', short:'half', trim:'half' }[c.beard] || 'no beard',
     specs: x.includes('specs') ? 'specs' : 'no specs',
@@ -142,7 +143,7 @@ for(const p of PEOPLE){
   data.built[p.name] = Object.assign({}, d, data.built[p.name]);
   data.want[p.name] = Object.assign({}, data.built[p.name], data.want[p.name]);
 }
-const KEYS = [...Object.keys(OPT), 'color', 'face'];
+const KEYS = [...Object.keys(OPT), 'color', 'skinColor', 'face'];
 const same = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 const differs = n => KEYS.some(k => k === 'face' ? !same(data.want[n].face, data.built[n].face) : data.want[n][k] !== data.built[n][k]);
 
@@ -187,6 +188,16 @@ function drawForm(n){
   col.querySelector("input").oninput = e => { w.color = e.target.value.toUpperCase(); dirty = true; keep(); marks(); };
   col.querySelector('input').onchange = () => drawForm(n);
   form.append(col);
+  // the skin colour taken from a photo (the picture colour the skin is brought to); without one the tone above is used
+  const sk = document.createElement('div'); sk.className = 'row' + (w.skinColor !== was.skinColor ? ' diff' : '');
+  sk.innerHTML = `<label class="t">Skin colour (from the photo)${w.skinColor !== was.skinColor ? `<b>was: ${was.skinColor || 'the tone'}</b>` : ''}</label>
+    <div class="chips">${w.skinColor ? `<i class="sw" style="display:inline-block;width:28px;height:28px;border-radius:6px;background:${w.skinColor}"></i>
+    <button data-s="1.06">Lighter</button><button data-s=".94">Darker</button><button data-s="0">Use the tone</button>` : '<small>none yet: Match a photo</small>'}</div>`;
+  sk.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    const s = +b.dataset.s;
+    w.skinColor = s ? '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(w.skinColor.slice(i, i + 2), 16) * s)).toString(16).padStart(2, '0')).join('').toUpperCase() : undefined;
+    dirty = true; keep(); drawForm(n); marks(); });
+  form.append(sk);
   const note = document.createElement('div'); note.className = 'row';
   note.innerHTML = `<label class="t">Anything else (for the builder)</label><textarea placeholder="e.g. hair a bit lighter, thicker glasses"></textarea>`;
   note.querySelector('textarea').value = w.note || '';
@@ -229,7 +240,7 @@ const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(
 const cache = {}, measured = {};
 const load = n => cache[n] ??= loader.loadAsync(`models/${n.toLowerCase()}.glb`);
 let clips = [];
-load('BOSS').then(g => { clips = g.animations; if(cur) play(cur); }).catch(()=>{});
+loader.loadAsync('models/clips.glb').then(g => { clips = g.animations; if(cur) play(cur); }).catch(()=>{});
 let cur = null, mixer = null, spin = false, token = 0;
 function play(m){
   if(!clips.length) return;
@@ -355,7 +366,7 @@ async function getSegmenter(){
   return segmenter = await v.ImageSegmenter.createFromOptions(fs, { runningMode:'IMAGE', outputCategoryMask:true, outputConfidenceMasks:false,
     baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite' } });
 }
-const LOOK_T = { skin:'Skin', beard:'Beard', hair:'Hair', cap:'Cap', specs:'Specs', color:'Top colour', sleeves:'Sleeves', body:'Body size' };
+const LOOK_T = { skin:'Skin', skinColor:'Skin colour', beard:'Beard', hair:'Hair', cap:'Cap', specs:'Specs', color:'Top colour', sleeves:'Sleeves', body:'Body size' };
 async function lookFromPhoto(src, pts, f, bodySrc){
   const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height, s = Math.min(1, 800 / Math.max(iw, ih));
   const W = Math.round(iw * s), H = Math.round(ih * s), c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -385,8 +396,20 @@ async function lookFromPhoto(src, pts, f, bodySrc){
     const allL = []; for(let y = 0; y < H; y += 4) for(let x = 0; x < W; x += 4) allL.push(lum(x, y));
     allL.sort((a, b) => a - b); const p98 = allL.length ? allL[Math.floor(allL.length * .98)] : 220;
     const ratio = sl / Math.max(160, p98);
-    guess.skin = ratio < LOOK.ebony ? 'ebony' : ratio < LOOK.tan ? 'tan' : 'blonde';
+    guess.skin = ratio < LOOK.skinDark ? 'dark' : ratio < LOOK.skinBrown ? 'brown' : ratio < LOOK.skinWheat ? 'wheat' : 'fair';
     info.skin = `brightness ${Math.round(ratio * 100)}% of highlights`; info.skinL = sl; info.ratio = ratio; info.skinRGB = [R_, G_, B_];
+    // the skin colour itself: white-balanced on the photo's bright, nearly grey pixels (a white shirt, a wall), scaled by
+    // the highlights like the ratio, then kept inside the Sri Lankan skin range so a strange light can't make it grey or orange
+    const sat0 = v => (Math.max(...v) - Math.min(...v)) / Math.max(1, Math.max(...v)), p90 = allL[Math.floor(allL.length * .9)] || 200;
+    let wb = [0, 0, 0], wn = 0;
+    for(let y = 0; y < H; y += 3) for(let x = 0; x < W; x += 3){ const k = C(x, y); if(k === 2 || k === 3 || k === 1) continue;
+      const v = rgb(x, y); if(lum(x, y) >= p90 && sat0(v) < .15){ wb[0] += v[0]; wb[1] += v[1]; wb[2] += v[2]; wn++; } }
+    const gm = (wb[0] + wb[1] + wb[2]) / 3, gain = wn > 50 ? wb.map(v => Math.min(1.2, Math.max(.85, gm / Math.max(1, v)))) : [1, 1, 1];
+    const t = [R_, G_, B_].map((v, i) => v * gain[i] / Math.max(160, p98) * LOOK.skinScale);
+    const gr = Math.min(.76, Math.max(.58, t[1] / t[0])), br = Math.min(.58, Math.max(.35, t[2] / t[0]));
+    const tl = Math.min(.5, Math.max(.15, .2126 * t[0] + .7152 * t[1] + .0722 * t[2])), r0 = tl / (.2126 + .7152 * gr + .0722 * br);
+    guess.skinColor = '#' + [r0, r0 * gr, r0 * br].map(v => Math.round(Math.min(1, v) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+    info.skinColor = wn > 50 ? 'white-balanced on the photo\'s whites' : 'no whites in the photo to balance on';
   }
   // a beard pixel: hair, much darker than the skin, or grey (far less colour than the skin: a grey or white beard)
   const sat = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, Math.max(r, g, b));
@@ -479,7 +502,7 @@ async function lookFromPhoto(src, pts, f, bodySrc){
   return { guess, info };
 }
 // where each guess flips (tuned on real photos + the models' own renders)
-const LOOK = { ebony:.28, tan:.68, dark:.48, beard:.42, beardSide:.22, beardFull:.65, bald:.12, midShort:.2, midLong:.55, long:1, specsAcc:.04, specsStrong:.1, specsEdge:.4, slim:2.75, mid:3.25, sleeves:.12, noSleeves:.38 };
+const LOOK = { skinScale:.62, skinDark:.28, skinBrown:.5, skinWheat:.68, dark:.48, beard:.42, beardSide:.22, beardFull:.65, bald:.12, midShort:.2, midLong:.55, long:1, specsAcc:.04, specsStrong:.1, specsEdge:.4, slim:2.75, mid:3.25, sleeves:.12, noSleeves:.38 };
 // the guesses as chips: curly kept from the current choice, only values the person can have
 function applyLook(n, look){
   const p = PEOPLE.find(p => p.name === n), w = data.want[n], used = [];
@@ -487,7 +510,7 @@ function applyLook(n, look){
     let v = v0;
     if(k === 'hair' && /curly/.test(w.hair || '') && OPT.hair.v.includes('curly ' + v)) v = 'curly ' + v;
     if(k === 'beard' && p.f) continue;
-    if(k !== 'color'){
+    if(k !== 'color' && k !== 'skinColor'){
       const o = OPT[k], vals = o.v ? [...o.v, ...(p.f && o.f ? o.f : [])] : p.f ? o.women : o.men;
       if(!vals.includes(v)) continue;
     }
@@ -512,7 +535,7 @@ function faceBox(n){
   if(Object.keys(vals).length) table(Object.entries(vals).map(([k, v]) => `<tr><td>${FACE[k] ? FACE[k].t : k}</td><td></td><td></td><td>${v > 0 ? '+' : ''}${v.toFixed(2)}</td></tr>`).join(''));
   if(ph) drawPhoto(cv, ph);
   const lookList = (used) => { const lk = ph && ph.look, el = box.querySelector('.look'); if(!lk){ el.innerHTML = ''; return; }
-    el.innerHTML = '<b>From the photo</b>' + Object.entries(lk.guess).map(([k, v]) => `<div${used && used.includes(k) ? ' class="set"' : ''}><span>${LOOK_T[k]}</span>${k === 'color' ? `<i style="background:${v}"></i>` : ''}<em>${v}</em><small>${lk.info[k] || ''}</small></div>`).join(''); };
+    el.innerHTML = '<b>From the photo</b>' + Object.entries(lk.guess).map(([k, v]) => `<div${used && used.includes(k) ? ' class="set"' : ''}><span>${LOOK_T[k]}</span>${k === 'color' || k === 'skinColor' ? `<i style="background:${v}"></i>` : ''}<em>${v}</em><small>${lk.info[k] || ''}</small></div>`).join(''); };
   lookList(ph && ph.used);
   box.querySelector('[data-g]').onchange = async e => {
     const file = e.target.files[0]; if(!file) return;

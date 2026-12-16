@@ -225,7 +225,7 @@ const Quiz = (()=>{
   const nextRound = () => CFG && CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
   const listeners = [];
   const changed = () => { listeners.forEach(f=>f()); renderSection(); };
-  const hooks = {};   // set by the 3D map: onOpen(), onClose(id), goTo(id)
+  const hooks = {};   // set by the 3D map: onOpen(), onClose(id), onAnswer(ok), goTo(id)
 
   /* --- pop-up (lives inside the map frame so it also works in full screen) --- */
   const modal = document.getElementById('quiz-modal'), card = document.getElementById('quiz-card');
@@ -273,7 +273,7 @@ const Quiz = (()=>{
   function choose(i){
     if(!cur || view!=='q' || result(cur.q.id) || isClosed() || busy) return;
     const q = cur.q, secs = (performance.now() - cur.t0)/1000;
-    const done = a => { data.answers[q.id] = a; save(); if(cur && cur.q === q) showResult(a, true); if(a.ok) confetti(60); changed(); Board.refresh(); };
+    const done = a => { data.answers[q.id] = a; save(); if(cur && cur.q === q) showResult(a, true); hooks.onAnswer && hooks.onAnswer(a.ok); if(a.ok) confetti(60); changed(); Board.refresh(); };
     if(online){
       busy = true; card.querySelectorAll('.q-opt').forEach(b=>{ b.disabled = true; if(+b.dataset.i === i) b.classList.add('sending'); });
       api('answer', { player:me.id, name:me.name, id:q.id, choice:i, secs:Math.round(secs*10)/10 })

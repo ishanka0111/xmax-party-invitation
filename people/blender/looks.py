@@ -14,7 +14,8 @@ def defs(f, stop):
     src = open(os.path.join(HERE, f), encoding='utf-8').read(); return src[:src.index(stop)]
 if not os.path.exists(LOOKS): raise SystemExit('no looks.json yet: open people/studio.html and press Save first')
 data = json.load(open(LOOKS, encoding='utf-8'))
-KEYS = ['height','body','skin','hair','beard','specs','watch','earbuds','cap','outfit','sleeves','color','face']
+BOSS_CUT = .1   # how much of the beard's lower part BOSS loses (0 = all of it stays)
+KEYS = ['height','body','skin','hair','beard','specs','watch','earbuds','cap','outfit','sleeves','color','skinColor','face']
 look = lambda d, k: (d.get(k) or {}) if k == 'face' else d.get(k)
 todo = [n for n in data['want'] if any(look(data['want'][n], k) != look(data['built'].get(n, {}), k) for k in KEYS)]
 NAME = ''   # who to rebuild: set by the run (empty = list who needs it)
@@ -23,9 +24,9 @@ if not NAME:
     print('to rebuild:', ' '.join(todo) or 'nobody')
 elif NAME not in todo and not FORCE:
     print(NAME, 'matches the model already')
-elif NAME in ('BOSS', 'Chanaka'):
-    # BOSS carries the shared animation clips; Chanaka's arm-cut T-shirt + tattoo come from chanaka.py
-    print(NAME, 'is built by hand (BOSS: the shared clips; Chanaka: chanaka.py): not rebuilt here')
+elif NAME == 'Chanaka':
+    # Chanaka's arm-cut T-shirt + tattoo come from chanaka.py
+    print(NAME, 'is built by hand (chanaka.py): not rebuilt here')
 else:
     # ---- the old recipes (crew.py make, extras.py woman, beards.py beard/specs, team.py tables) ----
     _nm = NAME
@@ -47,7 +48,7 @@ else:
     SPECS_OLD = ['BOSS','Thilina','Dineth','Deshika','Eranga'] + SPECS
     MEN = {c['name']: c for c in json.load(open(os.path.join(HERE, 'chars.json'), encoding='utf-8'))}
     LADIES = {c['name']: c for c in json.load(open(os.path.join(HERE, 'ladies.json'), encoding='utf-8'))}
-    w, b = data['want'][NAME], data['built'][NAME]
+    w, b = data['want'][NAME], data['built'].get(NAME, {})   # a new person has no built look yet
     woman_ = NAME in LADIES
     old = LADIES.get(NAME) or MEN.get(NAME) or {'name':NAME, 'age':'20-30', 'build':'medium', 'top':'tshirt', 'topColor':w['color']}
     age = old.get('age', '20-30')
@@ -56,15 +57,26 @@ else:
     # ---- body: height in metres, size, skin + face mix ----
     FT = {"5'5\"":1.651, "5'8\"":1.727, "5'10\"":1.778, "6'":1.829}
     BODY = {'slim':dict(weight=.32, muscle=.4), 'mid':dict(weight=.5, muscle=.5), 'fat':dict(weight=.85, muscle=.5)}
-    RACE = {'ebony':{'african':.6, 'asian':.3, 'caucasian':.1}, 'tan':{'asian':.55, 'african':.3, 'caucasian':.15},
-            'blonde':{'caucasian':.55, 'asian':.35, 'african':.1}}
-    SKINR = {'ebony':'african', 'tan':'asian', 'blonde':'caucasian'}
+    # Sri Lankan tones (the same names as characters.js): all on MPFB's asian skin picture, warmed and darkened per tone
+    # (TONE: saturation, value, colour), except dark, which keeps the african picture its people were built with
+    RACE = {'dark':{'african':.6, 'asian':.3, 'caucasian':.1}, 'brown':{'asian':.55, 'african':.3, 'caucasian':.15},
+            'wheat':{'asian':.6, 'african':.2, 'caucasian':.2}, 'fair':{'asian':.6, 'caucasian':.25, 'african':.15}}
+    SKINR = {'dark':'african', 'brown':'asian', 'wheat':'asian', 'fair':'asian'}
+    # TONE: the skin's mean colour to reach (picture values). MPFB's pictures differ a lot (middleage asian male is dark and
+    # orange, 0.38 / 0.19 / 0.09; young 0.53 / 0.34 / 0.22), so each channel is scaled to the same colour, whatever the age
+    TONE = {'brown':(.38, .23, .14), 'wheat':(.48, .31, .2), 'fair':(.58, .4, .29)}
+    def toned(src, rgb, name):
+        c = small(src); c.name = name
+        px = np.empty(c.size[0] * c.size[1] * 4, np.float32); c.pixels.foreach_get(px); px = px.reshape(-1, 4)
+        lum = px[:, :3] @ np.array([.2126, .7152, .0722], np.float32); m = lum > .06   # the picture's black background left out
+        if m.any(): px[:, :3] = np.clip(px[:, :3] * (np.array(rgb, np.float32) / np.maximum(px[m, :3].mean(0), 1e-3)), 0, 1)
+        c.pixels.foreach_set(px.ravel()); c.update(); return c
     if same('body') and not woman_:
         bb = {k: v for k, v in BUILD.get(old.get('build', 'medium'), {}).items() if k != 'height'}
         body = dict(weight=bb.get('weight', .5), muscle=bb.get('muscle', .5))
     elif same('body'): body = dict(weight=old.get('weight', .5), muscle=.45)
     else: body = BODY[w['body']]
-    race = {"asian":.45, "african":.30, "caucasian":.25} if same('skin') or w['skin'] == 'ebony' else RACE[w['skin']]   # ebony keeps the old faces
+    race = {"asian":.45, "african":.30, "caucasian":.25} if same('skin') or w['skin'] == 'dark' else RACE[w['skin']]   # dark keeps the old faces
     sex = 'female' if woman_ else 'male'
     # the skin always follows the wanted tone; a person's own MPFB skin (chars.json) stays when it is that tone
     skin = '%s_%s_%s' % ('young' if age == '20-30' else 'middleage', SKINR[w['skin']], sex)
@@ -99,6 +111,9 @@ else:
     if w['cap'] == 'cap' and hair and hair not in ('short01', 'short02', 'short03', 'short04'): hair = 'short02'   # long hair would poke through
 
     # ---- take the old person out, build the new one ----
+    # BOSS carries the shared clips (MP_*, retarget.py): keep them while his old rig goes, export them with him again
+    for a in bpy.data.actions:
+        if a.name.startswith('MP_'): a.use_fake_user = True
     rig0 = bpy.data.objects.get(NAME + '.rig')
     if rig0:
         for o in list(rig0.children_recursive) + [rig0]: bpy.data.objects.remove(o, do_unlink=True)
@@ -135,6 +150,19 @@ else:
                 for p in o.data.polygons: p.material_index = 1 if sum(uv[li].uv.y for li in p.loop_indices)/len(p.loop_indices) > .57 else 0
         if w['beard'] != 'no beard':
             beard(NAME, BEARD[NAME] if same('beard') and NAME in BEARD else {'full':'full', 'half':'short'}[w['beard']])
+            if NAME == 'BOSS':   # his photo: a short, trimmed grey goatee (the shared beard hangs low and is near-black)
+                bo = bpy.data.objects[NAME + '.beard']; zs = [v.co.z for v in bo.data.vertices]; z0, z1 = min(zs), max(zs)
+                bm = bmesh.new(); bm.from_mesh(bo.data)
+                if BOSS_CUT: bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < z0 + (z1 - z0) * BOSS_CUT], context='VERTS')
+                bm.to_mesh(bo.data); bm.free()
+                for old in [m for m in bpy.data.materials if m.name.startswith(NAME + '.beard.gl')]: bpy.data.materials.remove(old)   # from an earlier run
+                for old in [i for i in bpy.data.images if i.name.startswith(NAME + '.beard.grey')]: bpy.data.images.remove(old)
+                g = bo.data.materials[0].copy(); g.name = NAME + '.beard.gl'; tn = [n for n in g.node_tree.nodes if n.type == 'TEX_IMAGE'][0]
+                src = tn.image; px = np.empty(len(src.pixels), np.float32); src.pixels.foreach_get(px); px = px.reshape(-1, 4)
+                # a new picture (a copy keeps the file path, and the exporter would read the original file)
+                im = bpy.data.images.new(NAME + '.beard.grey', src.size[0], src.size[1], alpha=True); tn.image = im
+                mn = px[:, :3].mean(1); gy = np.clip(mn / max(float(mn[px[:, 3] > .1].mean()), 1e-3) * .45, 0, 1)   # a salt-and-pepper grey, whatever the picture's brightness; px[:, :3] = gy[:, None] * np.array([1, .99, .97], np.float32)
+                px[:, 3] *= .85; im.pixels.foreach_set(px.ravel()); im.update(); bo.data.materials[0] = g
     rig = bpy.data.objects[NAME + '.rig']
     if w['specs'] == 'specs': specs(NAME)
 
@@ -217,11 +245,15 @@ else:
         if m.name.endswith('.gl'): return m
         if [n for n in m.node_tree.nodes if n.type == 'GROUP' and n.node_tree and any(x.type == 'TEX_IMAGE' for x in n.node_tree.nodes)]:
             src = bpy.data.images.load(_png, check_existing=True)
-            if w['skin'] == 'tan':   # MPFB's asian skin is light: warm it to a South Asian brown, between blonde and ebony
-                return pbr(m.name + '.gl', baked(src, 1.15, .66, (1., .84, .68), NAME + '.skin.tan'), rough=.55)
+            sc = w.get('skinColor')   # the skin colour from their photo (people/studio.html), as a picture colour
+            if sc:
+                return pbr(m.name + '.gl', toned(src, tuple(int(sc[i:i + 2], 16) / 255 for i in (1, 3, 5)), NAME + '.skin.photo'), rough=.55)
+            if w['skin'] in TONE:   # MPFB's asian skin is light: warm it to the Sri Lankan tone
+                return pbr(m.name + '.gl', toned(src, TONE[w['skin']], NAME + '.skin.' + w['skin']), rough=.55)
             return pbr(m.name + '.gl', small(src), rough=.55)
         return _conv(m)
-    kb = round(export(NAME, False) / 1024)
+    if NAME == 'BOSS': bpy.data.objects[NAME + '.rig'].animation_data_create()   # the clips go out with him
+    kb = round(export(NAME, NAME == 'BOSS') / 1024)
     HS.create_human = HS._plain_create   # back to MPFB's own, for any other script run in this Blender
     data['built'][NAME] = dict(w)
     open(LOOKS, 'w', encoding='utf-8').write(json.dumps(data, indent=1, ensure_ascii=False))
