@@ -186,6 +186,15 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .legend h3{font-family:'Unbounded',sans-serif;font-size:17px;margin:18px 0 6px}
 .legend p{margin:0;color:var(--muted);font-size:14px}
 .legend .tag{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,59,78,.15);color:#FF8A96;border:1px solid rgba(255,59,78,.4)}
+/* the Christmas crew (class of 2026): same cards as the legends, 3 a row, gold tags */
+.crew-head{margin-top:72px;text-align:center}
+.crew-head h3{font-family:'Unbounded',sans-serif;font-size:clamp(24px,3.4vw,38px);line-height:1.1;margin:10px 0 10px}
+.crew-head h3 em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;color:var(--gold);text-shadow:0 0 18px rgba(255,200,87,.45)}
+.crew-head .lead{margin-left:auto;margin-right:auto}
+.legends.crew{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 22px;margin-top:36px}
+.legends.crew .fig::after{background:radial-gradient(closest-side,rgba(255,200,87,.3),transparent)}
+.legends.crew .tag{background:rgba(255,200,87,.14);color:var(--gold);border-color:rgba(255,200,87,.4)}
+@media (max-width:900px){ .legends.crew{grid-template-columns:repeat(2,minmax(0,1fr))} }
 
 /* the Mic Tysons (karaoke elves) */
 .mic-tysons{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:64px;padding:clamp(18px,3vw,32px);border-radius:32px;border:1px solid rgba(57,255,136,.28);background:radial-gradient(120% 90% at 0% 0%,rgba(57,255,136,.12),transparent 60%),radial-gradient(90% 90% at 100% 100%,rgba(255,59,78,.12),transparent 60%),var(--card)}
@@ -331,6 +340,10 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .rsvp .small{margin-top:10px;color:var(--muted);font-size:14px}
 
 footer{text-align:center;padding:40px 20px 60px;color:var(--muted);font-size:14px}
+footer p{margin:0 0 8px}
+footer .ft-presents{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px}
+footer .ft-brand{display:inline-block;margin-left:6px;font-family:'Unbounded',sans-serif;font-size:15px;font-weight:800;letter-spacing:.08em;color:var(--pink);text-shadow:0 0 10px rgba(255,46,136,.7),0 0 26px rgba(168,85,247,.5)}
+footer .ft-copy{font-size:12px;opacity:.75;margin:0}
 
 /* christmas music toggle (bottom-left, all pages; hidden while the phone map overlay is open) */
 .music-btn{position:fixed;left:18px;bottom:18px;z-index:90;display:flex;align-items:center;gap:9px;height:46px;padding:0 16px 0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(11,7,16,.78);backdrop-filter:blur(8px);color:var(--ink);font:600 13px 'Geist',system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:border-color .25s,box-shadow .25s}
