@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>People studio</title>
+<!-- People studio (a team tool, not part of the site): look at each person's real-looking model, one at a time,
+     and set how they should look. "Save" writes people/blender/looks.json (only through tools/serve.ps1 on this
+     computer); people/blender/looks.py then rebuilds in Blender everyone whose wanted look differs from the built one. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --bg:#0B0710; --panel:#16111d; --line:#2a2233; --text:#eee6f4; --dim:#9a8fa8; --gold:#FFC857; --red:#FF3B4E; --cyan:#22D3EE; --green:#39FF88; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:grid; grid-template-columns:200px 1fr 340px; background:var(--bg); color:var(--text);
+         font:14px/1.4 system-ui, "Segoe UI", sans-serif; overflow:hidden; }
+  #list { overflow:auto; border-right:1px solid var(--line); padding:8px 0; }
+  #list h2, #form h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:6px 14px; }
+  #list button { display:flex; width:100%; align-items:center; gap:8px; border:0; background:none; color:var(--text); padding:6px 14px;
+                 font:inherit; text-align:left; cursor:pointer; }
+  #list button:hover { background:#1d1726; }
+  #list button.on { background:#2a1f35; color:var(--gold); }
+  #list .dot { width:8px; height:8px; border-radius:50%; background:transparent; flex:none; }
+  #list .ch .dot { background:var(--red); }
+  #list .f { color:#ff8fb3; font-size:11px; }
+  #stage { position:relative; overflow:hidden; }
+  #stage canvas { display:block; }
+  #who { position:absolute; left:16px; top:12px; font-size:26px; font-weight:800; }
+  #who small { display:block; font-size:13px; font-weight:400; color:var(--dim); }
+  #views { position:absolute; left:16px; bottom:14px; display:flex; gap:6px; }
+  #views button, .btn { background:#241c2e; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 12px; font:inherit; cursor:pointer; }
+  #views button:hover, .btn:hover { border-color:var(--gold); }
+  #msg { position:absolute; right:16px; top:12px; color:var(--dim); }
+  .tick { color:var(--cyan); font-size:11px; white-space:nowrap; transform:translateX(-50%); padding-right:0; }
+  #form { overflow:auto; border-left:1px solid var(--line); padding:10px 14px 90px; background:var(--panel); }
+  .row { margin:10px 0 12px; }
+  .row label.t { display:flex; justify-content:space-between; font-size:12px; color:var(--dim); margin-bottom:5px; }
+  .row label.t b { color:var(--red); font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chips button { border:1px solid var(--line); background:#1d1726; color:var(--text); border-radius:16px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  .chips button.on { background:var(--gold); color:#1a1020; border-color:var(--gold); font-weight:600; }
+  .chips button.was { box-shadow:inset 0 -2px 0 var(--cyan); }
+  .row.diff .chips button.on { background:var(--red); border-color:var(--red); color:#fff; }
+  input[type=color] { width:60px; height:30px; border:1px solid var(--line); background:none; border-radius:6px; }
+  textarea { width:100%; min-height:54px; background:#1d1726; color:var(--text); border:1px solid var(--line); border-radius:8px; font:inherit; padding:6px; }
+  #bar { position:fixed; right:0; bottom:0; width:340px; padding:10px 14px; background:#120d18; border-top:1px solid var(--line); display:flex; gap:8px; align-items:center; }
+  #bar .btn.main { background:var(--gold); color:#1a1020; border-color:var(--gold); font-weight:700; }
+  #bar span { color:var(--dim); font-size:12px; flex:1; }
+  .face .look { margin-top:8px; font-size:12.5px; }
+  .face .look > b { display:block; color:var(--dim); font-weight:600; margin-bottom:3px; }
+  .face .look div { display:flex; gap:8px; align-items:baseline; padding:2px 0; }
+  .face .look span { width:78px; color:var(--dim); }
+  .face .look em { font-style:normal; font-weight:600; }
+  .face .look .set em { color:var(--gold, #FFC857); }
+  .face .look small { color:var(--dim); font-size:11px; margin-left:auto; text-align:right; }
+  .face .look i { width:12px; height:12px; border-radius:3px; display:inline-block; align-self:center; border:1px solid #fff4; }
+  #picker { position:absolute; inset:0; background:rgba(11,7,16,.94); z-index:5; display:flex; flex-direction:column; align-items:center; padding:10px 12px; gap:8px; }
+  #picker[hidden] { display:none; }
+  #picker .ptop { width:100%; display:flex; gap:12px; align-items:center; }
+  #picker .ptop span { flex:1; color:var(--dim); font-size:13px; }
+  #picker canvas { cursor:crosshair; border-radius:6px; }
+  .face .btn { font-size:13px; padding:5px 10px; }
+  .face .btn:disabled { opacity:.4; cursor:default; }
+  .face canvas { display:block; width:100%; margin-top:8px; border-radius:8px; }
+  .face canvas[hidden] { display:none; }
+  .face .fmsg { font-size:12px; color:var(--cyan); margin-top:6px; }
+  .ft { width:100%; font-size:12px; border-collapse:collapse; margin-top:6px; }
+  .ft td, .ft th { padding:2px 4px; text-align:right; color:var(--dim); font-weight:400; }
+  .ft td:first-child { text-align:left; color:var(--text); }
+  .ft td:last-child { color:var(--gold); }
+  .key { font-size:11px; color:var(--dim); margin:4px 0 0; }
+  .key i { font-style:normal; box-shadow:inset 0 -2px 0 var(--cyan); padding:0 3px; }
+</style>
+</head>
+<body>
+<nav id="list"><h2>People</h2></nav>
+<main id="stage">
+  <div id="who"></div>
+  <div id="msg"></div>
+  <div id="views">
+    <button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="face">Face</button>
+    <button id="spin">↻ Turn</button>
+  </div>
+</main>
+<aside id="form"></aside>
+<div id="bar"><span id="count"></span><button class="btn" id="undo">Undo person</button><button class="btn main" id="save">Save</button></div>
+
+<script src="characters.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---- the look options (the team's words) ----
+const FT = { "5'5\"":1.651, "5'8\"":1.727, "5'10\"":1.778, "6'":1.829 };
+const OPT = {
+  height:  { t:'Height', v:Object.keys(FT) },
+  body:    { t:'Body size', v:['slim', 'mid', 'fat'] },
+  skin:    { t:'Skin', v:['ebony', 'tan', 'blonde'] },
+  hair:    { t:'Hair', v:['full bald', 'short', 'mid short', 'curly mid short', 'mid long', 'curly mid long', 'long', 'curly long'], f:['ponytail'] },
+  beard:   { t:'Beard', v:['full', 'half', 'no beard'], men:true },
+  specs:   { t:'Specs', v:['specs', 'no specs'] },
+  watch:   { t:'Watch', v:['watch', 'smart watch', 'no watch'] },
+  earbuds: { t:'Earbuds', v:['earbuds', 'no earbuds'] },
+  cap:     { t:'Cap', v:['no cap', 'cap', 'hat'] },
+  outfit:  { t:'Top', men:['shirt', 't-shirt'], women:['frock', 'blouse'] },
+  sleeves: { t:'Sleeves', v:['short', 'long', 'no sleeves'] },
+};
+// what the models were built from (people/characters.js words -> the options above)
+function fromChar(c){
+  const f = c.gender === 'f', b = c.build || 'medium', x = c.extras || [];
+  const hair = { short:'short', combed:'mid short', wavy:'curly mid short', midlong:'mid long', balding:'full bald',
+                 long:'long', ponytail:'ponytail', bun:'ponytail' }[c.hair] || 'short';
+  return {
+    height: f ? "5'5\"" : /^short/.test(b) ? "5'5\"" : /^medium/.test(b) ? "5'8\"" : b === 'tall-slim' ? "5'10\"" : "6'",
+    body: /slim/.test(b) ? 'slim' : /big/.test(b) ? 'fat' : 'mid',
+    skin: { fair:'blonde', wheat:'tan', brown:'tan', dark:'ebony' }[c.skin] || 'ebony',
+    hair: c.name === 'Gayan' ? 'full bald' : hair,
+    beard: f ? 'no beard' : { full:'full', short:'half', trim:'half' }[c.beard] || 'no beard',
+    specs: x.includes('specs') ? 'specs' : 'no specs',
+    watch: x.includes('smartwatch') ? 'smart watch' : x.includes('watch') ? 'watch' : 'no watch',
+    earbuds: x.includes('airpods') ? 'earbuds' : 'no earbuds',
+    cap: c.home === 'dj' ? 'hat' : 'no cap',
+    outfit: f ? 'blouse' : c.top === 'tshirt' ? 't-shirt' : 'shirt',
+    sleeves: c.sleeves === 'none' ? 'no sleeves' : c.top === 'tshirt' ? 'short' : f ? 'long' : (c.sleeves || 'long'),
+    color: (c.topColor || '#16181D').toUpperCase(), note: '', face: {},
+  };
+}
+const PEOPLE = CHARACTERS.map(c => ({ name:c.name, f:c.gender === 'f', c }));
+const FILE = 'blender/looks.json';
+let data = { built:{}, want:{} };
+try { const r = await fetch(FILE, { cache:'no-store' }); if(r.ok) data = await r.json(); } catch(e){}
+for(const p of PEOPLE){
+  const d = fromChar(p.c);
+  data.built[p.name] = Object.assign({}, d, data.built[p.name]);
+  data.want[p.name] = Object.assign({}, data.built[p.name], data.want[p.name]);
+}
+const KEYS = [...Object.keys(OPT), 'color', 'face'];
+const same = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+const differs = n => KEYS.some(k => k === 'face' ? !same(data.want[n].face, data.built[n].face) : data.want[n][k] !== data.built[n][k]);
+
+let dirty = false;
+// changes not saved yet are kept in this browser too, so a reload does not lose them
+const LOCAL = "studio-unsaved";
+try { const u = JSON.parse(localStorage.getItem(LOCAL) || "null"); if(u) for(const n in u) if(data.want[n]) Object.assign(data.want[n], u[n]); } catch(e){}
+const keep = () => localStorage.setItem(LOCAL, JSON.stringify(data.want));
+
+// ---- list ----
+const list = document.getElementById('list');
+for(const p of PEOPLE){
+  const b = document.createElement('button'); b.dataset.n = p.name;
+  b.innerHTML = `<span class="dot"></span>${p.name}${p.f ? ' <span class="f">♀</span>' : ''}`;
+  b.onclick = () => show(p.name); list.append(b);
+}
+function marks(){
+  let n = 0;
+  for(const b of list.querySelectorAll('button')){ const ch = differs(b.dataset.n); b.classList.toggle('ch', ch); n += ch; }
+  document.getElementById('count').textContent = (n ? `${n} to rebuild` : 'Everyone matches their model') + (dirty ? ' · not saved' : '');
+}
+
+// ---- form ----
+const form = document.getElementById('form');
+function drawForm(n){
+  const p = PEOPLE.find(p => p.name === n), w = data.want[n], was = data.built[n];
+  form.innerHTML = '<h2>How they look</h2>'; form.append(faceBox(n));
+  for(const [k, o] of Object.entries(OPT)){
+    if(o.men && p.f) continue;
+    const vals = o.v ? [...o.v, ...(p.f && o.f ? o.f : [])] : p.f ? o.women : o.men;
+    const row = document.createElement('div'); row.className = 'row' + (w[k] !== was[k] ? ' diff' : '');
+    row.innerHTML = `<label class="t">${o.t}${w[k] !== was[k] ? `<b>was: ${was[k]}</b>` : ''}</label><div class="chips"></div>`;
+    for(const v of vals){
+      const b = document.createElement('button'); b.textContent = v;
+      b.className = (w[k] === v ? 'on' : '') + (was[k] === v ? ' was' : '');
+      b.onclick = () => { w[k] = v; dirty = true; keep(); drawForm(n); marks(); }; row.lastChild.append(b);
+    }
+    form.append(row);
+  }
+  const col = document.createElement('div'); col.className = 'row' + (w.color !== was.color ? ' diff' : '');
+  col.innerHTML = `<label class="t">${p.f ? 'Dress / blouse' : 'Top'} colour${w.color !== was.color ? `<b>was: ${was.color}</b>` : ''}</label><input type="color" value="${w.color}">`;
+  col.querySelector("input").oninput = e => { w.color = e.target.value.toUpperCase(); dirty = true; keep(); marks(); };
+  col.querySelector('input').onchange = () => drawForm(n);
+  form.append(col);
+  const note = document.createElement('div'); note.className = 'row';
+  note.innerHTML = `<label class="t">Anything else (for the builder)</label><textarea placeholder="e.g. hair a bit lighter, thicker glasses"></textarea>`;
+  note.querySelector('textarea').value = w.note || '';
+  note.querySelector("textarea").oninput = e => { w.note = e.target.value; dirty = true; keep(); marks(); };
+  form.append(note);
+  const key = document.createElement('p'); key.className = 'key';
+  key.innerHTML = 'Gold = how they should look. <i>Underlined</i> = how the model was built. Red = changed: rebuilt on the next build.';
+  form.append(key);
+}
+
+// ---- 3D view ----
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });   // the face match reads the picture back
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const labels = new CSS2DRenderer(); labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+stage.append(labels.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1420);
+const camera = new THREE.PerspectiveCamera(30, 1, .05, 50);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, .95, 0); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xfff4ea, 0x2a2030, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 3, 2.5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xb8a0ff, 1.1); rim.position.set(-2, 2.5, -2); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(.9, 48), new THREE.MeshStandardMaterial({ color:0x2a2233, roughness:.9 }));
+floor.rotation.x = -Math.PI/2; scene.add(floor);
+// height ruler: the four heights, beside the person
+const ruler = new THREE.Group(); ruler.position.set(-.55, 0, 0); scene.add(ruler);
+ruler.add(new THREE.Mesh(new THREE.BoxGeometry(.012, 1.9, .012), new THREE.MeshBasicMaterial({ color:0x22D3EE })).translateY(.95));
+const tickMat = new THREE.MeshBasicMaterial({ color:0x22D3EE });
+for(const [t, h] of Object.entries(FT)){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(.5, .004, .004), tickMat); m.position.set(.22, h, 0); ruler.add(m);
+  const d = document.createElement('div'); d.className = 'tick'; d.textContent = t;
+  const l = new CSS2DObject(d); l.position.set(-.08, h, 0); ruler.add(l);
+}
+const wantLine = new THREE.Mesh(new THREE.BoxGeometry(.9, .008, .008), new THREE.MeshBasicMaterial({ color:0xFFC857 }));
+wantLine.position.x = .15; ruler.add(wantLine);
+
+const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'));
+const cache = {}, measured = {};
+const load = n => cache[n] ??= loader.loadAsync(`models/${n.toLowerCase()}.glb`);
+let clips = [];
+load('BOSS').then(g => { clips = g.animations; if(cur) play(cur); }).catch(()=>{});
+let cur = null, mixer = null, spin = false, token = 0;
+function play(m){
+  if(!clips.length) return;
+  mixer = new THREE.AnimationMixer(m); const c = THREE.AnimationClip.findByName(clips, 'MP_Idle'); if(c) mixer.clipAction(c).play();
+}
+function modelHeight(m){
+  // top of the head: the body's own mesh parts (named base*, hair / hats / clothes left out), in the rest pose; feet on the floor (y 0)
+  let top = 0; m.updateMatrixWorld(true);
+  m.traverse(o => { if(!o.isSkinnedMesh || !/^base/.test(o.name)) return;
+    o.skeleton.update(); o.computeBoundingBox(); top = Math.max(top, o.boundingBox.clone().applyMatrix4(o.matrixWorld).max.y); });
+  return top;
+}
+const ftin = h => { const i = Math.round(h / .0254); return `${Math.floor(i/12)}'${i%12}"`; };
+// the built height is what the model measures (rounded to the inch); a measured model more than 3 cm off its recorded height gets its real one
+function fitBuilt(n, h){
+  if(!h) return; const b = data.built[n], rec = FT[b.height];
+  if(rec && Math.abs(rec - h) <= .03) return;
+  const nearest = Object.keys(FT).find(k => Math.abs(FT[k] - h) <= .03);
+  b.height = nearest || ftin(h); dirty = true; marks(); if(n === names[at()]) drawForm(n);
+}
+async function show(n){
+  const my = ++token;
+  for(const b of list.querySelectorAll('button')) b.classList.toggle('on', b.dataset.n === n);
+  history.replaceState(null, '', '#' + n);
+  drawForm(n); wantLine.position.y = FT[data.want[n].height];
+  const who = document.getElementById('who'), msg = document.getElementById('msg');
+  who.innerHTML = `${n}<small>loading…</small>`;
+  if(cur){ scene.remove(cur); cur = null; mixer = null; }
+  try {
+    const g = await load(n); if(my !== token) return;
+    const m = g.scene;   // one person shown at a time, so the loaded scene is used as is
+    m.rotation.y = 0; scene.add(m); cur = m;
+    const h = measured[n] ??= modelHeight(m); fitBuilt(n, h);   // measured once, in the rest pose (before the idle clip moves it)
+    who.innerHTML = `${n}<small>model now: ${ftin(h)} (${h.toFixed(2)} m) · wanted: ${data.want[n].height}</small>`;
+    play(m); msg.textContent = '';
+  } catch(e){ who.innerHTML = `${n}<small>no model yet</small>`; }
+}
+const VIEW = { front:[0, 1.2, 4.2, 1.0], side:[4.2, 1.2, 0, 1.0], back:[0, 1.2, -4.2, 1.0], face:[0, 1.62, 1.1, 1.58] };
+function view(v){ const [x, y, z, ty] = VIEW[v]; camera.position.set(x, y, z); controls.target.set(0, ty, 0); controls.update(); }
+document.querySelectorAll('#views [data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+document.getElementById('spin').onclick = () => { spin = !spin; };
+view('front');
+function size(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); labels.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(); if(mixer) mixer.update(dt); if(cur && spin) cur.rotation.y += dt * .6;
+  controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+});
+
+// ---- face match: a photo's face shape -> MPFB face targets ----
+// The photo stays in this browser (never uploaded or saved); only the face numbers go into looks.json.
+// MediaPipe Face Landmarker finds 478 points on the photo and on the model's own face (rendered here, front view),
+// the same ratios are taken from both, and each difference moves one face control (people/blender/looks.py turns them
+// into MPFB targets: '<axis>-incr' / '-decr' ...). Rebuild, then "Match face" again to get closer.
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let landmarker = null;
+async function getLandmarker(){
+  if(landmarker) return landmarker;
+  const v = await import(MP);
+  const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+  return landmarker = await v.FaceLandmarker.createFromOptions(fs, { runningMode:'IMAGE', numFaces:60,
+    baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' } });
+}
+// one ratio per face control (point numbers: MediaPipe's face mesh); gain = how far a 10 % difference moves the control
+const FACE = {
+  'head-scale-horiz':      { t:'Face width',        g:2.5, f:P => P.d(234, 454) / P.fh },
+  'jaw':                   { t:'Jaw width',         g:3,   f:P => P.d(172, 397) / P.fw },
+  'chin-width':            { t:'Chin width',        g:2.5, f:P => P.d(148, 377) / P.fw },
+  'chin-height':           { t:'Chin length',       g:1.5, f:P => P.d(17, 152) / P.fh },
+  'forehead-scale-vert':   { t:'Forehead',          g:2,   f:P => P.d(10, 9) / P.fh },
+  'nose-scale-horiz':      { t:'Nose width',        g:2.5, f:P => P.d(98, 327) / P.iod },
+  'nose-scale-vert':       { t:'Nose length',       g:2.5, f:P => P.d(168, 2) / P.fh },
+  'mouth-scale-horiz':     { t:'Mouth width',       g:2.5, f:P => P.d(61, 291) / P.iod },
+  'mouth-upperlip-height': { t:'Upper lip',         g:.8,  f:P => P.d(0, 13) / P.fh },
+  'mouth-lowerlip-height': { t:'Lower lip',         g:.8,  f:P => P.d(14, 17) / P.fh },
+  'eye-scale':             { t:'Eye size',          g:2.5, f:P => (P.d(33, 133) + P.d(362, 263)) / 2 / P.iod },
+  'eye-height2':           { t:'Eye opening',       g:1.5, f:P => (P.d(159, 145) / P.d(33, 133) + P.d(386, 374) / P.d(362, 263)) / 2 },
+  'eyebrows-trans':        { t:'Brows above eyes',  g:2,   f:P => (P.d(105, 159) + P.d(334, 386)) / 2 / P.fh },
+};
+function ratios(pts, W, H){
+  const p = i => [pts[i].x * W, pts[i].y * H], d = (a, b) => { const A = p(a), B = p(b); return Math.hypot(A[0]-B[0], A[1]-B[1]); };
+  const mid = (a, b) => { const A = p(a), B = p(b); return [(A[0]+B[0])/2, (A[1]+B[1])/2]; };
+  const eL = mid(33, 133), eR = mid(362, 263);
+  const P = { d, fw:d(234, 454), fh:d(10, 152), iod:Math.hypot(eL[0]-eR[0], eL[1]-eR[1]) };
+  return Object.fromEntries(Object.entries(FACE).map(([k, o]) => [k, o.f(P)]));
+}
+async function detect(src, W, H){
+  const lm = await getLandmarker(), r = lm.detect(src), all = r.faceLandmarks || [];
+  if(!all.length) return null;
+  const span = f => Math.max(...f.map(q => q.x)) - Math.min(...f.map(q => q.x));
+  const big = all.reduce((a, b) => span(b) > span(a) ? b : a);   // the largest face
+  return { pts:big, r:ratios(big, W, H) };
+}
+// the model's face: rest pose, straight on, no ruler, rendered once into the canvas and read back
+async function modelFace(n){
+  if(!cur) throw new Error('no model');
+  await getLandmarker();   // loaded first: nothing may render in between the shot and the copy
+  const h = measured[n] || 1.7, keepPos = camera.position.clone(), keepT = controls.target.clone(), keepRot = cur.rotation.y, keepSpin = spin;
+  spin = false; mixer = null; cur.rotation.y = 0; ruler.visible = false; floor.visible = false;
+  // aim at the head bone as it stands now (the idle frame, held still): a model built away from the centre in Blender
+  // (BOSS) has its rest pose 100 m off, so the rest pose can't be used here
+  cur.updateMatrixWorld(true); let head = null;
+  cur.traverse(o => { if(!head && o.isBone && /^head$/i.test(o.name)) head = o.getWorldPosition(new THREE.Vector3()); });
+  const eye = head ? head.add(new THREE.Vector3(0, .07, 0)) : new THREE.Vector3(0, h - .1, 0);
+  camera.position.set(eye.x, eye.y, eye.z + .8); controls.target.copy(eye); camera.lookAt(eye); camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  const W = renderer.domElement.width, H = renderer.domElement.height, shot = document.createElement('canvas');
+  if(!W || !H){ camera.position.copy(keepPos); controls.target.copy(keepT); cur.rotation.y = keepRot; spin = keepSpin; ruler.visible = floor.visible = true; play(cur); throw new Error('the 3D view is hidden: show the studio on screen and try again'); }
+  shot.width = W; shot.height = H; shot.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  try { return await detect(shot, W, H); }
+  finally { camera.position.copy(keepPos); controls.target.copy(keepT); cur.rotation.y = keepRot; spin = keepSpin; ruler.visible = floor.visible = true; play(cur); }
+}
+// ---- the look from the photo: skin, beard, hair, specs, and with a body in the photo: top colour, sleeves, body size ----
+// MediaPipe's multiclass selfie segmenter labels each pixel (0 background, 1 hair, 2 body skin, 3 face skin, 4 clothes,
+// 5 others = glasses and other accessories); the face points say where to look. Guesses only: the chips can be changed
+// after. Height can't be read from a photo (nothing in it gives the scale).
+let segmenter = null;
+async function getSegmenter(){
+  if(segmenter) return segmenter;
+  const v = await import(MP);
+  const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+  return segmenter = await v.ImageSegmenter.createFromOptions(fs, { runningMode:'IMAGE', outputCategoryMask:true, outputConfidenceMasks:false,
+    baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite' } });
+}
+const LOOK_T = { skin:'Skin', beard:'Beard', hair:'Hair', cap:'Cap', specs:'Specs', color:'Top colour', sleeves:'Sleeves', body:'Body size' };
+async function lookFromPhoto(src, pts, f, bodySrc){
+  const iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height, s = Math.min(1, 800 / Math.max(iw, ih));
+  const W = Math.round(iw * s), H = Math.round(ih * s), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(src, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data;
+  const seg = await getSegmenter(), r = seg.segment(c), m = r.categoryMask, mw = m.width, mh = m.height, cat = m.getAsUint8Array().slice(); r.close();
+  const C = (x, y) => cat[Math.min(mh - 1, Math.floor(y * mh / H)) * mw + Math.min(mw - 1, Math.floor(x * mw / W))];
+  const rgb = (x, y) => { const i = (Math.floor(y) * W + Math.floor(x)) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+  const lum = (x, y) => { const [R, G, B] = rgb(x, y); return .2126 * R + .7152 * G + .0722 * B; };
+  // walk a box (clipped to the picture), one step a pixel
+  const box = (x0, y0, x1, y1, fn) => { for(let y = Math.max(0, Math.round(y0)); y < Math.min(H, Math.round(y1)); y++)
+    for(let x = Math.max(0, Math.round(x0)); x < Math.min(W, Math.round(x1)); x++) fn(x, y); };
+  const frac = (x0, y0, x1, y1, ok, test) => { let a = 0, b = 0; box(x0, y0, x1, y1, (x, y) => { if(!ok(x, y)) return; a++; if(test(x, y)) b++; }); return a ? b / a : 0; };
+  const P = i => [pts[i].x * W, pts[i].y * H];
+  const L = P(234), R = P(454), T = P(10), B = P(152), fw = Math.abs(R[0] - L[0]), fh = Math.hypot(T[0] - B[0], T[1] - B[1]);
+  const cx = (L[0] + R[0]) / 2, eyeY = (P(33)[1] + P(263)[1]) / 2, mouthY = P(13)[1];
+  const guess = {}, info = {};
+  // skin: the cheeks and the forehead (prefer face-skin pixels, fall back to the landmark boxes if the mask misses dark skin)
+  let sum = [0, 0, 0], n = 0, fsum = [0, 0, 0], fn = 0;
+  for(const i of [205, 425, 151]){ const [x, y] = P(i), h = fw * .07;
+    box(x - h, y - h, x + h, y + h, (x, y) => { const v = rgb(x, y); fsum[0] += v[0]; fsum[1] += v[1]; fsum[2] += v[2]; fn++;
+      if(C(x, y) !== 3) return; sum[0] += v[0]; sum[1] += v[1]; sum[2] += v[2]; n++; }); }
+  if(n <= 20 && fn > 20){ sum = fsum; n = fn; }
+  if(n > 20){
+    const [R_, G_, B_] = sum.map(v => v / n), sl = .2126 * R_ + .7152 * G_ + .0722 * B_;
+    // normalize by the photo's bright highlights (98th percentile, clamped) so dark renders and bright photos both land in range
+    const allL = []; for(let y = 0; y < H; y += 4) for(let x = 0; x < W; x += 4) allL.push(lum(x, y));
+    allL.sort((a, b) => a - b); const p98 = allL.length ? allL[Math.floor(allL.length * .98)] : 220;
+    const ratio = sl / Math.max(160, p98);
+    guess.skin = ratio < LOOK.ebony ? 'ebony' : ratio < LOOK.tan ? 'tan' : 'blonde';
+    info.skin = `brightness ${Math.round(ratio * 100)}% of highlights`; info.skinL = sl; info.ratio = ratio; info.skinRGB = [R_, G_, B_];
+  }
+  // a beard pixel: hair, much darker than the skin, or grey (far less colour than the skin: a grey or white beard)
+  const sat = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, Math.max(r, g, b));
+  const skinS = info.skinRGB ? sat(info.skinRGB) : .3;
+  const skinL = info.skinL || 120, beardPx = (x, y) => C(x, y) === 1 || lum(x, y) < skinL * LOOK.dark || (skinS > .2 && sat(rgb(x, y)) < skinS * .4);
+  const faceFrac = (x0, y0, x1, y1) => {
+    const a = frac(x0, y0, x1, y1, (x, y) => C(x, y) !== 0, beardPx);
+    return a || frac(x0, y0, x1, y1, () => true, beardPx);
+  };
+  // beard: the chin (under the lower lip), the jaw sides and the moustache
+  if(!f){
+    const chin = faceFrac(P(148)[0], P(17)[1] + fh * .02, P(377)[0], B[1] - fh * .02);
+    const side = (faceFrac(L[0] + fw * .06, mouthY - fh * .05, L[0] + fw * .22, mouthY + fh * .18)
+                + faceFrac(R[0] - fw * .22, mouthY - fh * .05, R[0] - fw * .06, mouthY + fh * .18)) / 2;
+    const tash = faceFrac(P(61)[0], P(2)[1] + fh * .01, P(291)[0], P(0)[1] - fh * .005);
+    guess.beard = (chin > LOOK.beard && side > LOOK.beardSide && tash > .25) || (chin > LOOK.beardFull && tash > LOOK.beard && side > .15) ? 'full'
+                : chin > LOOK.beard || tash > LOOK.beard ? 'half' : 'no beard';
+    info.beard = `chin ${Math.round(chin * 100)}%, sides ${Math.round(side * 100)}%, moustache ${Math.round(tash * 100)}%`;
+  }
+  // hair: how much hair is on top, how far up it goes (volume) and how far down it hangs beside the face
+  const top = frac(cx - fw * .45, T[1] - fh * .35, cx + fw * .45, T[1] + fh * .05, () => true, (x, y) => C(x, y) === 1);
+  let hy = T[1]; box(cx - fw * .45, T[1] - fh * .8, cx + fw * .45, T[1], (x, y) => { if(C(x, y) === 1 && y < hy) hy = y; });
+  const vol = (T[1] - hy) / fh;
+  let low = eyeY;
+  for(const [x0, x1] of [[L[0] - fw * .3, L[0] - fw * .02], [R[0] + fw * .02, R[0] + fw * .3]])
+    for(let y = eyeY; y < Math.min(H, B[1] + fh * 1.6); y += 2) if(frac(x0, y, x1, y + 2, () => true, (x, y) => C(x, y) === 1) > .2) low = Math.max(low, y);
+  const hang = (low - eyeY) / fh;
+  // a cap or hat: accessory pixels over the top of the head; then the hair under it can't be seen, so it is not guessed
+  const capped = frac(cx - fw * .45, T[1] - fh * .35, cx + fw * .45, T[1] + fh * .05, () => true, (x, y) => C(x, y) === 5) > .3;
+  if(capped){ guess.cap = 'cap'; info.cap = 'something on the head'; }
+  const len = top < LOOK.bald ? 'full bald' : hang > LOOK.long ? 'long' : hang > LOOK.midLong ? 'mid long' : f ? 'ponytail' : vol > LOOK.midShort ? 'mid short' : 'short';
+  if(!capped) guess.hair = len; info.hair = (capped ? 'under a cap: not guessed. ' : '') + `on top ${Math.round(top * 100)}%, height ${vol.toFixed(2)}, down the sides ${hang.toFixed(2)} (curly kept as it was)`;
+  // specs: accessory pixels (confirmed by a bridge edge) or a sharp frame line across the nose bridge
+  const ex0 = Math.min(P(33)[0], P(263)[0]) - fw * .05, ex1 = Math.max(P(33)[0], P(263)[0]) + fw * .05;
+  const acc = frac(ex0, eyeY - fh * .1, ex1, eyeY + fh * .09, () => true, (x, y) => C(x, y) === 5);
+  let edge = 0; const [bx, by] = P(168);
+  for(let y = by - fh * .06; y < by + fh * .06; y++) edge = Math.max(edge, Math.abs(lum(bx, y + 1) - lum(bx, y)) / Math.max(30, skinL));
+  guess.specs = acc > LOOK.specsStrong || (acc > LOOK.specsAcc && edge > .15) || edge > LOOK.specsEdge ? 'specs' : 'no specs';
+  info.specs = `round the eyes ${Math.round(acc * 100)}%, nose bridge line ${edge.toFixed(2)}`;
+  // body features: from this photo if it shows below the chin, or from bodySrc (the wider crop from a group photo)
+  const readBody = async (bSrc, bPts) => {
+    let bw = W, bh = H, bpx = px, bC = C, bP = P;
+    if(bSrc){
+      const biw = bSrc.naturalWidth || bSrc.width, bih = bSrc.naturalHeight || bSrc.height, bs = Math.min(1, 800 / Math.max(biw, bih));
+      bw = Math.round(biw * bs); bh = Math.round(bih * bs); const bc = document.createElement('canvas'); bc.width = bw; bc.height = bh;
+      const bg = bc.getContext('2d', { willReadFrequently:true }); bg.drawImage(bSrc, 0, 0, bw, bh);
+      bpx = bg.getImageData(0, 0, bw, bh).data;
+      const br = seg.segment(bc), bm = br.categoryMask, bmw = bm.width, bmh = bm.height, bcat = bm.getAsUint8Array().slice(); br.close();
+      bC = (x, y) => bcat[Math.min(bmh - 1, Math.floor(y * bmh / bh)) * bmw + Math.min(bmw - 1, Math.floor(x * bmw / bw))];
+      bP = i => [bPts[i].x * bw, bPts[i].y * bh];
+    }
+    const bL = bP(234), bR = bP(454), bT = bP(10), bB = bP(152);
+    const bfw = Math.abs(bR[0] - bL[0]), bfh = Math.hypot(bT[0] - bB[0], bT[1] - bB[1]), bcx = (bL[0] + bR[0]) / 2;
+    const brgb = (x, y) => { const i = (Math.floor(y) * bw + Math.floor(x)) * 4; return [bpx[i], bpx[i + 1], bpx[i + 2]]; };
+    const bbox = (x0, y0, x1, y1, fn) => { for(let y = Math.max(0, Math.round(y0)); y < Math.min(bh, Math.round(y1)); y++)
+      for(let x = Math.max(0, Math.round(x0)); x < Math.min(bw, Math.round(x1)); x++) fn(x, y); };
+    if(bh > bB[1] + bfh * .6){
+      let cs = [0, 0, 0], cn = 0;
+      bbox(bcx - bfw * .9, bB[1] + bfh * .35, bcx + bfw * .9, Math.min(bh, bB[1] + bfh * 2.5), (x, y) => {
+        if(bC(x, y) !== 4) return; const v = brgb(x, y); cs[0] += v[0]; cs[1] += v[1]; cs[2] += v[2]; cn++; });
+      if(cn > 150){ guess.color = '#' + cs.map(v => Math.round(v / cn).toString(16).padStart(2, '0')).join('').toUpperCase(); info.color = guess.color; }
+    }
+    if(bh > bB[1] + bfh * .9){
+      const ws = [];
+      for(const dy of [.95, 1.15, 1.35]){
+        const y = Math.round(bB[1] + bfh * dy); if(y >= bh) continue;
+        const body = x => [2, 4].includes(bC(x, y)); let a = Math.round(bcx), b = a;
+        if(!body(a)) continue;
+        while(a > 0 && body(a - 1)) a--; while(b < bw - 1 && body(b + 1)) b++;
+        ws.push((b - a) / bfw);
+      }
+      if(ws.length){
+        ws.sort((a, b) => a - b); const wr = ws[Math.floor(ws.length / 2)];
+        guess.body = wr < LOOK.slim ? 'slim' : wr < LOOK.mid ? 'mid' : 'fat';
+        info.body = `chest ${wr.toFixed(2)} face widths`;
+      }
+    }
+    if(bh > bB[1] + bfh * 2.2){
+      let skinA = 0, cl = 0;
+      bbox(0, bB[1] + bfh * 1.1, bw, Math.min(bh, bB[1] + bfh * 3.0), (x, y) => { const k = bC(x, y); if(k === 2) skinA++; else if(k === 4) cl++; });
+      if(cl > 400){
+        const k = skinA / cl;
+        guess.sleeves = k > LOOK.noSleeves ? 'no sleeves' : k > LOOK.sleeves ? 'short' : 'long';
+        info.sleeves = `bare arms ${Math.round(k * 100)}% of the clothes`;
+      }
+    }
+  };
+  if(bodySrc && bodySrc.img && bodySrc.pts) await readBody(bodySrc.img, bodySrc.pts);
+  else await readBody(null, null);
+  return { guess, info };
+}
+// where each guess flips (tuned on real photos + the models' own renders)
+const LOOK = { ebony:.28, tan:.68, dark:.48, beard:.42, beardSide:.22, beardFull:.65, bald:.12, midShort:.2, midLong:.55, long:1, specsAcc:.04, specsStrong:.1, specsEdge:.4, slim:2.75, mid:3.25, sleeves:.12, noSleeves:.38 };
+// the guesses as chips: curly kept from the current choice, only values the person can have
+function applyLook(n, look){
+  const p = PEOPLE.find(p => p.name === n), w = data.want[n], used = [];
+  for(const [k, v0] of Object.entries(look.guess)){
+    let v = v0;
+    if(k === 'hair' && /curly/.test(w.hair || '') && OPT.hair.v.includes('curly ' + v)) v = 'curly ' + v;
+    if(k === 'beard' && p.f) continue;
+    if(k !== 'color'){
+      const o = OPT[k], vals = o.v ? [...o.v, ...(p.f && o.f ? o.f : [])] : p.f ? o.women : o.men;
+      if(!vals.includes(v)) continue;
+    }
+    if(w[k] !== v){ w[k] = v; used.push(k); }
+  }
+  return used;
+}
+const photos = {};   // name -> { url, img, face } for this visit only
+function faceBox(n){
+  const w = data.want[n], box = document.createElement('div'); box.className = 'row face';
+  const ph = photos[n], vals = w.face || {}, changed = !same(w.face, data.built[n].face);
+  box.innerHTML = `<label class="t">Face shape (from a photo)${changed ? '<b>changed</b>' : ''}</label>
+    <div class="chips"><label class="btn file">📷 ${ph ? 'Other photo' : 'Face photo'}<input type="file" accept="image/*" hidden></label>
+    <label class="btn file">👥 Group photo<input type="file" accept="image/*" hidden data-g></label>
+    ${group ? '<button class="btn" data-a="pick">Pick from group</button>' : ''}
+    <button class="btn" data-a="match" ${ph && ph.face ? '' : 'disabled'}>Match face + look</button>
+    <button class="btn" data-a="reset" ${Object.keys(vals).length ? '' : 'disabled'}>Reset face</button></div>
+    <canvas class="ph" ${ph ? '' : 'hidden'}></canvas><div class="fmsg"></div><div class="look"></div><table class="ft"></table>
+    <p class="key">Front photo, face straight on, no sunglasses. The photo stays in this browser; only the face numbers and the chosen looks are saved. Height can't be read from a photo: set it by hand.</p>`;
+  const msg = box.querySelector('.fmsg'), cv = box.querySelector('canvas'), tb = box.querySelector('table');
+  const table = (rows) => { tb.innerHTML = rows ? '<tr><th></th><th>photo</th><th>model</th><th>control</th></tr>' + rows : ''; };
+  if(Object.keys(vals).length) table(Object.entries(vals).map(([k, v]) => `<tr><td>${FACE[k] ? FACE[k].t : k}</td><td></td><td></td><td>${v > 0 ? '+' : ''}${v.toFixed(2)}</td></tr>`).join(''));
+  if(ph) drawPhoto(cv, ph);
+  const lookList = (used) => { const lk = ph && ph.look, el = box.querySelector('.look'); if(!lk){ el.innerHTML = ''; return; }
+    el.innerHTML = '<b>From the photo</b>' + Object.entries(lk.guess).map(([k, v]) => `<div${used && used.includes(k) ? ' class="set"' : ''}><span>${LOOK_T[k]}</span>${k === 'color' ? `<i style="background:${v}"></i>` : ''}<em>${v}</em><small>${lk.info[k] || ''}</small></div>`).join(''); };
+  lookList(ph && ph.used);
+  box.querySelector('[data-g]').onchange = async e => {
+    const file = e.target.files[0]; if(!file) return;
+    const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+    group = { img }; openPicker(n);
+  };
+  const pk = box.querySelector('[data-a=pick]'); if(pk) pk.onclick = () => openPicker(n);
+  box.querySelector('input:not([data-g])').onchange = async e => {
+    const file = e.target.files[0]; if(!file) return;
+    const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+    photos[n] = { img }; drawPhoto(cv, photos[n]); cv.hidden = false; msg.textContent = 'Finding the face…';
+    try {
+      const face = await detect(img, img.naturalWidth, img.naturalHeight);
+      photos[n].face = face; msg.textContent = face ? 'Face found ✓ — reading the look…' : 'No face found: try a clearer front photo';
+      if(face){ try { photos[n].look = await lookFromPhoto(img, face.pts, data.want[n] && PEOPLE.find(p => p.name === n).f); } catch(err){ console.warn(err); }
+        drawForm(n); form.querySelector('.face .fmsg').textContent = photos[n].look ? 'Face found ✓ — press Match face + look' : 'Face found ✓ (could not read the look) — press Match face + look'; return; }
+      drawPhoto(cv, photos[n]); box.querySelector('[data-a=match]').disabled = !face;
+    } catch(err){ msg.textContent = 'Could not load the face finder (needs the internet once)'; console.warn(err); }
+  };
+  box.querySelector('[data-a=match]').onclick = async () => {
+    msg.textContent = 'Measuring the model…';
+    try {
+      const m = await modelFace(n); if(!m){ msg.textContent = 'Could not find the model\'s face'; return; }
+      const p = photos[n].face.r, next = { ...(w.face || {}) }; let rows = '';
+      for(const [k, o] of Object.entries(FACE)){
+        const diff = p[k] / m.r[k] - 1, v = Math.max(-1, Math.min(1, (next[k] || 0) + o.g * diff * .8));
+        next[k] = Math.round(v * 100) / 100; if(!next[k]) delete next[k];
+        rows += `<tr><td>${o.t}</td><td>${p[k].toFixed(3)}</td><td>${m.r[k].toFixed(3)}</td><td>${(next[k] || 0) > 0 ? '+' : ''}${(next[k] || 0).toFixed(2)}</td></tr>`;
+      }
+      w.face = next; if(photos[n].look) photos[n].used = applyLook(n, photos[n].look);
+      dirty = true; keep(); marks(); drawForm(n);
+      const nb = form.querySelector('.face'); nb.querySelector('table').innerHTML = '<tr><th></th><th>photo</th><th>model</th><th>control</th></tr>' + rows;
+      nb.querySelector('.fmsg').textContent = `Face controls set${photos[n].used && photos[n].used.length ? ', looks changed: ' + photos[n].used.map(k => LOOK_T[k]).join(', ') : ''}. Check the chips, Save, rebuild, then Match again to get closer.`;
+    } catch(err){ msg.textContent = 'Could not measure the model: ' + err.message; console.warn(err); }
+  };
+  box.querySelector('[data-a=reset]').onclick = () => { w.face = {}; dirty = true; keep(); marks(); drawForm(n); };
+  return box;
+}
+// ---- group photo: one photo of the team, click each person's face in it ----
+// Faces it finds get a frame (a name on the ones already given). Click a frame, or click a face it missed: that part
+// of the photo is cut out, made bigger and measured on its own. The photo stays in this browser.
+let group = null;   // { img, boxes:[{x,y,w,h}], who:{index:name} }
+async function openPicker(n){
+  const st = document.getElementById('stage'); let pk = document.getElementById('picker');
+  if(!pk){ pk = document.createElement('div'); pk.id = 'picker'; st.append(pk); }
+  pk.innerHTML = `<div class="ptop"><b>Click ${n}'s face</b><span></span><button class="btn">✕ Close</button></div><canvas></canvas>`;
+  pk.hidden = false;
+  const cv = pk.querySelector('canvas'), info = pk.querySelector('.ptop span'), close = () => { pk.hidden = true; removeEventListener('keydown', esc); };
+  const esc = e => { if(e.key === 'Escape') close(); }; addEventListener('keydown', esc);
+  pk.querySelector('button').onclick = close;
+  const img = group.img, iw = img.naturalWidth, ih = img.naturalHeight;
+  const s = Math.min((st.clientWidth - 24) / iw, (st.clientHeight - 70) / ih); cv.width = Math.round(iw * s); cv.height = Math.round(ih * s);
+  const draw = () => {
+    const g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height); g.lineWidth = 2; g.font = '12px system-ui';
+    (group.boxes || []).forEach((b, i) => {
+      const who = group.who[i]; g.strokeStyle = who === n ? '#FFC857' : who ? '#22D3EE' : '#39FF88';
+      g.strokeRect(b.x * s, b.y * s, b.w * s, b.h * s);
+      if(who){ g.fillStyle = g.strokeStyle; g.fillText(who, b.x * s, b.y * s - 3); }
+    });
+  };
+  draw();
+  if(!group.boxes){
+    info.textContent = 'Finding faces…';
+    try {
+      // small faces in a big photo are missed on the whole picture: also look in overlapping pieces, bigger to smaller
+      const lm = await getLandmarker(), boxes = [], M = Math.max(iw, ih);
+      const addFaces = (res, x0, y0, side) => { for(const f of res.faceLandmarks || []){
+        const xs = f.map(q => x0 + q.x * side), ys = f.map(q => y0 + q.y * side), x = Math.min(...xs), y = Math.min(...ys);
+        const b = { x, y, w:Math.max(...xs) - x, h:Math.max(...ys) - y };
+        if(!boxes.some(o => Math.hypot(o.x + o.w / 2 - b.x - b.w / 2, o.y + o.h / 2 - b.y - b.h / 2) < Math.max(o.w, b.w) * .5)) boxes.push(b); } };
+      const piece = document.createElement("canvas"); piece.width = piece.height = 512; const pg = piece.getContext("2d");
+      for(let T = M; T >= 120; T /= 2){
+        for(let y0 = 0; y0 < ih; y0 += T / 2) for(let x0 = 0; x0 < iw; x0 += T / 2){
+          pg.fillStyle = "#000"; pg.fillRect(0, 0, 512, 512); pg.drawImage(img, x0, y0, T, T, 0, 0, 512, 512);
+          addFaces(lm.detect(piece), x0, y0, T);
+          if(x0 + T >= iw) break;
+        }
+        info.textContent = `Finding faces… ${boxes.length} so far`; await new Promise(r => setTimeout(r));
+      }
+      group.boxes = boxes;
+      group.who = {};
+    } catch(e){ info.textContent = 'Could not load the face finder (needs the internet once)'; return; }
+    draw();
+  }
+  info.textContent = `${group.boxes.length} faces found. Click ${n}'s face (or where a missed face is). Esc = close`;
+  cv.onclick = async e => {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
+    let i = group.boxes.findIndex(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    // cut the face out with room around it, square, 512 px (the finder needs a big enough face). A framed face: its frame;
+    // a click on a missed face: try a few sizes around the click, keep the first face found near the middle
+    const cut = (cx, cy, side) => { const c = document.createElement("canvas"); c.width = c.height = 512;
+      c.getContext("2d").drawImage(img, cx - side / 2, cy - side / 2, side, side, 0, 0, 512, 512); return c; };
+    info.textContent = "Measuring…";
+    let crop = null, face = null, b = null, cbox = null;
+    const tries = i >= 0 ? [[group.boxes[i], 1.8]] : [12, 18, 28, 8, 40, 5].map(k => [{ x:x - iw / k / 2, y:y - iw / k / 2, w:iw / k, h:iw / k }, 1.6]);
+    for(const [bb, m] of tries){
+      const side = Math.max(bb.w, bb.h) * m, c = cut(bb.x + bb.w / 2, bb.y + bb.h / 2, side), f = await detect(c, 512, 512);
+      if(!f) continue;
+      const fx = f.pts.reduce((a, q) => a + q.x, 0) / f.pts.length, fy = f.pts.reduce((a, q) => a + q.y, 0) / f.pts.length;
+      if(i < 0 && Math.hypot(fx - .5, fy - .5) > .25) continue;   // a face, but not the clicked one
+      const xs = f.pts.map(q => q.x), ys = f.pts.map(q => q.y), x0 = bb.x + bb.w / 2 - side / 2, y0 = bb.y + bb.h / 2 - side / 2;
+      b = { x:x0 + Math.min(...xs) * side, y:y0 + Math.min(...ys) * side, w:(Math.max(...xs) - Math.min(...xs)) * side, h:(Math.max(...ys) - Math.min(...ys)) * side };
+      crop = c; face = f; cbox = { x0, y0, side }; break;
+    }
+    if(!face){ info.textContent = 'No face there: click closer to the middle of the face'; return; }
+    if(i < 0){ group.boxes.push(b); i = group.boxes.length - 1; }   // remember the face it found
+    for(const k in group.who) if(group.who[k] === n) delete group.who[k];
+    group.who[i] = n; photos[n] = { img:crop, face };
+    // wider crop below the face so body size, sleeves and top colour can be read from the group photo too
+    let bodySrc = null;
+    if(b && cbox && ih > b.y + b.h * 1.6){
+      const bx0 = Math.max(0, b.x + b.w / 2 - b.w * 1.8), by0 = Math.max(0, b.y - b.h * .5);
+      const bw = Math.min(iw - bx0, b.w * 3.6), bh = Math.min(ih - by0, b.h * 4.0);
+      const bc = document.createElement('canvas'), bs = Math.min(1, 512 / Math.max(bw, bh));
+      bc.width = Math.round(bw * bs); bc.height = Math.round(bh * bs);
+      bc.getContext('2d').drawImage(img, bx0, by0, bw, bh, 0, 0, bc.width, bc.height);
+      const bpts = face.pts.map(q => ({ x:(cbox.x0 + q.x * cbox.side - bx0) / bw, y:(cbox.y0 + q.y * cbox.side - by0) / bh }));
+      bodySrc = { img:bc, pts:bpts };
+    }
+    try { photos[n].look = await lookFromPhoto(crop, face.pts, PEOPLE.find(p => p.name === n).f, bodySrc); } catch(err){ console.warn(err); }
+    draw(); close(); drawForm(n);
+    form.querySelector('.face .fmsg').textContent = 'Face picked from the group photo ✓ — press Match face + look';
+  };
+}
+function drawPhoto(cv, ph){
+  const img = ph.img, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, s = 300 / iw; cv.width = 300; cv.height = Math.round(ih * s);
+  const g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height);
+  if(ph.face){ g.fillStyle = '#39FF88'; for(const q of ph.face.pts) g.fillRect(q.x * cv.width - .5, q.y * cv.height - .5, 1.2, 1.2); }
+}
+
+// ---- keys, save ----
+const names = PEOPLE.map(p => p.name), at = () => names.indexOf(location.hash.slice(1));
+addEventListener('keydown', e => {
+  if(e.target.tagName === 'TEXTAREA') return;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowRight'){ e.preventDefault(); show(names[(at() + 1) % names.length]); }
+  if(e.key === 'ArrowUp' || e.key === 'ArrowLeft'){ e.preventDefault(); show(names[(at() - 1 + names.length) % names.length]); }
+});
+document.getElementById('undo').onclick = () => { const n = names[at()]; data.want[n] = { ...data.built[n] }; dirty = true; keep(); drawForm(n); marks(); };
+document.getElementById('save').onclick = async () => {
+  const body = JSON.stringify({ built:data.built, want:data.want }, null, 1);
+  const msg = document.getElementById('msg');
+  try {
+    const r = await fetch(FILE, { method:'POST', headers:{ 'Content-Type':'application/json' }, body });
+    if(!r.ok) throw 0; dirty = false; localStorage.removeItem(LOCAL); marks(); msg.textContent = "Saved ✓";
+  } catch(e){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type:'application/json' })); a.download = 'looks.json'; a.click();
+    msg.textContent = 'Could not save here: looks.json downloaded, put it in people/blender/';
+  }
+  setTimeout(() => msg.textContent = '', 4000);
+};
+addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue = ''; } });
+marks(); show(names.includes(location.hash.slice(1)) ? location.hash.slice(1) : names[0]);
+// measure everyone once (load, measure, let go): a model whose height is not what was asked for shows up as "to rebuild"
+(async () => { for(const n of names){ if(cache[n]) continue;
+  try { const g = await loader.loadAsync(`models/${n.toLowerCase()}.glb`); if(!(n in measured)) measured[n] = modelHeight(g.scene); fitBuilt(n, measured[n]); } catch(e){} } })();
+</script>
+</body>
+</html>

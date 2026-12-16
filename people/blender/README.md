@@ -9,7 +9,7 @@ The scripts are sent to a running Blender through the "MCP for Blender" add-on (
 
 Order (paths inside the scripts point at the original download/scratch folders: fix them first):
 
-1. `crew.py` builds all 15 men from `chars.json` (build, age, top, colour) on MPFB's `game_engine` rig
+1. `crew.py` builds the first 17 men from `chars.json` (build, age, top, colour, optional `skin` = an MPFB skin, e.g. Shamendra: `young_asian_male`, fair) on MPFB's `game_engine` rig
    (same bone names as the Quaternius clips). Then `jeans.py` (darker denim) and `tops.py` (T-shirt colour
    from texture area, no logo).
 2. `reimp.py` imports UAL1_Standard.glb, `retarget.py` (TARGET = "BOSS.rig") bakes the MP_* clips onto BOSS
@@ -20,43 +20,63 @@ Order (paths inside the scripts point at the original download/scratch folders: 
 
 4. Beards + specs: `beards.py` (helpers + specs built from the eye positions), `beards2.py` (Quaternius CC0 beard snapped
    onto each face, thickness full 100% / trim 60% / short 40%), `beards3.py` (thinner beard pictures), `pack.py`
-   (pack edited pictures so the exporter uses them), then `exp2.py` re-exports all 15 without changing materials.
+   (pack edited pictures so the exporter uses them), then `exp2.py` re-exports all 17 without changing materials.
    The page darkens beard materials itself (`attachReal`).
 
-5. `extras.py` builds + exports the 7 anonymous extras (no names, no real faces) as `extra-*.glb`: DJ (fedora), two
-   sleepers, one per washroom, the two Mic Tyson elves (green top, red trousers; the page adds the elf hat + the mic).
+5. `extras.py` builds + exports the anonymous extras: one per washroom and
+   the Trio (`extra-*.glb`). The Mic Tysons are Dineth + Eranga from the crew (the page adds the mic).
    The first ladies (dress code: red / black blouse, black skirt, `female_elegantsuit01`) are here.
+6. `chanaka.py` builds + exports Chanaka, the DJ (fedora): the T-shirt loses its sleeves (arm-cut, denim picture) and
+   the left forearm gets a tattoo, built as ink-shaped skin (a fine copy of the forearm skin with its own bone weights;
+   MPFB keeps the body shape in shape keys, so the copy takes the mixed shape, not the bare basis).
 
 Still to do: AirPods, watch, necklace, ring (too small to see).
 
-## To do for Ishanka: the rest of the team (16 people, added 15 Dec from the labeled team photo)
+## The rest of the team (16 people, added 15 Dec from the labeled team photo): done
 
-They are already in the map as cartoons (`people/characters.js`); this turns them into real-looking people.
-Looks were read from the team photo; colours follow the dress code (men black / blue, ladies black / red).
+`team.py` builds one person per run (set `NAME` / `X` at the top): the 12 men at the end of `chars.json` with `make`
+from `crew.py` (+ the `jeans.py` / `tops.py` steps for that one only; hair: Ishanka + Nomina `short01`, Janak `short04`,
+the rest `short02`), the 4 ladies from `ladies.json` with `woman` from `extras.py` (Bonani's bun: MPFB has no bun, so
+`ponytail01`). Beards (`BEARD` in `team.py`) and specs (Payyagala, Shanada, Imandi) come from `beards.py`, then it exports
+`<name>.glb` (~0.5 MB). Chanaka is the DJ (`chanaka.py`) and got his full beard afterwards (`beard('Chanaka','full')`,
+re-exported like `exp2.py`). Sanduni + Shanada are the sleepers (the page loads them as extras by name); the others are
+in `REAL_MODELS` in `map/map.js`.
 
-1. **12 men**: added to the end of `chars.json` (Lakshan, Lawan, Janith, Janak, Chanaka, Ishanka, Manjula, Thisanga,
-   Payyagala, Prabash, Shanada, Nomina). Copy it to the path `crew.py` reads and run `crew.py` (it skips the 15 that
-   are already built), then `jeans.py` + `tops.py` as before. Hair (`HAIR` in `crew.py`; default `short02`):
+The 8 from the first crew who got new looks on 15 Dec (Thusitha, Varuna, Sanjula, Suraj, Dineth, Anurudda, Deshika, Kalana:
+shirts, beards, specs; `chars.json` updated) were rebuilt with `team.py` too, after taking their old `.rig` out of the scene.
 
-       'Ishanka':'short01', 'Nomina':'short01', 'Janak':'short04'      # wavy / combed look; the rest keep short02
+## The people studio: checking and changing looks (16 Dec)
 
-2. **4 ladies**: `ladies.json` (Sanduni, Navoda, Imandi, Bonani), same fields as the ladies in `extras.py`. Build each
-   with `woman(c, x)` from `extras.py` (red / black blouse + black skirt). Hair assets are suggestions: `long01`
-   (Sanduni, long curly), `bob02` (Navoda, shoulder length wavy), `ponytail01` (Imandi; Bonani wears a bun, use a bun
-   asset if MPFB has one). Check the names in the MPFB asset library.
+`people/studio.html` (run `tools/serve.ps1`, open http://localhost:8765/people/studio.html) shows each person's model, one
+at a time (←/→ = next), with a height ruler (5'5", 5'8", 5'10", 6'; the gold line is the wanted height) and the look options:
+height, body size (slim / mid / fat), skin (ebony / tan / blonde), hair, beard (full / half / no beard), specs, watch
+(watch / smart watch / no watch), earbuds, cap (no cap / cap / hat), top (men: shirt / t-shirt; ladies: frock / blouse),
+sleeves, colour, and a note. The model's real height is measured on load; a model more than 3 cm off gets its measured
+height as the "built" value, so it shows up for a rebuild. Red dot = the wanted look differs from the built one.
+"Save" writes `people/blender/looks.json` (`built` = how the models are, `want` = how they should be).
 
-3. **Beards + specs**: add to `BEARD` (in `beards.py`, `beards2.py`, `beards3.py`) and `SPECS`, then run `beards2.py`,
-   `beards3.py`, `pack.py` as before:
+Then, with Blender open (crew scene + MCP add-on): `powershell -File people\blender\looks.ps1` rebuilds everyone marked
+(or `looks.ps1 Varuna Navoda`), with `looks.py`: MPFB body fitted to the wanted height (secant steps on MPFB's height,
+±4 mm), skin + face mix, hair asset, clothes (`make` / `woman`), beard + specs (`beards.py`), and the small things made
+in Blender: watch / smart watch on the left wrist, earbuds, a cap; the hat is MPFB's fedora. A look that was not changed
+keeps the person's old recipe. It exports `<name>.glb` and sets `built` = `want` in looks.json. Not done here: BOSS (carries
+the shared clips) and Chanaka (`chanaka.py`); ladies' sleeves; a frock is the blouse + skirt in one colour.
+Hair: short = short02, mid short = short04, curly mid short / curly mid long = afro01, mid long = bob01, long = long01,
+curly long = braid01, ponytail = ponytail01 (ladies), full bald = none. Under a cap, long hair becomes short02.
+Skins: ebony = MPFB african, tan = MPFB asian baked to a South Asian brown (`baked` 1.15 / .66 / warm), blonde = MPFB
+caucasian. The exporter takes each person's own skin picture (MPFB's skin node group is shared, so its picture can be
+someone else's). `looks.ps1 -Force -Names A,B` rebuilds people even when they match, everything from the saved look.
+BOSS's skin is swapped in place (he carries the clips), the same tan bake.
 
-       BEARD: 'Lakshan':'short', 'Lawan':'short', 'Janith':'short', 'Janak':'trim', 'Chanaka':'full', 'Ishanka':'trim',
-              'Manjula':'full', 'Thisanga':'short', 'Payyagala':'full', 'Prabash':'short', 'Shanada':'short', 'Nomina':'short'
-       SPECS: 'Payyagala', 'Shanada', 'Imandi'
-
-   (The 8 who got new looks on 15 Dec: Varuna, Suraj, Anurudda, Deshika, Kalana are now 'full' in the page and
-   Sanjula 'trim'; Thusitha now wears specs. Update their entries too if you rebuild them.)
-
-4. **Export** the 16 like `exp2.py` (Draco, WebP pictures, no animations: they share BOSS's clips) to
-   `people/models/<name in lower case>.glb`, ~0.5 MB each.
-
-5. **Switch them on in the page**: add each name to `REAL_MODELS` in `map/map.js` (next to `loadRealPeople`).
-   Names not in that list stay cartoons and are never requested, so you can add them one by one as they are ready.
+### Face shape from a photo (studio "Face photo" → "Match face")
+The studio finds 478 face points with MediaPipe Face Landmarker (loaded from jsDelivr + Google's model file, runs in the
+browser; the photo is never uploaded or saved, only the numbers). It takes 13 ratios (face width, jaw, chin width / length,
+forehead, nose width / length, mouth width, lips, eye size / opening, brow height) from the photo and from the model's own
+face (rendered front-on in the studio, rest pose), and moves one face control per ratio (`want.face`, -1..1). `looks.py`
+turns them into MPFB targets on the new body right after it is made (`<axis>-incr` / `-decr`, `jaw` = head-square /
+head-invertedtriangular, eyes on both l- and r-), before the rig, clothes, hair and beard are fitted. Rebuild, then Match
+face again: each round gets closer. Only with the person's OK.
+Group photo: "👥 Group photo" loads one photo of many people; the studio looks for faces in the whole photo and in
+overlapping pieces (so small faces are found too) and frames them; click a person's face to give it to the person shown
+(a click on a missed face tries a few sizes around the click). The cut-out face is then used like a single photo.
+Checked on a lineup render: the same face against its own model comes out near zero, except the chin under a beard.

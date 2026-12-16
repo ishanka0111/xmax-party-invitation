@@ -1,6 +1,6 @@
 import bpy, os
 OUT = r"D:\Xmes\xmax-party-invitation\people\models"
-names = "BOSS Thilina Era Thusitha Chamod Varuna Sanjula Prasan Suraj Dineth Anurudda Duka Gayan Deshika Kalana".split()
+names = "BOSS Thilina Era Thusitha Chamod Varuna Sanjula Prasan Suraj Dineth Anurudda Duka Gayan Deshika Kalana Shamendra Eranga".split()
 for o in bpy.data.objects: o.hide_render = False
 res = []
 for n in names:

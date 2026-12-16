@@ -1,4 +1,4 @@
-NAMES = [(n, False) for n in "Thilina Era Thusitha Chamod Varuna Sanjula Prasan Suraj Dineth Anurudda Duka Gayan Deshika Kalana".split()]
+NAMES = [(n, False) for n in "Thilina Thusitha Chamod Varuna Sanjula Prasan Suraj Dineth Anurudda Duka Gayan Deshika Kalana Shamendra Eranga".split()]
 import bpy, numpy as np, os
 OUT = r"D:\Xmes\xmax-party-invitation\people\models"
 os.makedirs(OUT, exist_ok=True)
