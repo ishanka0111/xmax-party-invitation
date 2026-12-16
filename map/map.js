@@ -1079,17 +1079,33 @@ function introShots(aspect){
   return { endYaw, end:START.clone(), pc, tc, L, at:timeMap(K.map(k => k[0]), K.map((_, i) => lens[i * seg] / L)),
            dur:K[K.length-1][0], treeT:K[2][0], passT:K[8][0] };
 }
+// The first time the camera comes down inside (near the tree) the indoor walls, the window views and the title would be
+// drawn for the first time: their shaders compile and their pictures go to the GPU right then, and the fly-through
+// stuck for a moment. Do that work once beforehand (when the map comes on screen, or at the latest on "Enter").
+let warmed = false;
+function prewarm(){
+  if(warmed) return; warmed = true;
+  const wv = walkOnly.visible, sv = snow.visible, tv = TITLE.g.visible;
+  walkOnly.visible = snow.visible = true; if(TITLE.ready) TITLE.g.visible = true;
+  scene.traverse(o=>{ const ms = !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
+    for(const m of ms) for(const k of ['map', 'alphaMap', 'emissiveMap', 'envMap']) if(m[k] && m[k].isTexture) renderer.initTexture(m[k]); });
+  try { renderer.compile(scene, camera); } catch(e){}
+  walkOnly.visible = wv; snow.visible = sv; TITLE.g.visible = tv;
+}
+const HOLD = 2.5;   // seconds the camera rests at START on the "SIHINA VILLA / PROUDLY PRESENTS" title before it fades
 function startIntro(){
   const aspect = camera.aspect || 1.5;
+  prewarm();
   intro = { t:0, heard:new Set(), titled:TITLE.ready, aspect, roll:0, yaw:null, look:null, ...introShots(aspect) };
   mode = 'intro'; controls.enabled = false; fly = null;
   mapFrame.classList.remove('walking'); mapFrame.classList.add('intro');   // no skip on purpose: it is short; the buttons hide meanwhile
 }
 const _look = new THREE.Vector3();
 function introUpdate(dt){
+  if(needTurn()) dt = 0;   // phone still upright: the fly-through waits until it is turned sideways
   intro.t += dt;
   if(Math.abs(camera.aspect - intro.aspect) > .02){ intro.aspect = camera.aspect; Object.assign(intro, introShots(camera.aspect)); }
-  const t = Math.min(intro.t, intro.dur), a = intro.at(t), end = intro.dur;
+  const t = Math.min(intro.t, intro.dur), a = intro.at(t), end = intro.dur, fin = intro.dur + HOLD;   // the camera stops at end, the title stays until fin
   camera.position.copy(intro.pc.getPointAt(a)); intro.tc.getPoint(intro.pc.getUtoTmapping(a), _look);
   // the look point glides after its goal (a camera operator, not a robot); it catches up by the end
   if(!intro.look) intro.look = _look.clone(); else intro.look.lerp(_look, Math.min(1, dt * (t > end - 1.2 ? 10 : 7)));
@@ -1111,10 +1127,10 @@ function introUpdate(dt){
   // the letters fly in as the camera backs through the gap and fade at the end; room labels step aside meanwhile
   const tt = t - intro.passT;
   for(const [at, name] of [[0, 'wind'], [intro.treeT - .2, 'bells'], [intro.passT - .5, 'title']]) if(t >= at && !intro.heard.has(name)){ intro.heard.add(name); sfx(name); }
-  if(intro.titled && tt > -.05) titleUpdate(tt * 1.5, Math.min(1, Math.max(0, (end - t) / .6)));
+  if(intro.titled && tt > -.05) titleUpdate((intro.t - intro.passT) * 1.5, Math.min(1, Math.max(0, (fin - intro.t) / .6)));
   else TITLE.g.visible = false;
-  labelRenderer.domElement.style.opacity = String(Math.max(1 - smooth(0, intro.treeT*.7, t), smooth(end - .3, end, t)));
-  if(intro.t >= end) endIntro();
+  labelRenderer.domElement.style.opacity = String(Math.max(1 - smooth(0, intro.treeT*.7, t), smooth(fin - .3, fin, intro.t)));
+  if(intro.t >= fin) endIntro();
 }
 function endIntro(){
   if(!intro) return; const { end, endYaw } = intro; intro = null; mapFrame.classList.remove('intro');
@@ -1182,19 +1198,39 @@ renderer.domElement.addEventListener('pointerup', e=>{
   }
   if(mode==='map'){ const z = pick(e); if(z) goTo(z); return; }
   if(mode!=='walk') return;
-  // walk mode: click the floor to walk there (a click on a far room = go to that room);
-  // a tap / click anywhere else (a wall, up high, the side of the screen) turns you toward it
+  // walk mode (since 16 Dec no jumping on a tap): tap / click a person = walk up to them and talk; tap / click the floor
+  // = walk there, round the walls if needed (navPath); anywhere else (a wall, up high) turns you toward it
   setRay(e);
+  const who = charHit();
+  if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
-  if(ray.ray.intersectPlane(floorPlane, _hit)){
-    const dist = _hit.distanceTo(player.pos);
-    const z = pick(e);
-    if(z && dist > 9) return goTo(z);
+  if(ray.ray.intersectPlane(floorPlane, _hit) && Math.abs(_hit.x) < FLOOR_W/2 && Math.abs(_hit.z) < FLOOR_D/2){
     const fx = _hit.x-player.pos.x, fz = _hit.z-player.pos.z;
     if(clearSight(player.pos, new THREE.Vector3(_hit.x - fx*.05, 0, _hit.z - fz*.05), [.4])){ turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) }; return; }
+    if(walkPlayerTo(_hit)) return;
   }
   walkTo = null; turnTo = want;
 });
+// the party character under the tap / click (the ray passing within .4 m of their body line), nearest first
+const _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _onRay = new THREE.Vector3();
+function charHit(){
+  let best = null, bestD = 30;
+  for(const c of chars){
+    if(c.hidden || !c.b.g.visible) continue;
+    const p = c.b.g.position, h = 1.75 * c.b.g.scale.y;
+    _s0.set(p.x, p.y + .15, p.z); _s1.set(p.x, p.y + h, p.z);
+    if(ray.ray.distanceSqToSegment(_s0, _s1, _onRay) > .16) continue;
+    const d = _onRay.distanceTo(ray.ray.origin); if(d < bestD){ bestD = d; best = c; }
+  }
+  return best;
+}
+// walk the player to a floor spot along the walk grid (round walls, through doors); talkWith = talk to them on arrival
+function walkPlayerTo(pos, talkWith){
+  const path = navPath(player.pos, pos);
+  if(!path && !talkWith) return false;
+  turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(pos.x, 0, pos.z), path, pi:0, talkWith };
+  return true;
+}
 
 /* --- keyboard (when the map has focus) --- */
 mapFrame.tabIndex = 0;
@@ -1276,10 +1312,20 @@ function walkUpdate(dt){
       player.pitch = walkTo.pitch0 + (-.12 - walkTo.pitch0)*e;
       if(walkTo.t>=1) walkTo = null;
     } else {
-      const dx = walkTo.pos.x-player.pos.x, dz = walkTo.pos.z-player.pos.z, d = Math.hypot(dx,dz);
-      const want = Math.atan2(-dx,-dz); player.yaw += angDiff(player.yaw, want)*Math.min(1, dt*6);
-      if(d < .3) walkTo = null;
-      else if(!step(dx/d*Math.min(d, WALK*1.4*dt), dz/d*Math.min(d, WALK*1.4*dt))) walkTo = null;   // bumped into a wall
+      const w = walkTo, c = w.talkWith;
+      if(c){   // going to talk to someone: they wait for you (charsUpdate); start once close
+        const cp = c.b.g.position, cd = Math.hypot(cp.x-player.pos.x, cp.z-player.pos.z);
+        w.pos.set(cp.x, 0, cp.z);
+        if(c.hidden){ walkTo = null; }
+        else if(cd < 1.5){ walkTo = null; turnTo = Math.atan2(-(cp.x-player.pos.x), -(cp.z-player.pos.z)); if(!convo) openTalk(c); }
+      }
+      if(walkTo){
+        const onPath = w.path && w.pi < w.path.length, tgt = onPath ? w.path[w.pi] : w.pos;
+        const dx = tgt.x-player.pos.x, dz = tgt.z-player.pos.z, d = Math.hypot(dx,dz);
+        const want = Math.atan2(-dx,-dz); player.yaw += angDiff(player.yaw, want)*Math.min(1, dt*6);
+        if(d < .3){ if(onPath) w.pi++; else walkTo = null; }
+        else if(!step(dx/d*Math.min(d, WALK*1.4*dt), dz/d*Math.min(d, WALK*1.4*dt))){ if(onPath) w.pi++; else walkTo = null; }   // bumped: next corner, or stop
+      }
     }
   }
   stepSound();
@@ -2060,9 +2106,11 @@ async function loadRealPeople(){
     // the rest: 4 downloads at a time (one by one was slow on mobile data: ~21 MB in all); each person changes from
     // cartoon to real as soon as their model is in. The people first, then the extras: DJ, sleepers (named: <name>.glb),
     // washroom people, the Trio (people/blender/extras.py, chanaka.py)
+    // putting a model in (shrinking its pictures, first draw) takes a moment: never during the fly-through, it would stutter
+    const calm = () => new Promise(r => { const chk = () => intro ? setTimeout(chk, 250) : r(); chk(); });
     const jobs = [];
-    for(const c of chars){ if(REAL_MODELS.has(c.name)) jobs.push(() => load(c.name).then(gl => gl && attachReal(c, gl.scene, clips, bossHip))); }   // no model yet: stays a cartoon (and no 404)
-    for(const b of buddies){ const f = extraFile(b); if(f) jobs.push(() => load(f).then(gl => gl && attachExtra(b, gl.scene, clips, bossHip))); }
+    for(const c of chars){ if(REAL_MODELS.has(c.name)) jobs.push(() => load(c.name).then(async gl => { await calm(); gl && attachReal(c, gl.scene, clips, bossHip); })); }   // no model yet: stays a cartoon (and no 404)
+    for(const b of buddies){ const f = extraFile(b); if(f) jobs.push(() => load(f).then(async gl => { await calm(); gl && attachExtra(b, gl.scene, clips, bossHip); })); }
     let next = 0; const lane = async () => { while(next < jobs.length){ const j = jobs[next++]; try { await j(); } catch(e){ console.warn('people model', e); } } };
     await Promise.all([lane(), lane(), lane(), lane()]);
   } catch(e){ console.warn('people models', e); }
@@ -2212,7 +2260,7 @@ function realUpdate(t, dt){
     const R = c.real; if(!R || c.hidden) continue;
     const at = c.state === 'home' ? c.home : (c.at || c.home), talking = c.talkUntil > t || c.withPlayer;
     let key = 'idle';
-    const stopped = c.state === 'walk' && (c.withPlayer || c === nearChar);   // stopped on the way for you
+    const stopped = c.state === 'walk' && (c.withPlayer || c === nearChar || comingFor(c));   // stopped on the way for you
     if(stopped) key = talking ? 'talk' : 'idle';
     else if(c.state === 'walk' && c.sitK <= 0) key = c.name === 'BOSS' ? 'walkFormal' : 'walk';
     else if(c.sitK > .5) key = talking ? 'sitTalk' : 'sit';
@@ -2229,9 +2277,10 @@ function realUpdate(t, dt){
   }
 }
 let mapSeen = false;
-new IntersectionObserver((es, ob)=>{ if(es.some(e=>e.isIntersecting)){ ob.disconnect(); mapSeen = true; if(quality === 'high') loadRealPeople(); } }).observe(mapFrame);
+new IntersectionObserver((es, ob)=>{ if(es.some(e=>e.isIntersecting)){ ob.disconnect(); mapSeen = true; if(quality === 'high') loadRealPeople(); setTimeout(prewarm, 800); } }).observe(mapFrame);
 
 const _cv = new THREE.Vector3();
+const comingFor = c => !!(walkTo && walkTo.talkWith === c);   // you tapped them and are walking over: they wait
 function charsUpdate(t, dt){
   if(!chars.length) return;
   // queued lines
@@ -2244,12 +2293,12 @@ function charsUpdate(t, dt){
     if(c.faceUntil && t > c.faceUntil){ c.faceTo = null; c.faceUntil = 0; }
     // you walk up: they look at you (they talk only when you start a conversation, see the talk box)
     if(mode === 'walk' && !c.hidden && c.state !== 'walk' && Math.hypot(player.pos.x-g.position.x, player.pos.z-g.position.z) < 2.3) c.facePlayer = Math.max(c.facePlayer || 0, t + 1.5);
-    if(c.state === 'home' && entered && t > c.nextTrip && trips < MAX_TRIPS && c.talkUntil < t && !c.faceTo && !c.withPlayer){ startTrip(c, t); if(c.state === 'walk') trips++; }
+    if(c.state === 'home' && entered && t > c.nextTrip && trips < MAX_TRIPS && c.talkUntil < t && !c.faceTo && !c.withPlayer && !comingFor(c)){ startTrip(c, t); if(c.state === 'walk') trips++; }
     if(c.state === 'walk'){
       // stand up first
       if(c.sitK > 0){ c.sitK = Math.max(0, c.sitK - dt*2.5); g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK; poseAct(c, c.at ? c.at.act : 'chat', t, false); continue; }
       // you're in front of them (the talk prompt is up) or talking with them: they stop on the way and turn to you
-      if(c.withPlayer || c === nearChar){ g.rotation.y += angDiff(g.rotation.y, faceYaw(g.position, player.pos)) * Math.min(1, dt*6);
+      if(c.withPlayer || c === nearChar || comingFor(c)){ g.rotation.y += angDiff(g.rotation.y, faceYaw(g.position, player.pos)) * Math.min(1, dt*6);
         g.position.y = 0; c.glass.visible = c.plate.visible = c.laptop.visible = false; poseAct(c, 'chat', t, c.talkUntil > t); continue; }
       const tgt = c.path[c.pi]; _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*1.25;
       if(d <= stepL){ g.position.x = tgt.x; g.position.z = tgt.z; c.pi++;
@@ -2271,7 +2320,7 @@ function charsUpdate(t, dt){
     poseAct(c, at.act === 'visit' || (c.withPlayer && (at.act === 'dance' || at.act === 'sing')) ? 'chat' : at.act, t, c.talkUntil > t);   // talking with you: they stop dancing / singing
     if(c.sitK > 0) g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK;
     if(c.sitK && (c.faceTo || c.facePlayer > t)){ const tp = c.faceTo ? c.faceTo.b.g.position : player.pos; b.head.rotation.y = Math.max(-1, Math.min(1, angDiff(g.rotation.y, faceYaw(g.position, tp)))); }
-    if(c.state === 'act' && t > c.until && !c.withPlayer) leave(c, t);
+    if(c.state === 'act' && t > c.until && !c.withPlayer && !comingFor(c)) leave(c, t);
   }
 }
 // name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
@@ -2326,17 +2375,21 @@ function talkMenu(){   // what you can say back
     { label: R.bye || 'Passe hambemu 👋', go: ()=>{ talkSay(pickOne(CH_LINES.bye || ['Hari, enjoy! 🎄']), []); convo.end = true; } }
   ];
 }
+// Since 16 Dec: they say one line and that's it: no replies to pick; the box goes 1 s after the line has typed out
+// (TALK_REPLIES = true brings the reply buttons back). Their voice, if it is still playing, finishes.
+const TALK_REPLIES = false, TALK_LINGER = 1;
+let talkAgain = 0;   // the prompt waits a moment after a line, so it doesn't pop straight back up
 function openTalk(c){
-  convo = { c, end:false }; c.withPlayer = true; c.faceTo = null;
+  convo = { c, end:false, doneAt:0 }; c.withPlayer = true; c.faceTo = null;
   talkBox.hidden = false; talkPrompt.hidden = true; sfx('pop');
-  talkSay(pickOne(c.def.lines), talkMenu());
+  talkSay(pickOne(c.def.lines), TALK_REPLIES ? talkMenu() : []);
 }
-function closeTalk(){ if(!convo) return; stopVoice(); convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
+function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
   if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
   if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; }   // skip the typing
-  if(convo.end) closeTalk();
+  if(convo.end || !TALK_REPLIES) closeTalk(!TALK_REPLIES);
 }
 talkPrompt.addEventListener('click', e=>{ e.stopPropagation(); talkNext(); });
 talkBox.addEventListener('click', e=>{ e.stopPropagation(); talkNext(); });
@@ -2350,8 +2403,13 @@ function talkUpdate(t, dt){
     if(convo.shown < convo.full.length){ convo.shown = Math.min(convo.full.length, convo.shown + dt*38); talkText.textContent = convo.full.slice(0, Math.floor(convo.shown)); c.talkUntil = t + .4; }
     else if(talkText.textContent.length !== convo.full.length){ talkText.textContent = convo.full; }
     if(convo.shown >= convo.full.length && talkOpts.hidden && convo.opts.length) talkShowOpts();
+    if(!TALK_REPLIES && convo.shown >= convo.full.length){
+      if(!convo.doneAt) convo.doneAt = t + TALK_LINGER;
+      else if(t >= convo.doneAt){ closeTalk(true); talkAgain = t + 1.5; }
+    }
     return;
   }
+  if(t < talkAgain){ if(!talkPrompt.hidden) talkPrompt.hidden = true; nearChar = null; return; }
   // nearest person in front of you, close enough to talk (or a quiz note you're looking at, if that's closer)
   nearChar = null;
   let best = 2.4;
@@ -2501,18 +2559,44 @@ function onFullChange(){
   const f = isFull();
   fullBtn.textContent = f ? '✕' : '⛶'; fullBtn.setAttribute('aria-label', f ? 'Close full screen' : 'Full screen');
   (f ? mapFrame : document.body).appendChild(toastEl);   // keep toasts visible in full screen
+  if(typeof rotateCheck === 'function') rotateCheck();
 }
 function setFull(on){
   const overlay = () => { mapFrame.classList.toggle('full', on); document.documentElement.classList.toggle('map-open', on); onFullChange(); };
   if(on){
-    if(phoneMQ.matches || !mapFrame.requestFullscreen) overlay();
+    if(phoneMQ.matches || !mapFrame.requestFullscreen){ overlay(); if(isTouch) landscape(true); }
     else mapFrame.requestFullscreen().catch(overlay);   // refused by the browser: fill the window instead
   } else if(mapFrame.classList.contains('full')){
     if(phoneMQ.matches){ keys.clear(); setStartCard(true); startEl.classList.remove('hide'); }   // back in the page: card again, so swipes scroll the page
+    if(isTouch) landscape(false);
     overlay();
   } else if(document.fullscreenElement) document.exitFullscreen();
 }
 document.addEventListener('fullscreenchange', onFullChange);
+/* phones play the party sideways (landscape). Android: real full screen + the screen turned and held sideways.
+   Where that isn't allowed (iPhone), a card asks to turn the phone, and the fly-through waits for it. */
+const portraitMQ = matchMedia('(orientation: portrait)');
+function landscape(on){
+  const de = document.documentElement;
+  if(on){
+    if(de.requestFullscreen && !document.fullscreenElement)
+      de.requestFullscreen({ navigationUI:'hide' }).then(()=>screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(()=>{});
+  } else {
+    try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch(e){}
+    if(document.fullscreenElement === de) document.exitFullscreen().catch(()=>{});
+  }
+}
+const rotateEl = document.createElement('div');
+rotateEl.setAttribute('role', 'status');
+rotateEl.style.cssText = 'position:absolute;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;'
+  + 'background:rgba(11,7,16,.94);color:#fff;text-align:center;padding:24px;font:600 17px/1.4 Geist,system-ui,sans-serif';
+rotateEl.innerHTML = '<div style="font-size:54px;animation:rotHint 1.6s ease-in-out infinite">📱</div>'
+  + '<div>Turn your phone sideways</div><div style="font-weight:400;font-size:14px;opacity:.7">The party plays in landscape 🎄</div>'
+  + '<style>@keyframes rotHint{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}</style>';
+mapFrame.appendChild(rotateEl);
+const needTurn = () => isTouch && phoneMQ.matches && isFull() && portraitMQ.matches;
+function rotateCheck(){ const on = needTurn(); if((rotateEl.style.display === 'flex') !== on) rotateEl.style.display = on ? 'flex' : 'none'; }
+portraitMQ.addEventListener('change', rotateCheck); document.addEventListener('fullscreenchange', rotateCheck);
 fullBtn.addEventListener('click', ()=>setFull(!isFull()));
 
 /* --- start card --- */
@@ -2521,8 +2605,8 @@ function setStartCard(again){
   document.getElementById('start-eyebrow').textContent = again ? '3D party map' : "You're at the entrance";
   document.getElementById('start-title').textContent = again ? 'Back to the party?' : 'Walk into the party';
   document.getElementById('start-help').innerHTML = isTouch
-    ? 'Joystick = walk · swipe = look around<br>Tap a spot to walk there · tap a room to go in'
-    : '↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click a room to go in';
+    ? 'Joystick = walk · swipe = look around<br>Tap a spot to walk there · tap someone to talk'
+    : '↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click someone to talk';
   document.getElementById('start-walk').textContent = again ? '▶ Open the map' : '▶ Enter the party';
 }
 setStartCard(false);
@@ -2649,7 +2733,7 @@ function animate(){
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
   // first seconds after entering: drop to Low graphics if this device can't keep up
   // (not while the people's models are downloading and unpacking: that slows every device for a while)
-  if(fpsWatch && realState === 'loading'){ fpsWatch.t = -1; fpsWatch.n = 0; }
+  if(fpsWatch && (realState === 'loading' || intro)){ fpsWatch.t = -1; fpsWatch.n = 0; }   // judge the speed only once things are calm
   if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
     if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;
       if(fps < (isTouch ? 24 : 40) && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }   // phones: a lower bar, they run fine at 30

@@ -62,7 +62,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 1. Hero: team Santa photo (assets/team.jpg) + neon title, nav with a highlighted "3D Map" item.
 2. Details + countdown. 3. **3D Map section (#map)** — the Three.js scene lives in `.map-frame`.
    Behind the start card the map shows the fitted bird's-eye overview (`overviewView()` fits the floor
-   to the frame). "Enter the party" plays a 10 s fly-through (no skip on purpose; the buttons hide: `.map-frame.intro`) (`startIntro`, once per visit via
+   to the frame). "Enter the party" plays a 10 s fly-through + a 2.5 s rest on the title (`HOLD`) (no skip on purpose; the buttons hide: `.map-frame.intro`;
+   `prewarm` compiles the shaders and uploads the pictures beforehand and real people are not put in during it, so it doesn't stutter) (`startIntro`, once per visit via
    sessionStorage) that lands in walk mode at START. It is ONE continuous cinematic move (`introShots`, rebuilt if the
    screen shape changes): keys `K` = [time, camera, look]; the camera moves by arc length along a centripetal
    Catmull-Rom (`getPointAt`) with a monotone-cubic time map (`timeMap`), so the speed changes smoothly and never stops
@@ -77,7 +78,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    load. No camera turn at the door on purpose. The title stands square (no tilt) in the entrance corridor, 3 m in
    from START, facing START; it fits the corridor and shrinks on portrait screens. Keep the hall between the corridor
    and the tree clear (the balloon bunches were moved out of the camera path). Phones (`phoneMQ`) open the map as a fixed fullscreen
-   overlay (`setFull`, ✕ closes and shows the card again so swipes scroll the page); "Enter the party" opens the real full screen on computers too, with a ⛶ button
+   overlay (`setFull`, ✕ closes and shows the card again so swipes scroll the page), played in landscape only (`landscape`: Android gets
+   real full screen + an orientation lock; held upright, a "Turn your phone sideways" card covers it and the fly-through waits: `needTurn`); "Enter the party" opens the real full screen on computers too, with a ⛶ button
    (Fullscreen API). Graphics quality High/Low (`setQuality`): auto from device + first 4 s FPS, manual
    switch saved in localStorage (computers only). Phones (`isTouch`) have no switch: High tuned for phones (256 px
    pictures, no shadows, pixel ratio 1.5), dropping to Low by itself under 24 fps or on a lost WebGL context
@@ -88,7 +90,8 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    Modes in the 3D map:
    - **walk (game-style):** first person at eye height 1.65, starts inside the entrance
      (START). ↑/W ↓/S walk, ←/→ (or Q/E) turn, A/D strafe, Shift run, mouse drag = look,
-     click floor = walk there, click a far room / zone button = glide to its stand spot (`standFor`).
+     click / tap the floor = walk there (round walls via `navPath`, `walkPlayerTo`; no jumping since 16 Dec), click / tap a
+     person (`charHit`) = walk up to them and talk, zone button = glide to its stand spot (`standFor`).
      Collisions: `buildColliders()` collects every BoxGeometry mesh that touches the floor and is
      ≥0.8 tall (walls, counters, DJ booth…) + the tree; rooms are entered through their door gaps.
      The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
@@ -151,8 +154,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      singers stop and talk to you, all turn to you (real models: the talk clip). Name tag only
      (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
      **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
-     turn right), talk box at the bottom (top on phones): their line types out, replies 1-3 (`PARTY_LINES.you`,
-     `doing`, `reply`, `bye`), Esc or walking away ends it; they stop wandering while you talk (`c.withPlayer`).
+     turn right), talk box at the bottom (top on phones): their line types out and the box goes 1 s later
+     (`TALK_LINGER`); since 16 Dec no replies to pick (`TALK_REPLIES = false`; true brings back 1-3: `PARTY_LINES.you`,
+     `doing`, `reply`, `bye`, and the singers' mic reply), Esc or walking away ends it; they stop wandering while you talk (`c.withPlayer`).
      VIP 1 TV (`tvTex`) shows a generic video meeting (BOSS's "meeting"). **Club lights** on the dance floor: `clubLights` + `clubUpdate` (additive fakes; 2 real
      SpotLights only on High via `decorLights`).
    - **Karaoke corner / the Mic Tysons** (`KARAOKE`, `jbl`, `speakerUpdate`): a JBL-style party speaker (light rings pulse) on the left
