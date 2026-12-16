@@ -44,7 +44,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 - Needs a web server for the 3D map (a module file does not load from file://): run `tools/serve.ps1` (http://localhost:8765, also on the LAN for phones) or any
   static server. Opened from disk, the page itself still works and the map shows its fallback card.
   No image textures loaded into WebGL (use HTML <img> through CSS2DObject, or canvas textures), except the window view
-  (`assets/opt/office-view.jpg`) and the people's GLB pictures.
+  (`assets/opt/office-view.jpg`, `office-view-right.jpg`, `office-view-back.jpg`) and the people's GLB pictures.
   The real-looking people (`people/models/*.glb`) load only on High graphics; on Low the cartoon people stay,
   so the page never depends on them.
 
@@ -62,7 +62,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
 1. Hero: team Santa photo (assets/team.jpg) + neon title, nav with a highlighted "3D Map" item.
 2. Details + countdown. 3. **3D Map section (#map)** — the Three.js scene lives in `.map-frame`.
    Behind the start card the map shows the fitted bird's-eye overview (`overviewView()` fits the floor
-   to the frame). "Enter the party" plays a ~12 s skippable fly-through (`startIntro`, once per visit via
+   to the frame). "Enter the party" plays a 10 s fly-through (no skip on purpose; the buttons hide: `.map-frame.intro`) (`startIntro`, once per visit via
    sessionStorage) that lands in walk mode at START. It is ONE continuous cinematic move (`introShots`, rebuilt if the
    screen shape changes): keys `K` = [time, camera, look]; the camera moves by arc length along a centripetal
    Catmull-Rom (`getPointAt`) with a monotone-cubic time map (`timeMap`), so the speed changes smoothly and never stops
@@ -73,16 +73,16 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    while it fades. The title (`TITLE`, `titleUpdate`: real 3D extruded letters, Helvetiker Bold from the three.js CDN;
    gold metal to match the golden hour: metalness 1 + an envMap made from a small canvas sunset (PMREM) + a vertex-colour
    gradient, bright top to deep amber foot; the small line is pale champagne gold)
-   flies in letter by letter as the camera passes through it (`passT`); the intro runs without it if the font can't
+   flies in letter by letter as the camera passes through it (`passT`) with a whoosh + sparkle; the intro runs without it if the font can't
    load. No camera turn at the door on purpose. The title stands square (no tilt) in the entrance corridor, 3 m in
    from START, facing START; it fits the corridor and shrinks on portrait screens. Keep the hall between the corridor
    and the tree clear (the balloon bunches were moved out of the camera path). Phones (`phoneMQ`) open the map as a fixed fullscreen
-   overlay (`setFull`, ✕ closes and shows the card again so swipes scroll the page); desktop gets a ⛶ button
+   overlay (`setFull`, ✕ closes and shows the card again so swipes scroll the page); "Enter the party" opens the real full screen on computers too, with a ⛶ button
    (Fullscreen API). Graphics quality High/Low (`setQuality`): auto from device + first 4 s FPS, manual
    switch saved in localStorage (computers only). Phones (`isTouch`) have no switch: High tuned for phones (256 px
    pictures, no shadows, pixel ratio 1.5), dropping to Low by itself under 24 fps or on a lost WebGL context
    (remembered in `mapQualityPhone`). Walk mode shows `walkOnly` (upper walls, front wall, ceiling at CEIL,
-   string lights); bird's-eye hides it and shows the GPU snow. Labels (`updateLabels`): fade with distance,
+   string lights); bird's-eye hides it and shows the GPU snow. Room labels are OFF on purpose (`SHOW_LABELS = false`). When on (`updateLabels`): fade with distance,
    hidden behind walls in walk mode (own room's walls ignored), overlap culling, short text on narrow
    screens (`mkLabel` full/short).
    Modes in the 3D map:
@@ -91,7 +91,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      click floor = walk there, click a far room / zone button = glide to its stand spot (`standFor`).
      Collisions: `buildColliders()` collects every BoxGeometry mesh that touches the floor and is
      ≥0.8 tall (walls, counters, DJ booth…) + the tree; rooms are entered through their door gaps.
-     Top-left label shows where you are (`zoneAt`). Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
+     The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
      the left / right edge turns the view (`edgeFrom`); a tap / click that is not a walkable floor spot turns you toward it (`turnTo`).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
    A start card ("Enter the party") covers the map until clicked (gives keyboard focus).
@@ -120,7 +120,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      sleepers (Shanada, Sanduni; `b.extra` = the second one hidden on Low), one per washroom (anonymous). Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
      nudged back out.
    - **Real-looking people** (`loadRealPeople`, `attachReal`, `realUpdate`): Blender + MPFB (MakeHuman) models,
-     one Draco GLB each in `people/models/` (~0.5 MB, BOSS 1.3 MB with the shared clips MP_Walk, MP_WalkFormal,
+     one Draco GLB each in `people/models/` (~0.5 MB) + `clips.glb` (0.6 MB: a bare skeleton with the shared clips, kept apart so a Blender rebuild can't break them: MP_Walk, MP_WalkFormal,
      MP_Idle, MP_Talk, MP_Dance, MP_Sit, MP_SitTalk, MP_Interact, retargeted from Quaternius UAL, all CC0). Loaded
      when the map is on screen and graphics are High (http only); each replaces that person's cartoon inside the same
      `c.b.g`, so walking, trips, talking and tags keep working. Clips are shared by bone name; the pelvis track is
@@ -130,23 +130,25 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      too on High (`extraFile`: a named extra (`b.name`) loads `<name>.glb`, the rest `extra-*.glb`; `attachExtra`, `extrasRealUpdate`; the DJ raises his tattooed left arm: `djArm` aims the arm bones up after the dance clip). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
-     `PARTY_LINES`): the named office buddies, first names only: 32 people (since 15 Dec the whole IT team from the
+     `PARTY_LINES`): the named office buddies, first names only: 48 people (15 more added 16 Dec, `Avantha` to `Wasana`, GayanC = Gayan Chathuranga: looks set in the people studio; before that 33: the whole IT team + Gihan from the
      labeled team photo, incl. 4 ladies: Sanduni, Navoda, Imandi, Bonani; looks read from the photo, colours kept to the
      dress code). `makeBuddy(i,{ch})` gives
      each their own clothes (T-shirt/shirt, sleeves, tucked, pockets, denim), hair, beard, build (`BUILDS`, head keeps
      its size) and extras (specs, AirPods, watch, smart watch, necklace, ring); ladies: a dress in `topColor` + hair
      'long' | 'ponytail' | 'bun' (`WOMAN_HAIR`). `HOME_SLOTS`: where each home is
-     (VIP 1 TV, VIP 2 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
+     (VIP 1 TV, VIP 2-4 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
      dance floor, sofas, `buffet` counter, `karaoke` by the JBL). Fixed spots (`FIXED_HOMES`: home `dj`, `sleep`; `fixedDef`)
      are not chars: those people are the extras (DJ Chanaka: arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
-     forearm; the sleepers Sanduni + Shanada). All 32 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
+     forearm; the sleepers Sanduni + Shanada). All 48 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
      cartoon on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
      and `stay:true` (never takes a trip: Shamendra works at the VIP 2 desk all night; his real model types: `deskArms` swings
      the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat, sing), then
      trips (`tripFor`: washroom stall → sink, buffet, bar, dance, tree selfie, VIP room, visit a friend; `MAX_TRIPS` out
      at once) on the walk grid (`buildNav`: colliders + low furniture, `navPath`: A* + string pulling). `chatter` starts
      SILENT chats between neighbours (they face each other and gesture; no text on purpose). Names are hidden on purpose so
-     players guess who is who (`SHOW_NAMES = false`: no tags, "💬 Talk", "???" in the talk box; true brings them back). Name tag only
+     players guess who is who (`SHOW_NAMES = false`: no tags, "💬 Talk"; true brings them back). Since 16 Dec the talk box shows the name
+     (`boxName`), and everyone reacts: a walker stops while you stand in front of them (`nearChar`) or talk, dancers and
+     singers stop and talk to you, all turn to you (real models: the talk clip). Name tag only
      (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
      **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
      turn right), talk box at the bottom (top on phones): their line types out, replies 1-3 (`PARTY_LINES.you`,
@@ -157,9 +159,17 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      edge of the dance floor. Dineth and Eranga are normal party characters (own trips, chats, talk) whose home is here
      (`HOME_SLOTS.karaoke`, `does:'sing'`): at home they sing with a mic at the mouth (cartoon: `c.mic` prop + `poseAct` sing;
      real: `realMic` on `hand_r` + `singArm`), no elf hats. Talking to them adds the reply "Mic eka poddak denna? 🎤", always
-     refused (`MIC_LINES` from the page script, shared via window). Page: "The Mic Tysons" card under the Legends (#mic-tysons,
+     refused (`PARTY_LINES.mic`; the page card keeps its own `MIC_LINES`). Page: "The Mic Tysons" card under the Legends (#mic-tysons,
      the two elf cut-outs assets/opt/squad/elf-*.webp; "Ask for the mic" button never succeeds).
-   - **The Trio** (`TRIO`, `trio`, `trioUpdate`): three anonymous guys (same navy T-shirt, `extra-trio1..3.glb`) who go
+   - **Voices** (Sinhala voiceover): `people/voice-lines.md` = the lines (Screen text, Voice = what is read, Style), edited in
+     `people/voice.html` (team tool, saves through `tools/serve.ps1`). `tools/voices.ps1` makes `assets/voice/<name>/<line>.m4a`
+     + `index.json` with Gemini TTS (key only in `GEMINI_API_KEY` on this computer, never in the site); `voicePlay` in map.js plays
+     by the exact screen text, so a Screen text must be the same in `characters.js`. No recording = text only.
+   - **Sound effects** (`map/sfx.js`: `sfx(name, volume)`, all made live with Web Audio, silent when the music is off): wind, sleigh bells and
+     title in the fly-through; `stepSound` (footsteps); pop (talk), feedback (the mic is refused), paper / right / wrong (quiz, `hooks.onAnswer`),
+     flush (washroom gag); `placeSounds` = glasses in the bar, water near the washrooms, snoring by the sleepers. `playVoice` also lives there.
+   - **The Trio** — TAKEN OUT on 16 Dec (not wanted): `TRIO_ON = false` skips them and their bench, and their models
+     are not loaded; the code stays, `true` brings them back. When on (`TRIO`, `trio`, `trioUpdate`): three anonymous guys (same navy T-shirt, `extra-trio1..3.glb`) who go
      everywhere together: one shared leader walks a `navPath`, they walk three abreast (a line where it is narrow),
      sit on their own bench, dance, look at the tree. All three the same size, but NOT in step on purpose:
      each a third of a stride apart (`TRIO.PH`, same pace so they never fall back into step), own turn pace.
@@ -193,15 +203,18 @@ on the outer wall, on the partition, or already walled by a neighbour, so shared
 VIP, dinner and bar walls are frosted glass (`frostedGlass(tint)`: alphaMap canvas, frosted band at eye height) with an aluminium
 frame drawn as instanced 'frame' boxes (`put`). Instanced meshes are skipped by `buildColliders` (their bounds cover the whole
 floor); the glass wall boxes themselves are the colliders. Every VIP room has a lounge (sofa, coffee table) and an office corner
-(desk, laptop, lamp, office chair) on its left wall; VIP 1 has a big smart TV on the back wall (`tvTex`) with the sofa facing it.
+(desk, laptop, lamp, office chair) on its left wall; VIP 1 has a big smart TV on a stand + low cabinet in front of the back window (`tvTex`) with the sofa facing it.
 The bar keeps the label 'Bar' (its old 'සිහින Villa' neon sign was removed on purpose; the name now lives in the intro title). The bar counter sits near the back wall (`cz`) with stools and high tables in front; the bar door is on its right ('x+').
 Wall-mounted things in rooms stand .2 in from the room edge so they stay clear of the outer walls.
-Street windows (`WINDOWS`, plan y ranges per side wall; `solidSide` builds the rest of the side walls): the left wall along
-VIP 4, VIP 3 and the bar, and VIP 5's right wall are floor-to-ceiling glass with aluminium mullions and a frosted band at
-desk height (0.85–1.35 m). Outside each window stands a backdrop with the real view from the office
-(`assets/opt/office-view.jpg`, 1600 px from the source `assets/view/office-view.webp`; the only photo texture in the
+Street windows (`WINDOWS`, plan px ranges per outer wall: left / right along y, back along x; `solidSide` builds the rest
+of those walls): the left wall along VIP 4, VIP 3 and the bar, the whole right wall down to the partition (dinner room, VIP 5,
+dance floor, DJ; the ladies washroom stays solid) and the whole back wall (VIP 1, VIP 2, dinner room) are floor-to-ceiling
+glass with aluminium mullions and a frosted band at
+desk height (0.85–1.35 m). Outside each window stands a backdrop with the real view from the office, one photo per side
+(`OUT`: left `assets/opt/office-view.jpg`, right `office-view-right.jpg`, back `office-view-back.jpg`, 1600 px from the
+sources in `assets/view/`; the hall pictures hang on the partition; the only photo textures in the
 scene; walk mode only), graded on a canvas into a golden-hour evening. Nothing hangs on those walls (the bar's picture
-is on its front wall). The party is a golden-hour evening: warm hemisphere light, a low orange sun (`key`) from the
+is on its front wall, VIP 2's on its right wall, the dinner room's on its front wall) except the dinner room's wreath. The party is a golden-hour evening: warm hemisphere light, a low orange sun (`key`) from the
 street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway. The entrance door leaves are
 frosted glass with an aluminium frame (built after `frostedGlass`).
 `ROUTES` = guest walking paths (moving gold arrows). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:

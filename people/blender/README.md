@@ -49,7 +49,7 @@ shirts, beards, specs; `chars.json` updated) were rebuilt with `team.py` too, af
 
 `people/studio.html` (run `tools/serve.ps1`, open http://localhost:8765/people/studio.html) shows each person's model, one
 at a time (←/→ = next), with a height ruler (5'5", 5'8", 5'10", 6'; the gold line is the wanted height) and the look options:
-height, body size (slim / mid / fat), skin (ebony / tan / blonde), hair, beard (full / half / no beard), specs, watch
+height, body size (slim / mid / fat), skin (fair / wheat / brown / dark, the Sri Lankan tones, same names as characters.js), hair, beard (full / half / no beard), specs, watch
 (watch / smart watch / no watch), earbuds, cap (no cap / cap / hat), top (men: shirt / t-shirt; ladies: frock / blouse),
 sleeves, colour, and a note. The model's real height is measured on load; a model more than 3 cm off gets its measured
 height as the "built" value, so it shows up for a rebuild. Red dot = the wanted look differs from the built one.
@@ -63,10 +63,16 @@ keeps the person's old recipe. It exports `<name>.glb` and sets `built` = `want`
 the shared clips) and Chanaka (`chanaka.py`); ladies' sleeves; a frock is the blouse + skirt in one colour.
 Hair: short = short02, mid short = short04, curly mid short / curly mid long = afro01, mid long = bob01, long = long01,
 curly long = braid01, ponytail = ponytail01 (ladies), full bald = none. Under a cap, long hair becomes short02.
-Skins: ebony = MPFB african, tan = MPFB asian baked to a South Asian brown (`baked` 1.15 / .66 / warm), blonde = MPFB
-caucasian. The exporter takes each person's own skin picture (MPFB's skin node group is shared, so its picture can be
+Skins (16 Dec, renamed from ebony / tan / blonde: blonde was a European skin): dark = MPFB african; brown, wheat and fair =
+MPFB asian brought to one mean colour per tone (`TONE` / `toned` in looks.py), so a tone looks the same at any age
+(MPFB's middleage asian male picture is far darker and more orange than the young one). The exporter takes each
+person's own skin picture (MPFB's skin node group is shared, so its picture can be
 someone else's). `looks.ps1 -Force -Names A,B` rebuilds people even when they match, everything from the saved look.
-BOSS's skin is swapped in place (he carries the clips), the same tan bake.
+BOSS is rebuilt by looks.py like everyone else since 16 Dec (face from his photo): the MP_* clips get a fake user while his
+old rig goes and are exported with him (`export(NAME, NAME == 'BOSS')`), but that export loses the motion (the 16 Dec
+rebuild gave 10 clips with no moving bones). So the map and the studio take the clips from `people/models/clips.glb` (a
+bare skeleton + the 10 clips, cut from the last good boss.glb at commit 14989bb); boss.glb's own clips are not used. Chanaka's skin is
+swapped in place (fair, the young asian picture).
 
 ### Face shape from a photo (studio "Face photo" → "Match face")
 The studio finds 478 face points with MediaPipe Face Landmarker (loaded from jsDelivr + Google's model file, runs in the
@@ -80,3 +86,16 @@ Group photo: "👥 Group photo" loads one photo of many people; the studio looks
 overlapping pieces (so small faces are found too) and frames them; click a person's face to give it to the person shown
 (a click on a missed face tries a few sizes around the click). The cut-out face is then used like a single photo.
 Checked on a lineup render: the same face against its own model comes out near zero, except the chin under a beard.
+
+### The look from the photo ("Match face + look")
+The same photo also gives the look (MediaPipe's multiclass selfie segmenter labels hair, face skin, body skin, clothes and
+accessories; the face points say where to look). Guesses only, shown under the photo with the measure behind each; Match
+sets the chips, which can be changed after: skin (against the photo's highlights), beard (hair-coloured, dark or grey
+pixels on the chin, jaw sides and moustache), hair length (curly kept as chosen), cap (then the hair is not guessed),
+specs, and with the body in the photo the top colour, sleeves and body size (chest width in face widths). Height can't be
+read from a photo. The cut-off points are `LOOK` in studio.html. Renders read lighter skin than real photos.
+
+## Building without the open Blender (16 Dec)
+The 15 people added on 16 Dec were built in a background Blender in ~10 s each: `blender.exe -b <crew scene>.blend --python build.py -- Name ...`,
+where `build.py` runs `looks.py` with `NAME` set for each name (a new lady needs an entry in `ladies.json` first). The scene is only read, not saved.
+If someone is missing in the map, check the rig's position in their GLB: it must be 0,0,0 (Chanaka's was 50 m away after a hand re-export).

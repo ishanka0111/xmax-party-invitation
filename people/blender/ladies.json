@@ -1,4 +1,10 @@
 [{"name":"Sanduni","age":"20-30","hair":"long01","topColor":"#7F1D1D"},
 {"name":"Navoda","age":"20-30","hair":"bob02","topColor":"#B91C1C"},
 {"name":"Imandi","age":"20-30","hair":"ponytail01","topColor":"#DC2626","specs":true},
-{"name":"Bonani","age":"20-30","hair":"ponytail01","topColor":"#141418"}]
+{"name":"Bonani","age":"20-30","hair":"ponytail01","topColor":"#141418"},
+{"name":"Binuri","age":"20-30","hair":"long01","topColor":"#B91C1C"},
+{"name":"Harshani","age":"20-30","hair":"bob01","topColor":"#DC2626"},
+{"name":"Hashini","age":"20-30","hair":"ponytail01","topColor":"#141418"},
+{"name":"Maleesha","age":"20-30","hair":"long01","topColor":"#141418"},
+{"name":"Sasvi","age":"20-30","hair":"ponytail01","topColor":"#B91C1C"},
+{"name":"Wasana","age":"20-30","hair":"bob01","topColor":"#7F1D1D"}]

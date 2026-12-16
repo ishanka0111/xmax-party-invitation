@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dialog editor</title>
+<!-- Team tool, not linked from the site: edit the voiceover lines one character at a time and add new ones.
+     Reads and writes people/voice-lines.md (saving works only through tools/serve.ps1 on this computer). -->
+<style>
+  :root { color-scheme:dark; --bg:#0B0710; --card:#17111F; --line:#3A3046; --text:#F4EFF8; --dim:#B3A8C0; --gold:#FFC857; --green:#39FF88; --red:#FF7A87; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 Geist, "Nirmala UI", "Iskoola Pota", system-ui, sans-serif; }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  button { background:#241B30; border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--gold); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.main { background:var(--gold); border-color:var(--gold); color:#1A1206; font-weight:600; }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .wrap { display:grid; grid-template-columns:230px minmax(0, 1fr); min-height:100vh; }
+  nav { border-right:1px solid var(--line); padding:16px 10px; height:100vh; overflow:auto; position:sticky; top:0; }
+  nav h2 { font-size:13px; color:var(--dim); font-weight:500; margin:14px 8px 4px; }
+  nav h2:first-child { margin-top:0; }
+  nav button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border-color:transparent; padding:5px 8px; }
+  nav button[aria-current=true] { background:#2A2038; border-color:var(--gold); }
+  nav .ok { color:var(--green); }
+  #jump { display:none; width:100%; background:#241B30; border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:16px; }
+  main { padding:24px 28px 110px; max-width:860px; width:100%; }
+  h1 { margin:0; font-size:30px; line-height:1.2; }
+  .sub { color:var(--dim); margin:4px 0 20px; }
+  .sex { display:inline-block; width:22px; margin-right:8px; border-radius:5px; text-align:center; font-style:normal; font-size:12px; font-weight:700; color:#120C19; }
+  .sm { background:#6FB7FF; } .sf { background:#FF8FC4; } .sq { background:var(--gold); }
+  #sex { display:flex; gap:8px; margin:-8px 0 18px; } #sex:empty { display:none; } #sex button { background:#241B30; } #sex button[aria-pressed=true] { color:#120C19; font-weight:700; } #sex .sm[aria-pressed=true] { background:#6FB7FF; } #sex .sf[aria-pressed=true] { background:#FF8FC4; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; color:var(--dim); font-size:14px; }
+  .top button { padding:3px 10px; color:var(--red); font-size:14px; }
+  label { display:block; font-size:14px; color:var(--dim); margin-top:10px; }
+  textarea, .item input { display:block; width:100%; margin-top:4px; background:#0F0A16; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 11px; font-size:16px; }
+  textarea { resize:vertical; min-height:46px; }
+  textarea.voice { font-size:20px; min-height:72px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .tags button { padding:3px 10px; font-size:13px; }
+  #add { width:100%; border-style:dashed; padding:13px; }
+  footer { position:fixed; left:230px; right:0; bottom:0; background:#120C19; border-top:1px solid var(--line); padding:12px 28px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #msg { flex:1; min-width:150px; color:var(--dim); font-size:14px; }
+  #msg.bad { color:var(--red); } #msg.good { color:var(--green); }
+  @media (max-width:760px) {
+    .wrap { display:block; } nav { display:none; } #jump { display:block; }
+    main { padding:16px 16px 150px; } footer { left:0; padding:10px 16px; } #msg { flex-basis:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav" aria-label="Characters"></nav>
+  <main>
+    <select id="jump" aria-label="Character"></select>
+    <h1 id="name">Loading…</h1>
+    <p class="sub" id="sub"></p>
+    <div id="sex" role="group" aria-label="Male or female"></div>
+    <div id="items"></div>
+    <button id="add" hidden>+ අලුත් dialog එකක්</button>
+  </main>
+</div>
+<footer>
+  <span id="msg" role="status"></span>
+  <button id="undo" hidden>Delete එක undo</button>
+  <button id="prev">← කලින්</button>
+  <button id="save">Save</button>
+  <button id="next" class="main">Save කරලා ඊළඟ →</button>
+</footer>
+
+<script>
+const FILE = 'voice-lines.md', $ = id => document.getElementById(id);
+const HELP = { drink:'බොන ගමන්', dance:'නටන ගමන්', meeting:'Meeting එකක ඉන්නකොට', laptop:'Laptop එකේ වැඩ', chat:'කතා කර කර ඉන්නකොට',
+  visit:'යාලුවෙක් ළඟ', eat:'කන ගමන්', selfie:'Selfie ගන්නකොට', look:'Room එක බලනකොට', sink:'අත් හෝදනකොට', sing:'සින්දු කියනකොට',
+  reply:'Joke එකට උත්තර', bye:'Bye කියනකොට', mic:'Mic එක ඉල්ලුවම' };
+const SEX = { m:'Male', f:'Female', '?':'තෝරලා නෑ' };
+let genders = {};   // key -> m | f | ?  (table 0 of the file)
+let loaded = '', chunks = [], groups = [], at = 0, dirty = false, saving = false, removed = null;
+let done = new Set(); try { done = new Set(JSON.parse(localStorage.getItem('voice-done') || '[]')); } catch(e){}
+
+const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(s => s.trim());
+const clean = s => s.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ').trim();   // one table cell = one line, no bars
+
+// The file is kept as chunks: plain lines as they are, and one group per ID prefix (boss-1, boss-2 → boss).
+function parse(text){
+  chunks = []; groups = []; genders = {}; let head = [];
+  for(const l of text.split(/\r?\n/)){
+    if(/^\| ID \|/.test(l)) head = cells(l);
+    const s = l.match(/^\| ([a-z]+) \| (.+) \| ([mf?]) \|$/);
+    if(s){ genders[s[1]] = s[3]; chunks.push({ sex:s[1], name:s[2] }); continue; }
+    const m = l.match(/^\| ([a-z]+)-(\d+) \|/);
+    if(!m){ chunks.push(l); continue; }
+    const row = {}; cells(l).forEach((v, i) => row[head[i]] = v);
+    let g = groups.find(x => x.key === m[1]);
+    if(!g){
+      g = { key:m[1], head, rows:[], person:head.includes('Character'), max:0, label:row.Character || HELP[m[1]] || m[1], extra:head.length === 5 ? row[head[1]] : '' };
+      groups.push(g); chunks.push(g);
+    }
+    g.rows.push(row); g.max = Math.max(g.max, +m[2]);
+  }
+}
+const blank = r => !clean(r.Screen) && !clean(r.Voice);
+const build = () => chunks.flatMap(c => typeof c === 'string' ? [c] : c.sex ? [`| ${c.sex} | ${c.name} | ${genders[c.sex]} |`]
+  : c.rows.filter(r => !blank(r)).map(r => '| ' + c.head.map(h => clean(r[h] || '')).join(' | ') + ' |')).join('\n');
+
+function msg(t, cls = ''){ $('msg').textContent = t; $('msg').className = cls; }
+function changed(){ dirty = true; msg('Save කරලා නෑ'); }
+
+function drawNav(){
+  $('nav').replaceChildren(); $('jump').replaceChildren(); let last = null;
+  groups.forEach((g, i) => {
+    if(g.person !== last){ const h = document.createElement('h2'); h.textContent = g.person ? 'Characters' : 'හැමෝටම පොදු'; $('nav').append(h); last = g.person; }
+    const b = document.createElement('button'), n = document.createElement('span'), k = document.createElement('span');
+    n.textContent = g.label; const x = genders[g.key]; if(x){ const i = document.createElement('i'); i.className = 'sex s' + (x === '?' ? 'q' : x); i.textContent = x === '?' ? '?' : x.toUpperCase(); i.title = SEX[x]; n.prepend(i); }
+    k.textContent = done.has(g.key) ? '✓' : g.rows.length; if(done.has(g.key)) k.className = 'ok';
+    b.append(n, k); b.setAttribute('aria-current', i === at); b.onclick = () => go(i); $('nav').append(b);
+    $('jump').append(new Option((done.has(g.key) ? '✓ ' : '') + g.label + (genders[g.key] ? ` (${SEX[genders[g.key]]})` : ''), i, false, i === at));
+  });
+  $('nav').querySelector('[aria-current=true]')?.scrollIntoView({ block:'nearest' });
+}
+
+function field(box, row, key, text, tag, cls){
+  const l = document.createElement('label'), f = document.createElement(tag);
+  f.value = row[key] || ''; if(cls) f.className = cls; f.oninput = () => { row[key] = f.value; changed(); };
+  l.append(text, f); box.append(l); return f;
+}
+
+function draw(){
+  const g = groups[at];
+  $('name').textContent = g.label;
+  $('sub').textContent = `${at + 1} / ${groups.length}` + (g.person ? '' : ', මේවා characters ලා හැමෝම කියන lines');
+  $('sex').replaceChildren(...(genders[g.key] ? ['m', 'f'].map(x => { const b = document.createElement('button'); b.textContent = SEX[x]; b.className = 's' + x;
+    b.setAttribute('aria-pressed', genders[g.key] === x); b.onclick = () => { genders[g.key] = x; changed(); draw(); }; return b; }) : []));
+  $('items').replaceChildren(...g.rows.map((r, i) => {
+    const box = document.createElement('section'); box.className = 'item';
+    const top = document.createElement('div'), t = document.createElement('span'), del = document.createElement('button');
+    top.className = 'top'; t.textContent = 'Dialog ' + (i + 1); del.textContent = 'Delete'; del.disabled = g.rows.length < 2;
+    del.onclick = () => { removed = { g, r, i }; g.rows.splice(i, 1); changed(); draw(); $('undo').focus(); };
+    top.append(t, del); box.append(top);
+    const v = field(box, r, 'Voice', 'Voice: සිංහලෙන්, AI එක කියවන එක', 'textarea', 'voice');
+    const tags = document.createElement('div'); tags.className = 'tags';
+    for(const [name, tag] of [['+ හිනාව', '<laugh>'], ['+ සුසුම', '<sigh>'], ['+ පොඩි නැවතුම', '<short pause>']]){
+      const b = document.createElement('button'); b.textContent = name;
+      b.onclick = () => { v.setRangeText(' ' + tag + ' ', v.selectionStart, v.selectionEnd, 'end'); v.dispatchEvent(new Event('input')); v.focus(); };
+      tags.append(b);
+    }
+    box.append(tags);
+    field(box, r, 'Screen', 'Screen: map එකේ පේන text එක', 'textarea');
+    field(box, r, 'Style', 'Style: කතා කරන විදිහ, English වලින් (උදා: nervous whisper)', 'input');
+    return box;
+  }));
+  $('add').hidden = false; $('prev').disabled = at === 0; $('undo').hidden = !removed;
+  $('next').textContent = at === groups.length - 1 ? 'Save කරලා ඉවර කරන්න' : 'Save කරලා ඊළඟ →';
+  drawNav();
+}
+function go(i){ at = i; removed = null; draw(); scrollTo(0, 0); }
+
+async function save(){
+  if(saving) return false;
+  saving = true; msg('Save වෙනවා…');
+  try {
+    const now = await fetch(FILE, { cache:'no-store' });
+    if(!now.ok) throw 0;
+    if(await now.text() !== loaded){ msg('File එක වෙන තැනකින් වෙනස් වෙලා. මෙතන edits copy කරගෙන page එක reload කරන්න.', 'bad'); return false; }
+    const body = build(), r = await fetch(FILE, { method:'POST', headers:{ 'Content-Type':'text/markdown' }, body });
+    if(!r.ok) throw 0;
+    loaded = body; dirty = build() !== body;   // typed while saving?
+    msg(dirty ? 'Save කරලා නෑ' : 'Save වුණා ✓', dirty ? '' : 'good'); return true;
+  } catch(e){ msg('Save වුණේ නෑ. Server එක (tools/serve.ps1) run වෙනවද බලන්න.', 'bad'); return false; }
+  finally { saving = false; }
+}
+
+$('add').onclick = () => {
+  const g = groups[at], r = { ID:`${g.key}-${++g.max}`, Screen:'', Voice:'', Style:'' };
+  if(g.person) r.Character = g.rows[0].Character; else if(g.extra) r[g.head[1]] = g.extra;
+  g.rows.push(r); draw(); $('items').lastElementChild.querySelector('textarea').focus();
+};
+$('undo').onclick = () => { const { g, r, i } = removed; g.rows.splice(i, 0, r); removed = null; changed(); draw(); };
+$('save').onclick = save;
+$('prev').onclick = () => go(at - 1);
+$('next').onclick = async () => {
+  const g = groups[at]; if(!await save()) return;
+  done.add(g.key); try { localStorage.setItem('voice-done', JSON.stringify([...done])); } catch(e){}
+  if(at < groups.length - 1) go(at + 1); else { drawNav(); msg('ඔක්කොම ඉවරයි 🎉', 'good'); }
+};
+$('jump').onchange = e => go(+e.target.value);
+addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); save(); } });
+addEventListener('beforeunload', e => { if(dirty) e.preventDefault(); });
+
+(async () => {
+  try { const r = await fetch(FILE, { cache:'no-store' }); if(!r.ok) throw 0; loaded = await r.text(); parse(loaded); draw(); }
+  catch(e){ $('name').textContent = 'Lines load වුණේ නෑ'; $('sub').textContent = 'tools/serve.ps1 run කරලා http://localhost:8765/people/voice.html එක open කරන්න.'; document.querySelector('footer').hidden = true; }
+})();
+</script>
+</body>
+</html>

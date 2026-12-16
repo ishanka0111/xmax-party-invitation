@@ -46,13 +46,14 @@ def make(c, x):
                  (J('eyelashes','eyelashes01','eyelashes01.mhclo'),'Eyelashes'), (J('teeth','teeth_base','teeth_base.mhclo'),'Teeth')): add(p, k)
     hair = HAIR.get(c['name'], 'short02')
     if hair:
-        h = add(J('hair',hair,hair+'.mhclo'),'Hair'); h.data.materials[0] = tinted(h.active_material, c['name']+'.hair', *((.15, 2.2) if c['name']=='BOSS' else (.5, .16)))
+        h = add(J('hair',hair,hair+'.mhclo'),'Hair'); h.data.materials[0] = tinted(h.active_material, c['name']+'.hair', *((.08, 1.25) if c['name']=='BOSS' else (.5, .16)))   # BOSS: ash grey (his photo)
     col = lin(c['topColor'])
     if c['top'] == 'tshirt':
         o = add(J('clothes','male_casualsuit06','male_casualsuit06.mhclo'),'Clothes')
         split_top(o, .56, tinted(o.active_material, c['name']+'.top', 0, 1.1, col))
     elif c.get('sleeves') == 'short':   # short-sleeve shirt: polo over the jeans
-        o = add(J('clothes','male_casualsuit06','male_casualsuit06.mhclo'),'Clothes'); split_top(o, .56, None, delete_top=True)
+        o = add(J('clothes','male_casualsuit06','male_casualsuit06.mhclo'),'Clothes')   # its T-shirt stays under the polo, same colour: the polo is shorter and would leave a gap above the jeans
+        split_top(o, .56, tinted(o.active_material, c['name']+'.under', 0, 1.1, col)); split_top(o, .6, None, delete_top=True)   # only a band at the waist
         p = add(J('clothes','namuhekam_male_polo_shirt','namuhekam_male_polo_shirt.mhclo'),'Clothes')
         p.data.materials[0] = tinted(p.active_material, c['name']+'.top', 0, 1.6, col)
     else:   # long-sleeve shirt

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { sfx, sfxReady, playVoice, stopVoice } from './sfx.js';
 
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
@@ -122,18 +123,20 @@ function zoneBox(r){ const c = toW(r.x + r.w/2, r.y + r.h/2); return { c, sx:r.w
 box(FLOOR_W+1, .3, FLOOR_D+1, mat(0x1B1424), 0, -.15, 0);
 const grid = new THREE.GridHelper(Math.max(FLOOR_W,FLOOR_D), 46, 0x3A2A55, 0x241a33); grid.position.y = .01; scene.add(grid);
 const wallM = mat(0x3A2A55,{emissive:0x1C1033, emissiveIntensity:1}), WALL_H = 2.6, CEIL = 6.4;
-box(FLOOR_W, WALL_H, .3, wallM, 0, WALL_H/2, -FLOOR_D/2);                 // back wall (plan top)
-// street windows: floor-to-ceiling glass in place of the side walls (plan px along the wall); built after the decor kit
-const WINDOWS = { left:[[160, 505]], right:[[150, 240]] };   // left: VIP 4, VIP 3, bar · right: VIP 5
-const planZ = py => (py - PH/2)*K;
-function solidSide(side, y0, h, m, parent=scene){   // one side wall minus its windows
-  const x = (side==='left' ? -1 : 1) * FLOOR_W/2, out = []; let a = 0;
-  const seg = (p0, p1) => out.push(box(.3, h, (p1-p0)*K, m, x, y0 + h/2, planZ((p0+p1)/2), parent));
+// street windows: floor-to-ceiling glass in place of the outer walls (plan px along the wall); built after the decor kit
+// left: VIP 4, VIP 3, bar · right: the whole side down to the partition (dinner room, VIP 5, dance floor, DJ); the ladies
+// washroom behind the partition keeps a solid wall · back (plan top): the whole wall (VIP 1, VIP 2, dinner room)
+const WINDOWS = { left:[[160, 505]], right:[[0, 505]], back:[[0, PW]] };
+const planZ = py => (py - PH/2)*K, planX = px => (px - PW/2)*K;
+function solidSide(side, y0, h, m, parent=scene){   // one outer wall minus its windows
+  const back = side==='back', x = (side==='left' ? -1 : 1) * FLOOR_W/2, out = [], end = back ? PW : PH; let a = 0;
+  const seg = (p0, p1) => out.push(back ? box((p1-p0)*K, h, .3, m, planX((p0+p1)/2), y0 + h/2, -FLOOR_D/2, parent)
+                                        : box(.3, h, (p1-p0)*K, m, x, y0 + h/2, planZ((p0+p1)/2), parent));
   for(const [s, e] of WINDOWS[side]){ if(s > a) seg(a, s); a = e; }
-  if(a < PH) seg(a, PH);
+  if(a < end) seg(a, end);
   return out;
 }
-solidSide('left', 0, WALL_H, wallM); solidSide('right', 0, WALL_H, wallM);   // left = entrance side
+solidSide('left', 0, WALL_H, wallM); solidSide('right', 0, WALL_H, wallM); solidSide('back', 0, WALL_H, wallM);   // left = entrance side
 box(FLOOR_W-.6, .08, .08, glow(0xFF2E88, 3), 0, WALL_H-.1, -FLOOR_D/2 + .2);
 box(.08, .08, FLOOR_D-.6, glow(0x22D3EE, 3), -FLOOR_W/2 + .2, WALL_H-.1, 0);
 box(.08, .08, FLOOR_D-.6, glow(0xA855F7, 3),  FLOOR_W/2 - .2, WALL_H-.1, 0);
@@ -144,7 +147,7 @@ const walkOnly = new THREE.Group(); scene.add(walkOnly);
 const upperM = mat(0x2C1F44,{emissive:0x150B28, emissiveIntensity:1});
 const UP_H = CEIL - WALL_H;
 const upperWalls = [
-  box(FLOOR_W, UP_H, .3, upperM, 0, WALL_H+UP_H/2, -FLOOR_D/2, walkOnly),
+  ...solidSide('back', WALL_H, UP_H, upperM, walkOnly),
   ...solidSide('left', WALL_H, UP_H, upperM, walkOnly), ...solidSide('right', WALL_H, UP_H, upperM, walkOnly),
   box(FLOOR_W, CEIL, .3, wallM, 0, CEIL/2, FLOOR_D/2, walkOnly),              // front wall (plan bottom)
 ];
@@ -244,8 +247,14 @@ const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.p
   const glassM = new THREE.MeshStandardMaterial({ color:0xCFE6F5, emissive:0x1A2A38, roughness:.05, metalness:.2, transparent:true,
     alphaMap:new THREE.CanvasTexture(c), depthWrite:false });
   const upGlassM = new THREE.MeshStandardMaterial({ color:0xCFE6F5, emissive:0x1A2A38, roughness:.05, metalness:.2, transparent:true, opacity:.14, depthWrite:false });
-  // the photo is a cloudy afternoon: graded on a canvas into a golden-hour evening (warm multiply, darker street,
+  // one photo per side (real views from the office): crop = the part of its width used, aspect = width / height of
+  // that part, hz = the horizon's height in it (0 top, 1 bottom), set at eye height
+  const OUT = { left:{ src:'assets/opt/office-view.jpg', crop:.8, aspect:1600*.8/1200, hz:.4 },   // the left 80%: without the mullion in the shot
+                right:{ src:'assets/opt/office-view-right.jpg', crop:1, aspect:1600/901, hz:.42 },
+                back:{ src:'assets/opt/office-view-back.jpg', crop:1, aspect:1600/901, hz:.4 } };
+  // each photo is a cloudy afternoon: graded on a canvas into a golden-hour evening (warm multiply, darker street,
   // a low sun glow on the horizon) once it has loaded
+  const viewMat = src => {
   const vc = document.createElement('canvas'); vc.width = 1024; vc.height = 768;
   const viewTex = new THREE.CanvasTexture(vc); viewTex.colorSpace = THREE.SRGBColorSpace; viewTex.anisotropy = 4;
   const img = new Image(); img.onload = () => {
@@ -261,9 +270,23 @@ const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.p
     x.fillStyle = g; x.fillRect(0, 0, w, h);
     x.globalCompositeOperation = 'source-over'; viewTex.needsUpdate = true;
   };
-  img.src = 'assets/opt/office-view.jpg';
-  const viewM = new THREE.MeshBasicMaterial({ map:viewTex, fog:false, toneMapped:false });
+  img.src = src;
+  return new THREE.MeshBasicMaterial({ map:viewTex, fog:false, toneMapped:false });
+  };
+  for(const side in OUT) OUT[side].mat = viewMat(OUT[side].src);
   const lowF = [], upF = [], bar = (arr, w, h, d, px, py, pz) => arr.push(new THREE.BoxGeometry(w, h, d).translate(px, py, pz));
+  // the back wall: glass across x, its view 7 m behind, wide enough to meet the side views at the corners
+  const D = 7, zb = -FLOOR_D/2;
+  for(const [s, e] of WINDOWS.back){
+    const len = (e - s)*K, xc = planX((s + e)/2);
+    const g = box(len, WALL_H, .05, glassM, xc, WALL_H/2, zb); g.castShadow = false;   // also the collider
+    box(len, UP_H, .05, upGlassM, xc, WALL_H + UP_H/2, zb, walkOnly).castShadow = false;
+    bar(lowF, len, .1, .14, xc, .05, zb); bar(lowF, len, .08, .14, xc, WALL_H, zb); bar(upF, len, .08, .14, xc, CEIL - .06, zb);
+    const n = Math.max(1, Math.round(len/1.6));
+    for(let i=0;i<=n;i++){ const x = xc - len/2 + len*i/n; bar(lowF, .07, WALL_H, .1, x, WALL_H/2, zb); bar(upF, .07, UP_H, .1, x, WALL_H + UP_H/2, zb); }
+    const o = OUT.back, W = len + 2*D + 6, H = W / o.aspect;
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(W, H), o.mat); v.position.set(xc, 1.95 - (.5 - o.hz)*H, zb - D); walkOnly.add(v);
+  }
   for(const side of ['left', 'right']) for(const [s, e] of WINDOWS[side]){
     const sg = side==='left' ? -1 : 1, wx = sg*FLOOR_W/2, len = (e - s)*K, zc = planZ((s + e)/2);
     const g = box(.05, WALL_H, len, glassM, wx, WALL_H/2, zc); g.castShadow = false;   // also the collider
@@ -272,10 +295,10 @@ const putL = (g, kind, x, y, z, ry, s, color) => put(kind, g.position.x + x, g.p
     bar(lowF, .14, .1, len, wx, .05, zc); bar(lowF, .14, .08, len, wx, WALL_H, zc); bar(upF, .14, .08, len, wx, CEIL - .06, zc);
     const n = Math.max(1, Math.round(len/1.6));
     for(let i=0;i<=n;i++){ const z = zc - len/2 + len*i/n; bar(lowF, .1, WALL_H, .07, wx, WALL_H/2, z); bar(upF, .1, UP_H, .07, wx, WALL_H + UP_H/2, z); }
-    // the view: the photo (left 80%, without the mullion in the shot) on a backdrop 7 m out, horizon a little above eye height (1.95)
-    const D = 7, W = len + 10, H = W / (1600*.8/1200), geo = new THREE.PlaneGeometry(W, H), uv = geo.attributes.uv;
-    for(let i=0;i<uv.count;i++) uv.setX(i, uv.getX(i)*.8);
-    const v = new THREE.Mesh(geo, viewM); v.position.set(wx + sg*D, 1.95 - (.5 - .4)*H, zc); v.rotation.y = -sg*Math.PI/2; walkOnly.add(v);
+    // the view: that side's photo on a backdrop 7 m out, horizon a little above eye height (1.95)
+    const o = OUT[side], W = len + 10, H = W / o.aspect, geo = new THREE.PlaneGeometry(W, H), uv = geo.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setX(i, uv.getX(i)*o.crop);
+    const v = new THREE.Mesh(geo, o.mat); v.position.set(wx + sg*D, 1.95 - (.5 - o.hz)*H, zc); v.rotation.y = -sg*Math.PI/2; walkOnly.add(v);
   }
   const fm = (arr, parent) => { const m = new THREE.Mesh(mergeGeometries(arr), frameM); m.castShadow = false; parent.add(m); };
   fm(lowF, scene); fm(upF, walkOnly);
@@ -470,8 +493,11 @@ const builders = {
     [-1,1].forEach(s=>box(.05, .05, .3, dark, s*.26, .68, .02, ch));                 // arm rests
     hideAt(r.id+'-chair', ch, 0, .545, -.04);
     if(tvRoom){
-      // big smart TV on the back wall (about 85 inch), with a sound bar under it
-      const tv = new THREE.Group(); tv.position.set(.4, 1.55, -sz/2+.22); g.add(tv);
+      // big smart TV (about 85 inch) on a stand in front of the back window, with a sound bar under it
+      const tz0 = -sz/2+.5;
+      box(2.3, .45, .45, mat(0x2A1E16, { roughness:.5 }), .4, .225, tz0, g);              // low TV cabinet
+      box(.12, .8, .06, mat(0x18181C, { metalness:.6, roughness:.3 }), .4, .85, tz0 - .06, g);   // stand post behind the screen
+      const tv = new THREE.Group(); tv.position.set(.4, 1.55, tz0); g.add(tv);
       box(1.92, 1.1, .05, mat(0x0A0A0C, { metalness:.6, roughness:.3 }), 0, 0, 0, tv);
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.03), new THREE.MeshBasicMaterial({ map: tvTex(), toneMapped:false })); scr.position.z = .027; tv.add(scr);
       box(1.2, .08, .1, mat(0x111114), 0, -.68, .02, tv);
@@ -479,7 +505,9 @@ const builders = {
       hideAt(r.id+'-tv', tv, .72, .36, .032, { note:.16 });
     } else {
       const vipArt = { vip2:1, vip3:3, vip4:4, vip5:0 }[r.id];
-      const pic = picture(art(vipArt), 1.3, .8, g.position.x + .4, 1.85, g.position.z - sz/2 + .2, 0);
+      const pic = r.y <= 0   // the back wall is a window: hang it on the right wall instead
+        ? picture(art(vipArt), 1.3, .8, g.position.x + sx/2 - .2, 1.85, g.position.z, -Math.PI/2)
+        : picture(art(vipArt), 1.3, .8, g.position.x + .4, 1.85, g.position.z - sz/2 + .2, 0);
       hideAt(r.id+'-art', pic, .45, -.2, .03, { note:.16 });
     }
   },
@@ -509,13 +537,13 @@ const builders = {
     hideAt('buffet-counter', g, -sx*.225, .905, -sz/2+.95);
     for(let k=0;k<8;k++) put('plate', g.position.x - sx*.36, .9 + k*.018, g.position.z - sz/2 + .7);
     for(let a=0;a<5;a++) put('wine', g.position.x + sx*.18 + a*.11, .9, g.position.z - sz/2 + 1.02);
-    const wreath = picture(art(2), 1, 1, g.position.x, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);           // wreath above the buffet
+    const wreath = picture(art(2), 1, 1, g.position.x, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);           // wreath on the window above the buffet
     hideAt('buffet-wreath', wreath, .36, -.34, .03, { note:.15 });
-    const cal = calendarAt(g.position.x + sx/2 - .2, 1.6, g.position.z + sz*.25, -Math.PI/2);
+    const cal = calendarAt(g.position.x + sx*.3, 1.6, g.position.z + sz/2 - .2, Math.PI);   // front wall (the outer wall is a window)
     hideAt('buffet-calendar', cal, .1, -.17, .03, { note:.12 });
-    const dArt1 = picture(art(1), 1.2, .8, g.position.x - sx*.42, 1.85, g.position.z - sz/2 + .2, 0, 0x5A3A22);   // back wall, left of the buffet
+    const dArt1 = picture(art(1), 1.2, .8, g.position.x - sx*.3, 1.75, g.position.z + sz/2 - .2, Math.PI, 0x5A3A22);   // front wall (the back wall is a window)
     hideAt('buffet-art1', dArt1, -.4, -.18, .03, { note:.15 });
-    const dArt2 = picture(art(5), 1.2, .9, g.position.x + sx/2 - .2, 1.75, g.position.z - sz*.15, -Math.PI/2, 0x5A3A22);   // right (outer) wall
+    const dArt2 = picture(art(5), 1.2, .9, g.position.x + sx*.05, 1.75, g.position.z + sz/2 - .2, Math.PI, 0x5A3A22);   // front wall too
     hideAt('buffet-art2', dArt2, .4, -.22, .03, { note:.15 });
     const l=new THREE.PointLight(0xFFD9A0, 18, 14); l.position.set(0,3,0); g.add(l); decorLights.push(l);
   },
@@ -602,7 +630,7 @@ const builders = {
     box(sx, .5, sz, mat(0x141018), 0, .25, 0, g);
     box(sx*.7, 1.1, .9, mat(0x0d0d10), 0, 1.05, 0, g);
     djFront = box(sx*.7, .9, .05, glow(0x22D3EE,.7), 0, 1.0, -.46, g);       // faces the dance floor (-z side)
-    hideAt('dj-laptop', laptopAt(g, 0, 1.6, .12), .11, .12, -.014, { note:.1, ry:Math.PI });   // DJ's laptop: the note is on the lid, facing the dance floor
+    hideAt('dj-laptop', laptopAt(g, 1.13, 1.6, .12), .11, .12, -.014, { note:.1, ry:Math.PI });   // DJ's laptop, beside the decks so it doesn't hide his face: the note is on the lid, facing the dance floor
     [-.6,.6].forEach(x=>decks.push(cyl(.33,.33,.06,mat(0x222222,{metalness:.5}),x,1.64,0,g)));
     [-sx/2-.5, sx/2+.5].forEach(x=>{ box(1,2.2,.9,mat(0x111111),x,1.1,0,g); const c=cyl(.34,.34,.05,glow(0xFF2E88,1),x,1.0,-.47,g); c.rotation.x=Math.PI/2; speakers.push(c); const t=cyl(.18,.18,.05,glow(0xFF2E88,1),x,1.7,-.47,g); t.rotation.x=Math.PI/2; speakers.push(t); });
     [0xFF2E88,0x22D3EE,0xA855F7,0x39FF88].forEach((c,i)=>{
@@ -708,10 +736,10 @@ const chevrons = [];
 {
   const IN = .17, right = FLOOR_W/2 - IN;
   const wx = px => toW(px, 0).x, wz = py => toW(0, py).z, partZ = toW(0, PARTITION_Y).z;
-  // the back and left walls are all rooms now; hall pictures go on the right wall along the dance floor
-  hideAt('hall-art1', picture(art(4), 1.4, 1, right, 1.7, wz(290), -Math.PI/2, 0x111111), .48, -.3, .03, { note:.15 });
-  hideAt('hall-art2', picture(art(0), 1.3, .95, right, 1.7, wz(385), -Math.PI/2, 0x111111), -.45, -.28, .03, { note:.15 });
-  // partition: the hall side faces -z, the resting side faces +z (between the door gaps)
+  // the back and left walls are all rooms and the right wall is a window now: the hall pictures hang on the partition
+  // (the hall side faces -z, the resting side faces +z, between the door gaps), two of them either side of the DJ
+  hideAt('hall-art1', picture(art(4), 1.3, .95, wx(452), 1.7, partZ - .14, Math.PI, 0x111111), .45, -.28, .03, { note:.15 });
+  hideAt('hall-art2', picture(art(0), 1.2, .9, wx(338), 1.7, partZ - .14, Math.PI, 0x111111), -.4, -.26, .03, { note:.15 });
   hideAt('hall-art3', picture(art(5), 1.2, .9, wx(217), 1.7, partZ - .14, Math.PI, 0xC9A227), .42, -.26, .03, { note:.15 });
   hideAt('hall-calendar', calendarAt(wx(312), 1.6, partZ - .14, Math.PI), .1, -.17, .03, { note:.12 });
   hideAt('resting-art1', picture(art(3), 1.3, .95, wx(217), 1.7, partZ + .14, 0, 0xFFFFFF), -.45, -.28, .03, { note:.15 });
@@ -864,7 +892,7 @@ const whereEl = document.getElementById('map-where');
 
 /* --- go to a zone (walk mode: glide there; map mode: fly the camera) --- */
 function goTo(name){
-  if(mode==='intro') endIntro();
+  if(mode==='intro') return;
   document.querySelectorAll('.zone-btn[data-zone]').forEach(b=>b.classList.toggle('active', b.dataset.zone===name));
   if(mode==='map') return flyTo(name);
   const st = standFor(name); if(!st) return;
@@ -907,7 +935,7 @@ function setMode(m){
   }
   updateLabels();
 }
-modeBtn.addEventListener('click', ()=>setMode(mode==='walk' ? 'map' : 'walk'));
+modeBtn.addEventListener('click', ()=>mode !== 'intro' && setMode(mode==='walk' ? 'map' : 'walk'));
 // portrait phones get a taller field of view, otherwise walk mode feels like looking through a slot
 function walkFov(){ const a = camera.aspect; return a >= 1 ? 70 : Math.min(90, 70 + (1-a)*40); }
 function applyWalkCamera(){ camera.position.set(player.pos.x, EYE, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
@@ -989,7 +1017,6 @@ function titleUpdate(t, fade = 1){   // fade: 1 → 0 fades the whole title out
 /* --- intro fly-through: one continuous camera move (no stops until the end), like a game's opening shot:
    bird's-eye down to the Christmas tree, a quick turn round it, then backwards across the hall and into the
    entrance corridor, through the gap between 'SIHINA' and 'VILLA', settling at START looking at the title --- */
-const skipBtn = document.getElementById('skip-intro');
 let intro = null;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // time → curve position: a monotone cubic through the key times, so the speed changes smoothly and never drops to
@@ -1024,20 +1051,20 @@ function introShots(aspect){
   const d = V3(T.x - S.x, 0, T.z - S.z).normalize(), side = V3(-d.z, 0, d.x);
   const near = (a, b, y) => V3(T.x, 0, T.z).addScaledVector(side, a).addScaledVector(d, b).setY(y);
   const T0 = near(3.6, -1.4, 2.3), treeLook = T.clone().setY(2.1);
-  // keys: [time, camera, look]. While going backwards the camera looks the other way from where it moves.
+  // keys: [time, camera, look], 10 s in all: fast down and round the tree, calmer on the way back. While going backwards the camera looks the other way from where it moves.
   const K = [
     [ 0,    V3(...ov.pos),                                      V3(...ov.target) ],
-    [ 2.1,  T0.clone().add(V3(0, 6, 0)).addScaledVector(side, 2), treeLook.clone().setY(1) ],
-    [ 3.4,  T0,                                                 treeLook ],
-    [ 4.15, near(1.2, -3.1, 2.05),                              treeLook ],            // the quick turn round the tree
-    [ 4.9,  S.clone().addScaledVector(d, 11.6).setY(1.9),       null ],               // backing away from here on
-    [ 6.0,  V3(-1.3, 1.85, -8.95),                              null ],
-    [ 7.0,  at(6.9, 1.8),                                       null ],
-    [ 7.9,  at(4.8, (1.8 + gap.y)/2),                           null ],
-    [ 8.6,  gap.clone(),                                        null ],               // through the gap
-    [ 9.5,  at(1.3, (gap.y + EYE)/2),                           mid ],
-    [ 10.6, at(.35, EYE),                                       mid ],
-    [ 12.4, S.clone(),                                          mid ],
+    [ 1.2,   T0.clone().add(V3(0, 6, 0)).addScaledVector(side, 2), treeLook.clone().setY(1) ],
+    [ 1.9,   T0,                                                 treeLook ],
+    [ 2.4,  near(1.2, -3.1, 2.05),                              treeLook ],            // the quick turn round the tree
+    [ 2.95, S.clone().addScaledVector(d, 11.6).setY(1.9),       null ],               // backing away from here on
+    [ 4.2,  V3(-1.3, 1.85, -8.95),                              null ],
+    [ 5.5,  at(6.9, 1.8),                                       null ],
+    [ 6.6,  at(4.8, (1.8 + gap.y)/2),                           null ],
+    [ 7.4,  gap.clone(),                                        null ],               // through the gap
+    [ 8.2,  at(1.3, (gap.y + EYE)/2),                           mid ],
+    [ 9,    at(.35, EYE),                                       mid ],
+    [ 10,   S.clone(),                                          mid ],
   ];
   K.forEach((k, i) => {   // looking back along the path: from the next key toward the previous one, 6 m out
     if(k[2]) return;
@@ -1050,14 +1077,13 @@ function introShots(aspect){
   const pc = curve(1), tc = curve(2), seg = 60; pc.arcLengthDivisions = (K.length - 1) * seg;
   const lens = pc.getLengths(), L = lens[lens.length - 1];
   return { endYaw, end:START.clone(), pc, tc, L, at:timeMap(K.map(k => k[0]), K.map((_, i) => lens[i * seg] / L)),
-           dur:K[K.length-1][0], passT:8.6, treeT:2.1, backT:4.9 };
+           dur:K[K.length-1][0], treeT:K[2][0], passT:K[8][0] };
 }
 function startIntro(){
   const aspect = camera.aspect || 1.5;
-  intro = { t:0, titled:TITLE.ready, aspect, roll:0, yaw:null, look:null, ...introShots(aspect) };
+  intro = { t:0, heard:new Set(), titled:TITLE.ready, aspect, roll:0, yaw:null, look:null, ...introShots(aspect) };
   mode = 'intro'; controls.enabled = false; fly = null;
-  mapFrame.classList.remove('walking'); skipBtn.hidden = false;
-  whereEl.textContent = 'Welcome!';
+  mapFrame.classList.remove('walking'); mapFrame.classList.add('intro');   // no skip on purpose: it is short; the buttons hide meanwhile
 }
 const _look = new THREE.Vector3();
 function introUpdate(dt){
@@ -1066,37 +1092,37 @@ function introUpdate(dt){
   const t = Math.min(intro.t, intro.dur), a = intro.at(t), end = intro.dur;
   camera.position.copy(intro.pc.getPointAt(a)); intro.tc.getPoint(intro.pc.getUtoTmapping(a), _look);
   // the look point glides after its goal (a camera operator, not a robot); it catches up by the end
-  if(!intro.look) intro.look = _look.clone(); else intro.look.lerp(_look, Math.min(1, dt * (t > end - 1.5 ? 9 : 5)));
+  if(!intro.look) intro.look = _look.clone(); else intro.look.lerp(_look, Math.min(1, dt * (t > end - 1.2 ? 10 : 7)));
   camera.lookAt(intro.look); _look.copy(intro.look);
   // a little bank into the turns, like a camera on a crane (eases back to level)
   const yaw = Math.atan2(_look.x - camera.position.x, _look.z - camera.position.z);
   if(intro.yaw !== null && dt > 0){
     let dy = yaw - intro.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    const want = Math.max(-.09, Math.min(.09, dy / dt * .045)) * (camera.position.y < 6 ? 1 : 0);
-    intro.roll += (want - intro.roll) * Math.min(1, dt * 3);
+    const want = Math.max(-.09, Math.min(.09, dy / dt * .035)) * (camera.position.y < 6 ? 1 : 0);
+    intro.roll += (want - intro.roll) * Math.min(1, dt * 4);
   }
-  intro.yaw = yaw; camera.rotateZ(intro.roll * Math.max(0, Math.min(1, (end - t) / 1.2)));
+  intro.yaw = yaw; camera.rotateZ(intro.roll * Math.max(0, Math.min(1, (end - t) / 1)));
   // fov: 45 from above, 55 at the tree and on the way back, then into the walking fov at START
   const smooth = (a, b, x) => { const p = Math.min(1, Math.max(0, (x - a) / (b - a))); return p*p*(3 - 2*p); };
-  camera.fov = 45 + 10*smooth(0, 3.4, t) + (walkFov() - 55)*smooth(9.2, end, t); camera.updateProjectionMatrix();
+  camera.fov = 45 + 10*smooth(0, intro.treeT, t) + (walkFov() - 55)*smooth(intro.passT + .2, end, t); camera.updateProjectionMatrix();
   const h = Math.min(1, Math.max(0, (camera.position.y - EYE) / 30));   // fog follows the height: far when high, close inside
   scene.fog.near = 18 + 82*h; scene.fog.far = 70 + 190*h;
   walkOnly.visible = camera.position.y < CEIL - .4; snow.visible = !walkOnly.visible;
   // the letters fly in as the camera backs through the gap and fade at the end; room labels step aside meanwhile
   const tt = t - intro.passT;
-  if(intro.titled && tt > -.05) titleUpdate(tt, Math.min(1, Math.max(0, (end - t) / .7)));
+  for(const [at, name] of [[0, 'wind'], [intro.treeT - .2, 'bells'], [intro.passT - .5, 'title']]) if(t >= at && !intro.heard.has(name)){ intro.heard.add(name); sfx(name); }
+  if(intro.titled && tt > -.05) titleUpdate(tt * 1.5, Math.min(1, Math.max(0, (end - t) / .6)));
   else TITLE.g.visible = false;
-  labelRenderer.domElement.style.opacity = String(Math.max(1 - smooth(0, intro.treeT, t), smooth(end - .8, end, t)));
+  labelRenderer.domElement.style.opacity = String(Math.max(1 - smooth(0, intro.treeT*.7, t), smooth(end - .3, end, t)));
   if(intro.t >= end) endIntro();
 }
 function endIntro(){
-  if(!intro) return; const { end, endYaw } = intro; intro = null; skipBtn.hidden = true;
+  if(!intro) return; const { end, endYaw } = intro; intro = null; mapFrame.classList.remove('intro');
   TITLE.g.visible = false; labelRenderer.domElement.style.opacity = '';
   player.pos.copy(end || START); player.yaw = endYaw ?? -Math.PI/2; player.pitch = -.06;
   setMode('walk');
   if(huntPending){ huntPending = false; Quiz && Quiz.panel(); }
 }
-skipBtn.addEventListener('click', endIntro);
 
 /* --- picking: zones + floor --- */
 const pickers = [];
@@ -1127,8 +1153,7 @@ function edgeFrom(e){
 renderer.domElement.addEventListener('pointerleave', ()=>{ edge.x = 0; });
 let turnTo = null;      // tap / click: turn smoothly toward that spot
 renderer.domElement.addEventListener('pointerdown', e=>{
-  if(mode==='intro'){ endIntro(); return; }
-  if(down) return;                                 // one finger looks; a second finger is ignored
+  if(mode==='intro' || down) return;                                 // one finger looks; a second finger is ignored
   down = { id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, moved:0 }; try { renderer.domElement.setPointerCapture(e.pointerId); } catch(_){}
 });
 renderer.domElement.addEventListener('pointermove', e=>{
@@ -1184,7 +1209,7 @@ mapFrame.addEventListener('keydown', e=>{
   }
   if(talkKey(k)){ e.preventDefault(); return; }   // talking to someone (T / Enter, 1-3, Esc)
   if(k==='escape' && mapFrame.classList.contains('full')){ setFull(false); return; }
-  if(mode==='intro'){ if(NAV.includes(k) || k===' ' || k==='enter'){ e.preventDefault(); endIntro(); } return; }
+  if(mode==='intro'){ if(NAV.includes(k) || k===' ' || k==='enter') e.preventDefault(); return; }
   if(NAV.includes(k)){ e.preventDefault(); keys.add(k); if(k!=='shift') walkTo=null; fly=null; }
 });
 mapFrame.addEventListener('keyup', e=>keys.delete(e.key.toLowerCase()));
@@ -1198,13 +1223,31 @@ const joy = { x:0, y:0, on:false };
     if(m > 1){ x/=m; y/=m; }
     joy.x = m < .15 ? 0 : x; joy.y = m < .15 ? 0 : y;
     knob.style.transform = `translate(${x*R*.6}px, ${y*R*.6}px)`; };
-  joyEl.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); if(mode==='intro') endIntro(); joyId = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch(_){} joy.on = true; walkTo = null; move(e); });
+  joyEl.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); if(mode==='intro') return; joyId = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch(_){} joy.on = true; walkTo = null; move(e); });
   joyEl.addEventListener('pointermove', e=>{ if(e.pointerId===joyId) move(e); });
   joy.reset = ()=>{ joyId = null; joy.on = false; joy.x = joy.y = 0; knob.style.transform = ''; };
   ['pointerup','pointercancel'].forEach(ev=>joyEl.addEventListener(ev, e=>{ if(e.pointerId===joyId) joy.reset(); }));
 }
 
 const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _off = new THREE.Vector3();
+// footsteps: one every .8 m really walked (not while gliding to a room)
+const stepAt = { x:0, z:0, d:0 };
+function stepSound(){
+  const d = Math.hypot(player.pos.x - stepAt.x, player.pos.z - stepAt.z); stepAt.x = player.pos.x; stepAt.z = player.pos.z;
+  if((walkTo && walkTo.teleport) || d > .8) return;
+  if((stepAt.d += d) > .8){ stepAt.d = 0; sfx('step'); }
+}
+// sounds of the places near you: glasses in the bar, water in the washrooms, snoring at the bean bags. Quiet while someone talks.
+const nextSound = { clink:0, water:0, snore:0 };
+function placeSounds(t){
+  if(mode !== 'walk' || convo || (Quiz && Quiz.isOpen())) return;
+  const p = player.pos, far = (b, m) => 1 - Math.hypot(Math.max(0, Math.abs(p.x - b.c.x) - b.sx/2), Math.max(0, Math.abs(p.z - b.c.z) - b.sz/2)) / m;   // 1 inside, 0 m metres away
+  const play = (name, k, gap) => { if(k > 0 && t > nextSound[name]){ nextSound[name] = t + gap; sfx(name, k*k); } };
+  play('clink', far(zb('bar'), 3), 2 + Math.random()*4);
+  play('water', Math.max(far(zb('washM'), 2.5), far(zb('washF'), 2.5)), 5 + Math.random()*4);
+  let s = 0; for(const b of buddies) if(b.kind === 'sleep' && b.g.visible) s = Math.max(s, 1 - Math.hypot(p.x - b.g.position.x, p.z - b.g.position.z) / 7);
+  play('snore', s, 3.6);
+}
 function walkUpdate(dt){
   // keyboard
   const run = keys.has('shift') ? RUN : WALK;
@@ -1239,6 +1282,7 @@ function walkUpdate(dt){
       else if(!step(dx/d*Math.min(d, WALK*1.4*dt), dz/d*Math.min(d, WALK*1.4*dt))) walkTo = null;   // bumped into a wall
     }
   }
+  stepSound();
   quizProximity();
   applyWalkCamera();
   const where = zoneAt(player.pos.x, player.pos.z);
@@ -1270,7 +1314,9 @@ function applyLabelText(){
   const narrow = host.clientWidth < 600;
   labelObjs.forEach(L=>{ const d = L.el.dataset; if(!d.full) return; const txt = narrow ? d.short : d.full; if(L.el.textContent !== txt){ L.el.textContent = txt; L.w = 0; } });
 }
+const SHOW_LABELS = false;   // the floating room names (VIP ROOM 2, XMAS TREE...) are off on purpose; true = back
 function updateLabels(){
+  if(!SHOW_LABELS){ labelObjs.forEach(L=>{ L.o.visible = false; }); return; }
   const W = host.clientWidth, H = host.clientHeight, walking = mode==='walk', items = [];
   for(const L of labelObjs){
     L.o.getWorldPosition(_lp);
@@ -1583,7 +1629,8 @@ const TRIO = {
   PH:[0, 2.1, 4.2],                                       // their own step / dance timing: a third of a stride apart
 };
 const trio = { m:[], i:0, state:'idle', until:0, path:null, pi:0, pos:new THREE.Vector3(), yaw:0, wide:1, trail:[], clip:null };
-{
+const TRIO_ON = false;   // taken out on 16 Dec (not wanted): no trio, no bench, extra-trio*.glb not loaded; true brings them back
+if(TRIO_ON){
   // their bench: three seats, nobody else uses it
   const B = new THREE.Group(); B.position.copy(toW(...TRIO.bench)); B.rotation.y = TRIO.benchYaw; scene.add(B);
   const wood = mat(0x6B4A2E, { roughness:.6 }), steel = mat(0x2A2A30, { metalness:.6, roughness:.4 });
@@ -1690,7 +1737,7 @@ function buddiesUpdate(t, dt){
 // the washroom gag: jump, turn away, cover up, blush, "Occupied!", and the player gets nudged back out
 function washUpdate(b, t, dt){
   const inside = mode === 'walk' && Math.abs(player.pos.x-b.box.c.x) < b.box.sx/2 && Math.abs(player.pos.z-b.box.c.z) < b.box.sz/2;
-  if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🙈 Occupied! Knock first!'); }
+  if(inside && !b.shy){ b.shy = t; b.nudged = false; b.bubble.visible = true; b.cheeks.visible = true; toast('🙈 Occupied! Knock first!'); sfx('flush'); }
   if(b.seated){   // on the toilet: stays seated; when you walk in she covers up and shoos you out
     // the real sitting clip puts the hips .25 behind its feet and .48 up: shift so they rest on the seat
     b.g.rotation.y = 0; b.g.position.set(b.seat.x, b.real ? .1 : .48 - HIP_Y*b.g.scale.y, b.seat.z - (b.real ? .27 : 0)); b.up.position.y = HIP_Y; b.up.rotation.set(b.shy ? .25 : 0, 0, 0);
@@ -1754,8 +1801,8 @@ const HOME_SLOTS = (()=>{
     // at the buffet counter with a plate (same spots as the buffet trip), spread along the counter
     buffet: [.12, .32, .52, .72, .92].map(f=>({ pos:new THREE.Vector3(dn.c.x - dn.sx/2 + padL + (dn.sx-padL)*f, 0, dn.c.z - dn.sz/2 + 1.55), yaw:0 })),
     karaoke: KARAOKE.singers.map(([x,y],k)=>({ pos:toW(x,y).setY(0), yaw:Math.PI/2 + (k ? -.3 : .3) })),   // the Mic Tysons, by the JBL
-    // VIP 2's office chair (the vip builder: desk on the left wall .55 in, chair .75 from it), facing the desk and its laptop
-    vip2: [{ pos:new THREE.Vector3(zb('vip2').c.x - zb('vip2').sx/2 + 1.12, 0, zb('vip2').c.z + .5), yaw:Math.PI/2, sit:true, desk:true }]
+    // an office chair in VIP 2-4 (the vip builder: desk on the left wall .55 in, chair .75 from it), facing the desk and its laptop
+    ...Object.fromEntries(['vip2','vip3','vip4'].map(v=>{ const z = zb(v); return [v, [{ pos:new THREE.Vector3(z.c.x - z.sx/2 + 1.12, 0, z.c.z + .5), yaw:Math.PI/2, sit:true, desk:true }]]; }))
   };
 })();
 
@@ -1990,29 +2037,34 @@ function poseAct(c, act, t, talking){
 
 /* --- per frame --- */
 /* --- real-looking people: Blender + MakeHuman (MPFB) models in people/models/<name>.glb, Draco-compressed.
-   boss.glb also carries the shared animation clips (MP_*); every model has the same bone names (game rig), so
-   one set of clips drives everybody. Loaded once the map is on screen; needs a web server (file:// keeps the
+   clips.glb carries the shared animation clips (MP_*) on a bare skeleton (no mesh); every model has the same bone
+   names (game rig), so one set of clips drives everybody. Kept apart from any person's model so a rebuild in
+   Blender can't break everyone's moves. Loaded once the map is on screen; needs a web server (file:// keeps the
    cartoon people), and anyone whose model fails to load stays a cartoon. --- */
 const REAL_CLIP = { walk:'MP_Walk', walkFormal:'MP_WalkFormal', idle:'MP_Idle', talk:'MP_Talk', dance:'MP_Dance', sit:'MP_Sit', sitTalk:'MP_SitTalk', interact:'MP_Interact' };
 let realState = 'idle';   // idle -> loading -> done
 // the party characters that have a real-looking model in people/models/<name>.glb; add a name here after building its model.
 // Everyone else (the rest of the team from the photo, added 15 Dec) stays a cartoon on High too.
 const REAL_MODELS = new Set(['BOSS','Thilina','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana',
-  'Shamendra','Eranga','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Payyagala','Prabash','Nomina',
-  'Navoda','Imandi','Bonani']);   // the DJ (Chanaka) and the sleepers (Sanduni, Shanada) are extras: extraFile
+  'Shamendra','Eranga','Gihan','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Payyagala','Prabash','Nomina',
+  'Navoda','Imandi','Bonani',
+  'Avantha','Chamith','GayanC','Haritha','Harshana','Pulasthi','Sampath','Thilanka','Thisara','Binuri','Harshani','Hashini','Maleesha','Sasvi','Wasana']);   // the DJ (Chanaka) and the sleepers (Sanduni, Shanada) are extras: extraFile
 async function loadRealPeople(){
   if(realState !== 'idle' || location.protocol === 'file:') return; realState = 'loading';
   try {
     const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
     const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'));
     const load = name => loader.loadAsync(`people/models/${name.toLowerCase()}.glb`).catch(()=>null);
-    const boss = await load('BOSS'); if(!boss || !boss.animations.length) return;
-    const clips = boss.animations, bossHip = restHip(boss.scene);
-    const order = [...chars].sort((a,b)=>(a.name === 'BOSS' ? -1 : b.name === 'BOSS' ? 1 : 0));
-    for(const c of order){ if(!REAL_MODELS.has(c.name)) continue;   // no model yet: stays a cartoon (and no 404)
-      const gl = c.name === 'BOSS' ? boss : await load(c.name); if(gl) attachReal(c, gl.scene, clips, bossHip); }
-    // then the extras: DJ, sleepers (named: <name>.glb), washroom people, the Trio (people/blender/extras.py, chanaka.py)
-    for(const b of buddies){ const f = extraFile(b); if(!f) continue; const gl = await load(f); if(gl) attachExtra(b, gl.scene, clips, bossHip); }
+    const anim = await load('clips'); if(!anim || !anim.animations.length) return;
+    const clips = anim.animations, bossHip = restHip(anim.scene);   // the hip height of the skeleton the clips were made on
+    // the rest: 4 downloads at a time (one by one was slow on mobile data: ~21 MB in all); each person changes from
+    // cartoon to real as soon as their model is in. The people first, then the extras: DJ, sleepers (named: <name>.glb),
+    // washroom people, the Trio (people/blender/extras.py, chanaka.py)
+    const jobs = [];
+    for(const c of chars){ if(REAL_MODELS.has(c.name)) jobs.push(() => load(c.name).then(gl => gl && attachReal(c, gl.scene, clips, bossHip))); }   // no model yet: stays a cartoon (and no 404)
+    for(const b of buddies){ const f = extraFile(b); if(f) jobs.push(() => load(f).then(gl => gl && attachExtra(b, gl.scene, clips, bossHip))); }
+    let next = 0; const lane = async () => { while(next < jobs.length){ const j = jobs[next++]; try { await j(); } catch(e){ console.warn('people model', e); } } };
+    await Promise.all([lane(), lane(), lane(), lane()]);
   } catch(e){ console.warn('people models', e); }
   finally { realState = 'done'; }
 }
@@ -2160,9 +2212,11 @@ function realUpdate(t, dt){
     const R = c.real; if(!R || c.hidden) continue;
     const at = c.state === 'home' ? c.home : (c.at || c.home), talking = c.talkUntil > t || c.withPlayer;
     let key = 'idle';
-    if(c.state === 'walk' && c.sitK <= 0) key = c.name === 'BOSS' ? 'walkFormal' : 'walk';
+    const stopped = c.state === 'walk' && (c.withPlayer || c === nearChar);   // stopped on the way for you
+    if(stopped) key = talking ? 'talk' : 'idle';
+    else if(c.state === 'walk' && c.sitK <= 0) key = c.name === 'BOSS' ? 'walkFormal' : 'walk';
     else if(c.sitK > .5) key = talking ? 'sitTalk' : 'sit';
-    else if(at.act === 'dance' || (at.act === 'sing' && !talking)) key = 'dance';
+    else if(!c.withPlayer && (at.act === 'dance' || (at.act === 'sing' && !talking))) key = 'dance';
     else if(at.act === 'meeting' || talking || at.act === 'visit' || at.act === 'chat') key = 'talk';
     realPlay(c, key);
     if(c.sitK > 0) c.b.g.position.y = 0;   // the sitting clip already lowers the hips
@@ -2194,6 +2248,9 @@ function charsUpdate(t, dt){
     if(c.state === 'walk'){
       // stand up first
       if(c.sitK > 0){ c.sitK = Math.max(0, c.sitK - dt*2.5); g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK; poseAct(c, c.at ? c.at.act : 'chat', t, false); continue; }
+      // you're in front of them (the talk prompt is up) or talking with them: they stop on the way and turn to you
+      if(c.withPlayer || c === nearChar){ g.rotation.y += angDiff(g.rotation.y, faceYaw(g.position, player.pos)) * Math.min(1, dt*6);
+        g.position.y = 0; c.glass.visible = c.plate.visible = c.laptop.visible = false; poseAct(c, 'chat', t, c.talkUntil > t); continue; }
       const tgt = c.path[c.pi]; _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*1.25;
       if(d <= stepL){ g.position.x = tgt.x; g.position.z = tgt.z; c.pi++;
         if(c.pi >= c.path.length){ const was = c.then; c.state = 'arrived'; c.at = c.dest; if(was === 'home'){ c.at = c.home; } arrive(c, t); } }
@@ -2211,14 +2268,14 @@ function charsUpdate(t, dt){
     if(!c.sitK && c.faceTo) yawT = faceYaw(g.position, c.faceTo.b.g.position);
     if(!c.sitK && c.facePlayer > t) yawT = faceYaw(g.position, player.pos);
     if(at.act !== 'dance' || c.faceTo || c.facePlayer > t) g.rotation.y += angDiff(g.rotation.y, yawT) * Math.min(1, dt*5);
-    poseAct(c, at.act === 'visit' ? 'chat' : at.act, t, c.talkUntil > t);
+    poseAct(c, at.act === 'visit' || (c.withPlayer && (at.act === 'dance' || at.act === 'sing')) ? 'chat' : at.act, t, c.talkUntil > t);   // talking with you: they stop dancing / singing
     if(c.sitK > 0) g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK;
     if(c.sitK && (c.faceTo || c.facePlayer > t)){ const tp = c.faceTo ? c.faceTo.b.g.position : player.pos; b.head.rotation.y = Math.max(-1, Math.min(1, angDiff(g.rotation.y, faceYaw(g.position, tp)))); }
     if(c.state === 'act' && t > c.until && !c.withPlayer) leave(c, t);
   }
 }
 // name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
-// Names are a guessing game: no tags over the heads, "Talk" without a name, "???" in the talk box. true = show them again.
+// Names are a guessing game: no tags over the heads, "Talk" without a name; the talk box does show the name (boxName). true = tags again.
 const SHOW_NAMES = false;
 function charLabels(){
   const walking = mode === 'walk';
@@ -2241,10 +2298,19 @@ const talkPrompt = document.getElementById('talk-prompt'), talkBox = document.ge
 const talkName = talkBox.querySelector('.talk-name'), talkText = talkBox.querySelector('.talk-text'), talkOpts = talkBox.querySelector('.talk-opts');
 let convo = null, nearChar = null;
 const tagName = c => !SHOW_NAMES ? '???' : c.name === 'BOSS' ? '👑 BOSS' : c.name;
+const boxName = c => c.name === 'BOSS' ? '👑 BOSS' : c.name;   // the talk box always says who you're talking to (since 16 Dec)
 const doingLine = c => { const a = (c.state === 'home' ? c.home : c.at || c.home).act; const L = CH_LINES.doing || {}; return pickOne(L[a] || L.chat || ['Party eka set! 🎄']); };
+/* Voices (made by tools/voices.ps1 from people/voice-lines.md): when someone says a line that has a recording, it plays.
+   index.json = { name: { "text on the screen": { f: file } } }; no file = the line is only text, as before. */
+let voiceIndex = {};
+fetch('assets/voice/index.json').then(r => r.ok ? r.json() : {}).then(j => { voiceIndex = j; }).catch(()=>{});
+function voicePlay(c, text){
+  stopVoice();
+  const v = (voiceIndex[c.name.toLowerCase()] || {})[text]; if(v) playVoice(`assets/voice/${v.f}?${v.h}`);
+}
 function talkSay(text, opts){
-  convo.full = text; convo.shown = 0; convo.opts = opts;
-  talkName.textContent = tagName(convo.c); talkText.textContent = ''; talkOpts.replaceChildren(); talkOpts.hidden = true;
+  convo.full = text; convo.shown = 0; convo.opts = opts; voicePlay(convo.c, text);
+  talkName.textContent = boxName(convo.c); talkText.textContent = ''; talkOpts.replaceChildren(); talkOpts.hidden = true;
 }
 function talkShowOpts(){
   talkOpts.replaceChildren(...convo.opts.map((o,i)=>{ const b = document.createElement('button'); b.type = 'button'; b.className = 'talk-opt';
@@ -2256,16 +2322,16 @@ function talkMenu(){   // what you can say back
   return [
     { label: R.joke || 'Ela machan! 😂', go: ()=>talkSay(pickOne([...c.def.lines, ...(CH_LINES.reply || [])]), talkMenu()) },
     { label: R.doing || 'Monada karanne?', go: ()=>talkSay(doingLine(c), talkMenu()) },
-    ...(c.def.does === 'sing' ? [{ label: R.mic || 'Mic eka poddak denna? 🎤', go: ()=>talkSay(pickOne(window.MIC_LINES || c.def.lines), talkMenu()) }] : []),   // never 🙃
+    ...(c.def.does === 'sing' ? [{ label: R.mic || 'Mic eka poddak denna? 🎤', go: ()=>{ sfx('feedback'); talkSay(pickOne(CH_LINES.mic || window.MIC_LINES || c.def.lines), talkMenu()); } }] : []),   // never 🙃
     { label: R.bye || 'Passe hambemu 👋', go: ()=>{ talkSay(pickOne(CH_LINES.bye || ['Hari, enjoy! 🎄']), []); convo.end = true; } }
   ];
 }
 function openTalk(c){
   convo = { c, end:false }; c.withPlayer = true; c.faceTo = null;
-  talkBox.hidden = false; talkPrompt.hidden = true;
+  talkBox.hidden = false; talkPrompt.hidden = true; sfx('pop');
   talkSay(pickOne(c.def.lines), talkMenu());
 }
-function closeTalk(){ if(!convo) return; convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
+function closeTalk(){ if(!convo) return; stopVoice(); convo.c.withPlayer = false; convo.c.facePlayer = 0; convo = null; talkBox.hidden = true; }
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
   if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
@@ -2279,7 +2345,7 @@ function talkUpdate(t, dt){
   const walking = mode === 'walk' && entered && !(Quiz && Quiz.isOpen());
   if(convo){
     const c = convo.c, d = Math.hypot(player.pos.x-c.b.g.position.x, player.pos.z-c.b.g.position.z);
-    if(!walking || d > 3.6 || c.hidden || c.state === 'walk'){ closeTalk(); return; }
+    if(!walking || d > 3.6 || c.hidden){ closeTalk(); return; }
     c.facePlayer = t + 1;
     if(convo.shown < convo.full.length){ convo.shown = Math.min(convo.full.length, convo.shown + dt*38); talkText.textContent = convo.full.slice(0, Math.floor(convo.shown)); c.talkUntil = t + .4; }
     else if(talkText.textContent.length !== convo.full.length){ talkText.textContent = convo.full; }
@@ -2290,7 +2356,7 @@ function talkUpdate(t, dt){
   nearChar = null;
   let best = 2.4;
   if(walking){
-    for(const c of chars){ if(c.hidden || c.state === 'walk') continue;
+    for(const c of chars){ if(c.hidden || (c.state === 'walk' && c.sitK > 0)) continue;   // walking people too: they stop for you
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
@@ -2362,7 +2428,8 @@ function buildQuizMarkers(){
     quizMarkers.push({ q, g, top, hit, pos, face, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
   });
   Quiz.onChange(refreshQuiz); refreshQuiz();
-  Quiz.hooks.onOpen  = ()=>{ keys.clear(); joy.reset(); walkTo = null; };
+  Quiz.hooks.onAnswer = ok => sfx(ok ? 'right' : 'wrong');
+  Quiz.hooks.onOpen  = ()=>{ if(Quiz.view() === 'q') sfx('paper'); keys.clear(); joy.reset(); walkTo = null; };
   Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
   quizHud.addEventListener('click', ()=>Quiz.panel());
 }
@@ -2436,12 +2503,14 @@ function onFullChange(){
   (f ? mapFrame : document.body).appendChild(toastEl);   // keep toasts visible in full screen
 }
 function setFull(on){
-  if(phoneMQ.matches || !mapFrame.requestFullscreen){
-    mapFrame.classList.toggle('full', on); document.documentElement.classList.toggle('map-open', on);
-    if(!on){ keys.clear(); setStartCard(true); startEl.classList.remove('hide'); }   // back in the page: card again, so swipes scroll the page
-    onFullChange();
-  } else if(on) mapFrame.requestFullscreen().catch(()=>{});
-  else if(document.fullscreenElement) document.exitFullscreen();
+  const overlay = () => { mapFrame.classList.toggle('full', on); document.documentElement.classList.toggle('map-open', on); onFullChange(); };
+  if(on){
+    if(phoneMQ.matches || !mapFrame.requestFullscreen) overlay();
+    else mapFrame.requestFullscreen().catch(overlay);   // refused by the browser: fill the window instead
+  } else if(mapFrame.classList.contains('full')){
+    if(phoneMQ.matches){ keys.clear(); setStartCard(true); startEl.classList.remove('hide'); }   // back in the page: card again, so swipes scroll the page
+    overlay();
+  } else if(document.fullscreenElement) document.exitFullscreen();
 }
 document.addEventListener('fullscreenchange', onFullChange);
 fullBtn.addEventListener('click', ()=>setFull(!isFull()));
@@ -2459,9 +2528,10 @@ function setStartCard(again){
 setStartCard(false);
 document.getElementById('start-walk').addEventListener('click', ()=>{
   startEl.classList.add('hide');
-  if(phoneMQ.matches) setFull(true);
+  if(!isFull()) setFull(true);   // the party always opens full screen (phones: overlay, computers: Fullscreen API)
   mapFrame.focus({preventScroll:true});
   if(entered) return;
+  sfxReady();
   entered = true; fpsWatch = { t:-1, n:0 };
   quizHud.hidden = !quizMarkers.length;
   setTimeout(()=>mapFrame.classList.add('help-seen'), 12000);   // controls help fades out after a while (comes back on hover)
@@ -2473,10 +2543,15 @@ document.getElementById('start-walk').addEventListener('click', ()=>{
 /* --- graphics quality: auto (device + frame rate) with a manual High / Low switch --- */
 const qualityBtn = document.getElementById('quality-btn');
 // Phones have no switch: they start on High tuned for phones (small pictures, no shadows, pixel ratio 1.5) and drop to
-// Low by themselves (remembered in 'mapQualityPhone') if the frame rate is too low or the GPU runs out of memory.
+// Low by themselves if the frame rate is too low (for this visit only, sessionStorage) or the GPU runs out of memory
+// (remembered for 12 hours: 'low@<time>' in 'mapQualityPhone2'; the old key kept phones on Low for good, so it is not read).
 let quality = null, manualQuality = false, fpsWatch = null;
-const QKEY = isTouch ? 'mapQualityPhone' : 'mapQuality';
-if(isTouch){ try { if(localStorage.getItem(QKEY) === 'low') quality = 'low'; } catch(e){} quality = quality || 'high'; }
+const QKEY = isTouch ? 'mapQualityPhone2' : 'mapQuality';
+if(isTouch){ try {
+  const v = localStorage.getItem(QKEY) || '', at = +v.split('@')[1] || 0;
+  if(v.startsWith('low') && Date.now() - at < 12 * 3600e3) quality = 'low';
+  if(sessionStorage.getItem(QKEY) === 'low') quality = 'low';
+} catch(e){} quality = quality || 'high'; }
 else try { const q = localStorage.getItem(QKEY); if(q==='high' || q==='low'){ quality = q; manualQuality = true; } } catch(e){}
 if(!quality){
   const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
@@ -2493,13 +2568,14 @@ function setQuality(q, manual){
   if(hi && mapSeen) loadRealPeople();   // real-looking people only on High (Low keeps the light cartoon people)
   scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate = true); });
   qualityBtn.innerHTML = `⚙ <span class="t">Graphics: </span>${hi ? 'High' : 'Low'}`;
-  if(manual || isTouch){ if(!isTouch) manualQuality = true; try { localStorage.setItem(QKEY, q); } catch(e){} }   // phones remember an automatic drop to Low
+  if(manual && !isTouch){ manualQuality = true; try { localStorage.setItem(QKEY, q); } catch(e){} }
+  if(isTouch){ try { sessionStorage.setItem(QKEY, q); } catch(e){} }   // phones: an automatic drop to Low lasts this visit only
   resize();
 }
 // the phone's GPU gave up (out of memory): remember Low and offer a reload instead of a frozen black map
 renderer.domElement.addEventListener('webglcontextlost', e=>{
   e.preventDefault();
-  try { localStorage.setItem(QKEY, 'low'); } catch(err){}
+  try { localStorage.setItem(QKEY, 'low@' + Date.now()); } catch(err){}
   toast('The 3D map was too heavy for this phone 😅 Reloading on Low graphics…');
   setTimeout(()=>location.reload(), 2500);
 });
@@ -2546,7 +2622,7 @@ function animate(){
   const dt = Math.min(clock.getDelta(), .1);       // no big jumps after scrolling away or switching tabs
   if(!mapVisible){ if(frameN % 30 === 0) djFeed(); frameN++; return; }
   frameN++;
-  if(frameN % 3 === 0) djFeed();
+  if(frameN % 3 === 0){ djFeed(); if(entered) placeSounds(clock.elapsedTime); }
   if(!entered && frameN % 3) return;               // behind the start card: ~20 fps is plenty
   const t = clock.elapsedTime;
   const beat = (Math.sin(t*8)+1)/2;
@@ -2572,6 +2648,8 @@ function animate(){
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
   // first seconds after entering: drop to Low graphics if this device can't keep up
+  // (not while the people's models are downloading and unpacking: that slows every device for a while)
+  if(fpsWatch && realState === 'loading'){ fpsWatch.t = -1; fpsWatch.n = 0; }
   if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
     if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;
       if(fps < (isTouch ? 24 : 40) && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }   // phones: a lower bar, they run fine at 30
