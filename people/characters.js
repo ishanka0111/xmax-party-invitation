@@ -168,7 +168,7 @@ const CHARACTERS = [
     extras:['watch'], hair:'short', beard:'short',
     home:'buffet', does:'eat',
     lines:['කන්න කලින් ෆොටෝ එකක් ගමු!📸'] },
-  { name:'Payyagala', gender:'m', build:'medium', age:'20-30',
+  { name:'Thiwanka', gender:'m', build:'medium', age:'20-30',
     top:'shirt', topColor:'#1D4ED8', sleeves:'short', tucked:false, pants:'denim',   // polo
     extras:['specs', 'watch'], hair:'short', beard:'full',
     home:'sitting', does:'chat',

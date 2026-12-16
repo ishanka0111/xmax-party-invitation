@@ -97,7 +97,11 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      The location label (`#map-where`) is hidden on purpose. Phones get a joystick (walk/strafe) + swipe to look. No click needed to turn on a computer: the mouse resting near
      the left / right edge turns the view (`edgeFrom`); a tap / click that is not a walkable floor spot turns you toward it (`turnTo`).
    - **map (bird's-eye):** MapControls, floor stays flat, tilt limited, target clamped to floor.
-   A start card ("Enter the party") covers the map until clicked (gives keyboard focus).
+   A start card ("Enter the party") covers the map until clicked (gives keyboard focus). Since 16 Dec the guest first picks
+   their own name on it (`me`, localStorage `map-me-v1`: type → up to 6 suggestions from `CHARACTERS`, also by `ALIAS`
+   (Amal → BOSS, Dushyantha → Duka, Gayan Chathuranga → GayanC); only a name from the list counts, "not you?" changes it;
+   "Enter" is refused until then). Their gender keeps them out of the other washroom (`noGo` in `step`, a toast); a quiz note
+   in that washroom opens from where they stand (`quizGo`). Payyagala was renamed Thiwanka on 16 Dec (model, voice, looks).
    - **IT Quiz Hunt:** two days only: round 1 Thu 17 Dec, round 2 Fri 18 Dec (closes 5 PM), 15 questions each.
      Questions + answers + schedule in `api/_quiz.js`. Engine/pop-ups = `Quiz` in `js/page.js` (waits on `Quiz.ready`).
      Online: `/api/quiz` (cards without answers, text only for open rounds), `/api/open` (speed-bonus timer), `/api/answer`

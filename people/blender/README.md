@@ -37,7 +37,7 @@ Still to do: AirPods, watch, necklace, ring (too small to see).
 `team.py` builds one person per run (set `NAME` / `X` at the top): the 12 men at the end of `chars.json` with `make`
 from `crew.py` (+ the `jeans.py` / `tops.py` steps for that one only; hair: Ishanka + Nomina `short01`, Janak `short04`,
 the rest `short02`), the 4 ladies from `ladies.json` with `woman` from `extras.py` (Bonani's bun: MPFB has no bun, so
-`ponytail01`). Beards (`BEARD` in `team.py`) and specs (Payyagala, Shanada, Imandi) come from `beards.py`, then it exports
+`ponytail01`). Beards (`BEARD` in `team.py`) and specs (Thiwanka, Shanada, Imandi) come from `beards.py`, then it exports
 `<name>.glb` (~0.5 MB). Chanaka is the DJ (`chanaka.py`) and got his full beard afterwards (`beard('Chanaka','full')`,
 re-exported like `exp2.py`). Sanduni + Shanada are the sleepers (the page loads them as extras by name); the others are
 in `REAL_MODELS` in `map/map.js`.

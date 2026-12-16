@@ -847,9 +847,12 @@ function buildColliders(){
 const blocked = (x,z) => Math.abs(x) > FLOOR_W/2-RADIUS || Math.abs(z) > FLOOR_D/2-RADIUS || colliders.some(c=>x>c.x0 && x<c.x1 && z>c.z0 && z<c.z1);
 function step(dx,dz){
   let moved = false;
-  const stuck = blocked(player.pos.x, player.pos.z);   // already inside something (a glide landed there): let them walk out
-  if(stuck || !blocked(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; }
-  if(stuck || !blocked(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; }
+  const no = (x, z) => blocked(x, z) || noGo(x, z);   // + the other gender's washroom (picked name)
+  const stuck = no(player.pos.x, player.pos.z);   // already inside something (a glide landed there): let them walk out
+  let hitNoGo = false;
+  if(stuck || !no(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; } else hitNoGo = noGo(player.pos.x+dx, player.pos.z);
+  if(stuck || !no(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; } else hitNoGo = hitNoGo || noGo(player.pos.x, player.pos.z+dz);
+  if(hitNoGo && performance.now() > noGoToast){ noGoToast = performance.now() + 4000; toast(me.gender === 'f' ? "🚹 That's the men's washroom!" : "🚺 Ladies only! Wrong washroom, machan 😅"); }
   return moved;
 }
 const yawTo = (from, to) => Math.atan2(-(to.x-from.x), -(to.z-from.z));
@@ -1234,7 +1237,7 @@ function walkPlayerTo(pos, talkWith){
 
 /* --- keyboard (when the map has focus) --- */
 mapFrame.tabIndex = 0;
-mapFrame.addEventListener('pointerenter', ()=>{ if(!isTouch) mapFrame.focus({preventScroll:true}); });
+mapFrame.addEventListener('pointerenter', ()=>{ if(!isTouch && document.activeElement?.id !== 'me-name') mapFrame.focus({preventScroll:true}); });   // not while typing your name
 const keys = new Set();
 const NAV = ['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift','q','e','+','=','-'];
 mapFrame.addEventListener('keydown', e=>{
@@ -2092,7 +2095,7 @@ let realState = 'idle';   // idle -> loading -> done
 // the party characters that have a real-looking model in people/models/<name>.glb; add a name here after building its model.
 // Everyone else (the rest of the team from the photo, added 15 Dec) stays a cartoon on High too.
 const REAL_MODELS = new Set(['BOSS','Thilina','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana',
-  'Shamendra','Eranga','Gihan','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Payyagala','Prabash','Nomina',
+  'Shamendra','Eranga','Gihan','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Thiwanka','Prabash','Nomina',
   'Navoda','Imandi','Bonani',
   'Avantha','Chamith','GayanC','Haritha','Harshana','Pulasthi','Sampath','Thilanka','Thisara','Binuri','Harshani','Hashini','Maleesha','Sasvi','Wasana']);   // the DJ (Chanaka) and the sleepers (Sanduni, Shanada) are extras: extraFile
 async function loadRealPeople(){
@@ -2533,6 +2536,8 @@ function quizGo(id){
   const m = quizMarkers.find(x=>x.q.id===id); if(!m) return;
   if(mode==='intro'){ huntPending = false; endIntro(); }
   if(mode==='walk' && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 4){ walkTo = null; Quiz.open(id); return; }
+  // a note in the washroom you may not walk into: no going in; it opens from where you are (the quiz stays fair)
+  if(noGoRoom() && m.q.spot && m.q.spot.startsWith(noGoRoom())){ walkTo = null; Quiz.open(id); return; }
   if(mode!=='walk') setMode('walk');
   const d = new THREE.Vector3(player.pos.x-m.pos.x, 0, player.pos.z-m.pos.z); if(d.lengthSq() < 1e-4) d.set(1,0,0); d.normalize();
   let st = null;   // a free spot near the card (towards the player first, then around it), so the card stays in view
@@ -2610,6 +2615,85 @@ function setStartCard(again){
   document.getElementById('start-walk').textContent = again ? '▶ Open the map' : '▶ Enter the party';
 }
 setStartCard(false);
+
+/* --- who are you? Before entering, the guest picks their own name from the party list (type → suggestions → pick one;
+   only a name from the list counts). Kept in localStorage; it sets which washroom they may walk into. --- */
+const ME_KEY = 'map-me-v1';
+const ALIAS = { BOSS:'Amal', Duka:'Dushyantha', GayanC:'Gayan Chathuranga' };   // also found when typing these
+const nameLabel = n => n === 'GayanC' ? 'Gayan C' : n;
+const PEOPLE = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).map(c => ({ name:c.name, gender:c.gender || 'm', label:nameLabel(c.name), alias:ALIAS[c.name] || '' }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+let me = null;
+try { const s = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); if(s && PEOPLE.some(p => p.name === s.name)) me = PEOPLE.find(p => p.name === s.name); } catch(e){}
+const startWalkBtn = document.getElementById('start-walk');
+const meBox = document.createElement('div'); meBox.className = 'me-pick';
+meBox.innerHTML = '<style>'
+  + '.me-pick{position:relative;margin:2px auto 14px;max-width:300px;text-align:left}'
+  + '.me-pick label{display:block;font:600 13px/1.3 Geist,system-ui,sans-serif;color:#FFC857;margin:0 0 6px;letter-spacing:.02em}'
+  + '.me-pick input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,200,87,.45);background:rgba(255,255,255,.07);color:#fff;font:500 16px Geist,system-ui,sans-serif;outline:none}'
+  + '.me-pick input:focus{border-color:#FFC857;box-shadow:0 0 0 3px rgba(255,200,87,.2)}'
+  + '.me-pick ul{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#1A1024;border:1px solid rgba(255,255,255,.14);border-radius:12px;z-index:20;max-height:220px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.5)}'
+  + '.me-pick li{padding:9px 12px;border-radius:8px;cursor:pointer;color:#fff;font:500 15px Geist,system-ui,sans-serif;display:flex;justify-content:space-between;gap:8px}'
+  + '.me-pick li small{opacity:.55;font-weight:400}'
+  + '.me-pick li[aria-selected=true],.me-pick li:hover{background:rgba(168,85,247,.35)}'
+  + '.me-pick .me-none{opacity:.6;cursor:default;background:none!important}'
+  + '.me-pick .me-hi{font:600 16px Geist,system-ui,sans-serif;color:#fff;text-align:center}'
+  + '.me-pick .me-hi button{margin-left:8px;background:none;border:0;color:#22D3EE;font:500 13px Geist,system-ui,sans-serif;cursor:pointer;text-decoration:underline}'
+  + '.me-pick.shake{animation:meShake .4s}@keyframes meShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}'
+  + '#start-walk[aria-disabled=true]{opacity:.45;filter:grayscale(.5)}'
+  + '</style><div class="me-ask"><label for="me-name">Who are you? Pick your name 👇</label>'
+  + '<input id="me-name" type="text" placeholder="Type your name…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="me-list">'
+  + '<ul id="me-list" role="listbox" hidden></ul></div><div class="me-hi" hidden></div>';
+startWalkBtn.before(meBox);
+const meInput = meBox.querySelector('input'), meList = meBox.querySelector('ul'), meAsk = meBox.querySelector('.me-ask'), meHi = meBox.querySelector('.me-hi');
+let meMatches = [], meIdx = 0;
+function meRender(){
+  meAsk.hidden = !!me; meHi.hidden = !me;
+  if(me){ meHi.innerHTML = ''; meHi.append(`Hi ${me.label} 👋`); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'not you?';
+    b.addEventListener('click', e=>{ e.stopPropagation(); me = null; try { localStorage.removeItem(ME_KEY); } catch(_){} meRender(); meInput.value = ''; meInput.focus(); }); meHi.append(b); }
+  startWalkBtn.setAttribute('aria-disabled', me ? 'false' : 'true');
+}
+function meSuggest(){
+  const q = meInput.value.trim().toLowerCase();
+  meMatches = !q ? [] : PEOPLE.map(p => { const a = p.label.toLowerCase(), b = p.alias.toLowerCase();
+    const r = a.startsWith(q) || b.startsWith(q) ? 0 : a.includes(q) || b.split(' ').some(w => w.startsWith(q)) ? 1 : 9; return [r, p]; })
+    .filter(x => x[0] < 9).sort((x, y) => x[0] - y[0]).slice(0, 6).map(x => x[1]);
+  meIdx = 0; meList.replaceChildren();
+  if(q && !meMatches.length){ const li = document.createElement('li'); li.className = 'me-none'; li.textContent = 'No one by that name on the list 🤔'; meList.append(li); }
+  meMatches.forEach((p, i) => { const li = document.createElement('li'); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === meIdx);
+    li.append(p.label); if(p.alias){ const s = document.createElement('small'); s.textContent = p.alias; li.append(s); }
+    li.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); mePick(p); }); meList.append(li); });
+  meList.hidden = !q; meInput.setAttribute('aria-expanded', String(!!q));
+}
+function mePick(p){
+  me = p; try { localStorage.setItem(ME_KEY, JSON.stringify({ name:p.name })); } catch(e){}
+  meList.hidden = true; meRender(); startWalkBtn.focus({ preventScroll:true });
+}
+meInput.addEventListener('input', meSuggest);
+meInput.addEventListener('keydown', e=>{
+  e.stopPropagation();   // typing W A S D T… must not walk or talk in the map
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(!meMatches.length) return; meIdx = (meIdx + (e.key === 'ArrowDown' ? 1 : -1) + meMatches.length) % meMatches.length;
+    [...meList.children].forEach((li, i) => li.setAttribute('aria-selected', i === meIdx)); }
+  else if(e.key === 'Enter'){ e.preventDefault(); if(meMatches[meIdx]) mePick(meMatches[meIdx]); }
+  else if(e.key === 'Escape'){ meList.hidden = true; }
+});
+meInput.addEventListener('keyup', e=>e.stopPropagation());
+meInput.addEventListener('blur', ()=>setTimeout(()=>{ meList.hidden = true; }, 150));
+['pointerdown', 'click'].forEach(ev => meBox.addEventListener(ev, e=>e.stopPropagation()));
+meRender();
+function askName(){ meBox.classList.remove('shake'); void meBox.offsetWidth; meBox.classList.add('shake'); meInput.focus({ preventScroll:true }); }
+// the washroom you may not walk into: men stay out of the ladies', ladies out of the men's
+const noGoRoom = () => !me ? null : me.gender === 'f' ? 'washM' : 'washF';
+let noGoToast = 0;
+function noGo(x, z){
+  const id = noGoRoom(); if(!id) return false;
+  const b = zb(id), m = RADIUS + .05;
+  return Math.abs(x - b.c.x) < b.sx/2 + m && Math.abs(z - b.c.z) < b.sz/2 + m;
+}
+
+startWalkBtn.addEventListener('click', e=>{
+  if(!me){ e.stopImmediatePropagation(); startEl.classList.remove('hide'); askName(); }   // pick your name first
+}, true);
 document.getElementById('start-walk').addEventListener('click', ()=>{
   startEl.classList.add('hide');
   if(!isFull()) setFull(true);   // the party always opens full screen (phones: overlay, computers: Fullscreen API)

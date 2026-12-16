@@ -11,8 +11,8 @@ HAIR.update({'Ishanka':'short01', 'Nomina':'short01', 'Janak':'short04'})
 exec(defs('extras.py', 'EXTRAS = ['), globals())
 exec(defs('beards.py', 'for n, k in BEARD.items()'), globals())
 BEARD.update({'Lakshan':'short', 'Lawan':'short', 'Janith':'short', 'Janak':'trim', 'Chanaka':'full', 'Ishanka':'trim',
-              'Manjula':'full', 'Thisanga':'short', 'Payyagala':'full', 'Prabash':'short', 'Shanada':'short', 'Nomina':'short'})
-SPECS = ['Payyagala', 'Shanada', 'Imandi']
+              'Manjula':'full', 'Thisanga':'short', 'Thiwanka':'full', 'Prabash':'short', 'Shanada':'short', 'Nomina':'short'})
+SPECS = ['Thiwanka', 'Shanada', 'Imandi']
 # 15 Dec: 8 of the first crew got new looks from the team photo (rebuilt with this script; remove the old .rig + children first)
 BEARD.update({'Varuna':'full', 'Sanjula':'trim', 'Suraj':'full', 'Anurudda':'full', 'Deshika':'full', 'Kalana':'full', 'Thusitha':'short', 'Dineth':'short'})
 SPECS += ['Thusitha', 'Dineth', 'Deshika']

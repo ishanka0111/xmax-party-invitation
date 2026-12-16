@@ -40,7 +40,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | ishanka | Ishanka | m |
 | manjula | Manjula | m |
 | thisanga | Thisanga | m |
-| payyagala | Payyagala (Janith) | m |
+| thiwanka | Thiwanka | m |
 | prabash | Prabash | m |
 | nomina | Nomina | m |
 | avantha | Avantha | m |
@@ -101,7 +101,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | ishanka-1 | Ishanka | Backup එකක් දාන්න තියනවා , ගිහින් එන්නම් | බැකප් එකක් දාන්න තියනවා , ගිහින් එන්නම් | like missed something and remember |
 | manjula-2 | Manjula | කොහොමද පාටි එක? සෙට් නේද? | කොහොමද පාටි එක? සෙට් නේද? <laugh> | warm, friendly |
 | thisanga-1 | Thisanga | කන්න කලින් ෆොටෝ එකක් ගමු!📸 | කන්න කලින් ෆොටෝ එකක් ගමු! | excited |
-| payyagala-1 | Payyagala (Janith) | Machan, කෑම දෙන්නෙ කීයටද?🤫 | කෑම දෙන්නෙ කීයටද? | sneaky whisper |
+| thiwanka-1 | Thiwanka | Machan, කෑම දෙන්නෙ කීයටද?🤫 | කෑම දෙන්නෙ කීයටද? | sneaky whisper |
 | prabash-1 | Prabash | හලෝ මචන්, මන් බොන්නෙ නෑ බන්. 😄 | හලෝ මචන්, මන් බොන්නෙ නෑ බන්. | cheeky, happy |
 | nomina-1 | Nomina | කෝප්පයක් ගහමුද අයියේ! | කෝප්පයක් ගහමුද අයියේ! | excited |
 
