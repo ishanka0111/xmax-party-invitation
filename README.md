@@ -69,3 +69,7 @@ One-time setup:
   but never stored). On Vercel preview deployments `?quiz=preview` needs no key.
 - Picking winners: the leaderboard on the site, or the Upstash console (`lb` = points, `names` = names).
 - After the party: delete the Upstash database.
+
+## Quiz secrets
+
+The repo is public, so the questions and answers of round 2 are locked in `api/_secret.js`. `tools\secret.ps1` makes it from `tools/quiz-secret.json` (not in the repo) and puts the key in the clipboard the first time. In Vercel: Settings > Environment Variables > `QUIZ_SECRET_KEY`, then deploy. `/api/quiz` shows `"locked":true` when the key is missing or wrong.

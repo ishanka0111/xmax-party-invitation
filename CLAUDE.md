@@ -119,6 +119,14 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (not through walls in walk mode), `quizProximity` sets `nearNote` when you stand in front of one looking at it: the
      talk prompt then says "📝 Read the note" (T / Enter / tap opens it; nothing opens by itself), `quizGo` glides to a stand
      spot in front of it. Answered notes disappear. The progress panel only hints the room (no "go" button).
+   - **Challenges** (17 Dec): **mix puzzles** = two photos in 12 pieces (`QUIZ_PUZZLES`, `quizShuffle` in `api/_quiz.js`; `assets/opt/puzzle-1/2.jpg`, also WebGL pictures),
+     in a frame on a coffee table of the sitting area (`puzBoard`, `puzNow`, `buildPuzzles`, `paintPuzzle`; in `quizMarkers` with `puz:true`); the **newspaper** "නත්තල් පුවත්" lies on another one (`paper` in page.js: the news, no scores on purpose), `puzzleCard` in page.js, `/api/puzzle` replays the swaps;
+     100 points each, no time limit; pz1 from Thu, pz2 from Fri (`opens`). **X2** = round 2, 5 questions (`double` of the round): `betCard` asks before the question shows, `/api/open` stores the bet (`|2`), right = the
+     points twice, wrong = minus, never below 0 in all. Every round 2 question = 150 points (`points` of the round); easy / medium / hard is never shown on purpose. **Round 2's places are mixed per player** (`quizSpots`; the map re-places the notes: `placeNotes`). Golden notes (10:30 AM, 2:00 PM): only announced so far.
+   - **Secrets** (17 Dec, the repo is public): round 2's questions + answers (and the golden notes) are NOT in `api/_quiz.js` (only id, place, topic): they live in
+     `tools/quiz-secret.json` (gitignored, only on Ishanka's computer; never commit or paste it), `tools/secret.ps1` locks them into `api/_secret.js`, `unlock` in `api/_lib.js` opens it
+     with `QUIZ_SECRET_KEY` (Vercel env; same key in the Windows user variable). After changing a question: run the script, commit `_secret.js`. `/api/quiz` says `locked:true` if the key is missing / wrong.
+     Offline (local server) round 2 has no questions. Old versions are still in the git history.
    - **Decor** (decor kit before `builders`): `put()` collects small repeated items (glasses, plates, vases + flowers, plants,
      balloons) and `flushInstances()` draws each kind as one InstancedMesh. Pictures, the December 2026 calendar and rugs are
      canvas textures (no image files). Washrooms have tiles, toilets in stalls, sinks + mirrors; each has an open double door (blue / pink), six funny signs on the outer wall beside it (`toiletRules` gents, `ladiesSigns` ladies: canvases), with its two quiz notes (`wash?-mirror1..2`) under them. Five small "no ..." signs (`banSigns`, drawn on a canvas) are a sticker on the glass of the left entrance door leaf. Plants are solid (`decorColliders`).
@@ -176,7 +184,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      SpotLights only on High via `decorLights`).
    - **T-Aunty** (`Aunty`, since 17 Dec; characters.js home / does `tea`, `guest:false` = not in the "Who are you?" list, nobody plays as her): 5 feet, dark skin,
      bun, blouse + long skirt, goes from person to person all night with a tea tray (`tripFor`, `leave`; `teaTray`, `trayArms`, `trayUpdate`). Talk to her and
-     she makes a scene: the cups rattle, people near her turn to look (`teaScene`). Model: `people/blender/aunty.py` (background Blender, no scene needed).
+     she makes a scene: the cups rattle, people near her turn to look (`teaScene`). Passing near you she tells when the golden note comes (`TEA_NEWS`, `teaNewsUpdate`: a bubble + voice aunty-2 / -3). Model: `people/blender/aunty.py` (background Blender, no scene needed).
    - **Karaoke corner / the Mic Tysons** (`KARAOKE`, `jbl`, `speakerUpdate`): a JBL-style party speaker (light rings pulse) on the left
      edge of the dance floor. Dineth and Eranga are normal party characters (own trips, chats, talk) whose home is here
      (`HOME_SLOTS.karaoke`, `does:'sing'`): at home they sing with a mic at the mouth (cartoon: `c.mic` prop + `poseAct` sing;
@@ -237,7 +245,7 @@ desk height (0.85–1.35 m). Outside each window stands a backdrop with the real
 sources in `assets/view/`; the hall pictures hang on the partition; the only photo textures in the
 scene; walk mode only), graded on a canvas into a golden-hour evening. Nothing hangs on those walls (the bar's picture
 is on its front wall, VIP 2's on its right wall, the dinner room's on its front wall) except the dinner room's wreath. The party is a golden-hour evening: warm hemisphere light, a low orange sun (`key`) from the
-street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway (bird's-eye only, `entSky`). In walk mode the doorway opens to a small lift lobby (`LOBBY`, since 17 Dec: the office is on the 3rd floor): steel lift doors, "3rd FLOOR" signs, glass with the street view; guests can walk out to the lift with the keys / joystick (`inLobby`), the map people never go there. The entrance door leaves are
+street side, a dusk background (0x160B14) and a sunset sky in the entrance doorway (bird's-eye only, `entSky`). In walk mode the doorway opens to a small lift lobby (`LOBBY`, since 17 Dec: the office is on the 3rd floor): steel lift doors, "3rd FLOOR" signs, glass with the street view; on its left wall a poster with the specials of the party day and a countdown (`POSTER`, `SPECIALS` + `Quiz.news` in page.js; tap = read it); guests can walk out to the lift with the keys / joystick (`inLobby`), the map people never go there. The entrance door leaves are
 frosted glass with an aluminium frame (built after `frostedGlass`).
 `ROUTES` = guest walking paths (moving gold arrows; taken out on 17 Dec: `ROUTES_ON = false`). Quiz marker spots (`SPOTS`) and hall decor positions are in plan px too:
 move them with the rooms. Each `type` has a builder in `builders` (vip, dining, bar, sitting, dance, dj, resting, wash).

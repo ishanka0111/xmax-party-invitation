@@ -132,6 +132,8 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | thisara-1 | Thisara | Merge conflict එකක් ඇවිල්ලා, පස්සේ බලමු! | මර්ජ් කන්ෆ්ලික්ට් එකක් ඇවිල්ලා, පස්සේ බලමු! | careless, laughing |
 | wasana-1 | Wasana | කවුද මගේ පුටුව ගත්තේ? 🤨 | කවුද මගේ පුටුව ගත්තේ? | suspicious, dramatic |
 | aunty-1 | T-Aunty | කුණු හැමතැනම දාන්න එපා, මට අතුගාන්න එපා වෙනවා! 😤 | කුණු හැමතැනම දාන්න එපා! <short pause> මට අතුගාන්න එපා වෙනවා! | The office tea lady making a big scene: loud, fed up, very dramatic, scolding everyone in the room like a mother, funny not cruel |
+| aunty-2 | T-Aunty (අද) | හෙට රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න! | හෙට රන් පාට කොලයක් එනවලු ළමයෝ! <short pause> ලෑස්ති වෙන්න! | The office tea lady spreading hot gossip while walking past with the tea tray: excited, loud, motherly, a little secretive, funny |
+| aunty-3 | T-Aunty (සිකුරාදා) | අද රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න! | අද රන් පාට කොලයක් එනවලු ළමයෝ! <short pause> ලෑස්ති වෙන්න! | The office tea lady spreading hot gossip while walking past with the tea tray: excited, loud, motherly, a little secretive, funny |
 | chamodh-1 | Chamodh (hoda) | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | warm, generous, proud host from the south |
 
 ## 1c. ඔයාගේ double එක (3D map)

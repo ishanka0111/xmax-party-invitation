@@ -9,6 +9,8 @@
    vip1-tv; pictures: vip2-art..vip5-art, buffet-wreath, buffet-art1..2, bar-art, hall-art1..3, resting-art1..3;
    calendars: buffet-calendar, hall-calendar, resting-calendar; washM-mirror1..2, washF-mirror1..2 (under the signs by the washroom doors).
    (Flat cards on tables / chairs also work: vip1-table, vip1-chair, buffet-chair4, bar-stool2, washM-sink1…)
+   Round 2: only the places are here. Its questions and answers are in tools/quiz-secret.json (only on Ishanka's computer, the repo is
+   public), locked into api/_secret.js by tools/secret.ps1; the server opens it with QUIZ_SECRET_KEY.
    Keep every question on its own spot.
    id must stay unique and never change once the round is open (scores are stored by id).
    level = easy | medium | hard, 4 options and the index (0–3) of the right one.
@@ -19,7 +21,7 @@ globalThis.QUIZ_CONFIG = {
   // each round unlocks at 00:00 Sri Lanka time on its date; round 1 stays playable on the 18th too
   rounds: [
     { n:1, opens:'2026-12-17', name:'Thursday' },
-    { n:2, opens:'2026-12-18', name:'Party day' }
+    { n:2, opens:'2026-12-18', name:'Party day', points:150, double:5 }   // points = the same for every question of the round (else by level, below; the level is never shown). double = how many questions a player may bet on (x2 when right, minus the points when wrong)
   ],
   closes: '2026-12-18T17:00:00+05:30',      // leaderboard closes, winners announced at the party
   points: { easy:100, medium:200, hard:300 },
@@ -90,67 +92,40 @@ globalThis.QUIZ_QUESTIONS = [
     note:'මයික් එක ඉල්ලන්න එපා. ඒක දැනටමත් එයාලා එක්ක යාලුයි.' },
 
   /* ========== Round 2 · Fri 18 Dec (party day) ========== */
-  { id:'r3q1', round:2, spot:'vip2-laptop', level:'easy', topic:'කවුද කිව්වේ?',
-    q:'"ළමයි, අයිස්ක්‍රීම් කමුද අද?" අහන්නේ කවුද?',
-    options:['වාසනා','බිනුරි','හෂිනි','මලීෂා'], answer:1,
-    note:'උත්තරේ හැමදාම එකයි: ඔව්!' },
-  { id:'r3q2', round:2, spot:'vip4-laptop', level:'medium', topic:'දැන්වීමක්',
-    q:'ලක්ෂාන්ගේ "මුදල් ගෙවූ ප්‍රචාරණය" මොකටද?',
-    options:['බාර් එකකට','කාර් සේල් එකකට','වයිෆ්ගේ සැලෝන් එකට','කොත්තු කඩේකට'], answer:2,
-    note:'මේ ප්‍රශ්නයත් ප්‍රචාරණයක්. ලක්ෂාන්, බිල එවන්නම්.' },
-  { id:'r3q3', round:2, spot:'vip1-tv', level:'easy', topic:'කවුද කිව්වේ?',
-    q:'"ඔච්චර බොන්න එපා යකෝ! මැරෙයි" කියන පාටියේ සෞඛ්‍ය ඇමති කවුද?',
-    options:['ඩුකා','වරුණ','නොමින','එරංග'], answer:0,
-    note:'ගෙදරට දාලා එන්නත් ලෑස්තියි. නියම මිනිහා!' },
-  { id:'r3q4', round:2, spot:'bar-laptop', level:'medium', topic:'අභිරහස',
-    q:'පාටිය මැද්දෙන් ඉෂංක මාරු වෙන්න හදන්නේ මොන හේතුව කියලද?',
-    options:['අම්මා කතා කළා','බස් එක යනවා','බඩ රිදෙනවා','Backup එකක් දාන්න තියෙනවා'], answer:3,
-    note:'Backup එකකට පැය තුනක්? අපිත් IT එකේ මචං.' },
-  { id:'r3q5', round:2, spot:'sitting-laptop2', level:'medium', topic:'අභිරහස',
-    q:'ප්‍රසන්ට අද බොන්න බැරි ඇයි?',
-    options:['බෙහෙත් බොනවා','දෝණිව හම්බෙන්න යන්න ඕන','බොස් බලනවා','බෝතල් ඉවරයි'], answer:1,
-    note:'තාත්තලා අතරේ රජෙක්. 👑' },
-  { id:'r4q1', round:2, spot:'vip3-art', level:'easy', topic:'හිස්තැන පුරවන්න',
-    q:'"මන් … ගාලා lap එක අරන් එන්නම්." සංජුලගේ speed එක මොකක්ද?',
-    options:['දඩස්','හෙමින්','හුචුස්','චොක්ලට්'], answer:2,
-    note:'හුචුස් කියන්නේ ආලෝකයේ වේගයටත් ටිකක් වැඩියි.' },
-  { id:'r4q2', round:2, spot:'vip5-art', level:'medium', topic:'කවුද මේ?',
-    q:'ගිටාර් එක ගහලා පොඩි සින්දුවක් කියන්න හදන්නේ කවුද?',
-    options:['තිළංක','අවන්ත','ප්‍රබාශ්','තිසර'], answer:0,
-    note:'පොඩි සින්දුවක් කිව්වට පැය දෙකක් යයි.' },
-  { id:'r4q3', round:2, spot:'buffet-calendar', level:'hard', topic:'කවුද කිව්වේ?',
-    q:'"කේස් එකක් නම් කියපන්, අල්ලගෙන ගහමු" කියන පාටියේ ආරක්ෂක අංශය කවුද?',
-    options:['ජනිත්','ලවන්','නොමින','චමෝද්'], answer:3,
-    note:'මේ අනිත් චමෝද්. හොඳ චමෝද් VIP 5 එකේ ඉන්නවා!' },
-  { id:'r4q4', round:2, spot:'buffet-art2', level:'medium', topic:'කවුද කිව්වේ?',
-    q:'"කෙල්ලෙක් සෙට් කරලා දියන්කෝ මට" කියලා පාටියේ හැමෝටම application දාන්නේ කවුද?',
-    options:['ගිහාන්','සුරාජ්','ලවන්','ප්‍රබාශ්'], answer:1,
-    note:'CV එක ලෑස්තියි. Interview එක dance floor එකේ.' },
-  { id:'r4q5', round:2, spot:'hall-art2', level:'easy', topic:'අපරාධ විමර්ශනය',
-    q:'වාසනාගේ නැති වුණේ මොකක්ද?',
-    options:['ෆෝන් එක','බිරියානි එක','පුටුව','හිත'], answer:2,
-    note:'ඒ පුටුවේ ඉඳගෙන මේක කියවනවා නම්, දැන්ම නැගිටින්න.' },
-  { id:'r6q1', round:2, spot:'hall-calendar', level:'easy', topic:'හිස්තැන පුරවන්න',
-    q:'මලීෂාට අනුව ඒක bug එකක් නෙවෙයි, ඒක…',
-    options:['අලුත් feature එකක්','හෙට වැඩක්','QA ලාගේ වැරැද්දක්','නත්තල් තෑග්ගක්'], answer:0,
-    note:'හැම developer කෙනෙක්ම කියන පරණම බොරුව.' },
-  { id:'r6q2', round:2, spot:'bar-art', level:'easy', topic:'අභිරහස',
-    q:'කන්න කලින් තිසංගට අනිවාර්යයෙන්ම ඕන මොකක්ද?',
-    options:['අත හෝදන්න','ලුණු ටිකක්','දෙවෙනි පිඟානක්','ෆොටෝ එකක්'], answer:3,
-    note:'කැමරාව කන්නේ ඉස්සෙල්ලා. අපි කන්නේ නිවුණට පස්සේ.' },
-  { id:'r6q3', round:2, spot:'resting-art3', level:'hard', topic:'කවුද කිව්වේ?',
-    q:'"පඩි මදි බන්" කිය කියා අලුත් business idea එකක් අරන් එන්නේ කවුද?',
-    options:['ලවන්','තුසිත','ජනිත්','හරිත'], answer:1,
-    note:'Idea එක පොඩියි, ණය ඉල්ලන ගාණ ලොකුයි.' },
-  { id:'r6q4', round:2, spot:'washM-mirror2', level:'medium', topic:'අභිරහස',
-    q:'"සුරේ පොඟවලා" අනුරුද්ධ ආයේ එන්නේ කවදද?',
-    options:['විනාඩි පහකින්','අවුරුද්දට','සඳුදා උදේට','කවදාවත් නෑ'], answer:2,
-    note:'සඳුදා standup එකට camera off.' },
-  { id:'r6q5', round:2, spot:'washF-mirror1', level:'easy', topic:'Dress code',
-    q:'අද පාටියේ dress code එකේ පාට තුන මොනවද?',
-    options:['රතු, කළු, කොළ','නිල්, සුදු, කහ','රෝස, දම්, නිල්','සරමයි බැනියමයි'], answer:0,
-    note:'රතු, කළු, කොළ. සවස 6:30ට හම්බෙමු! 🎄' }
+  { id:'r3q1', round:2, spot:'vip2-laptop', level:'easy', topic:'කවුද කිව්වේ?' },
+  { id:'r3q2', round:2, spot:'vip4-laptop', level:'medium', topic:'දැන්වීමක්' },
+  { id:'r3q3', round:2, spot:'vip1-tv', level:'easy', topic:'කවුද කිව්වේ?' },
+  { id:'r3q4', round:2, spot:'bar-laptop', level:'medium', topic:'අභිරහස' },
+  { id:'r3q5', round:2, spot:'sitting-laptop2', level:'medium', topic:'අභිරහස' },
+  { id:'r4q1', round:2, spot:'vip3-art', level:'easy', topic:'හිස්තැන පුරවන්න' },
+  { id:'r4q2', round:2, spot:'vip5-art', level:'medium', topic:'කවුද මේ?' },
+  { id:'r4q3', round:2, spot:'buffet-calendar', level:'hard', topic:'කවුද කිව්වේ?' },
+  { id:'r4q4', round:2, spot:'buffet-art2', level:'medium', topic:'කවුද කිව්වේ?' },
+  { id:'r4q5', round:2, spot:'hall-art2', level:'easy', topic:'අපරාධ විමර්ශනය' },
+  { id:'r6q1', round:2, spot:'hall-calendar', level:'easy', topic:'හිස්තැන පුරවන්න' },
+  { id:'r6q2', round:2, spot:'bar-art', level:'easy', topic:'අභිරහස' },
+  { id:'r6q3', round:2, spot:'resting-art3', level:'hard', topic:'කවුද කිව්වේ?' },
+  { id:'r6q4', round:2, spot:'washM-mirror2', level:'medium', topic:'අභිරහස' },
+  { id:'r6q5', round:2, spot:'washF-mirror1', level:'easy', topic:'Dress code' }
 ];
 
+// Photo puzzles (17 Dec): 12 pieces, 3 across and 4 down, to swap back into place (api/puzzle.js, map.js `puzBoard`)
+globalThis.QUIZ_PUZZLES = [
+  { id:'pz1', opens:'2026-12-17', img:'assets/opt/puzzle-1.jpg', pts:100 },
+  { id:'pz2', opens:'2026-12-18', img:'assets/opt/puzzle-2.jpg', pts:100 }   // opens at 00:00
+];
+// a random order that is always the same for one `seed` (a player id): seededOrder(n, seed) = 0..n-1 mixed; cyc = nothing stays in its place
+globalThis.seededOrder = (n, seed, cyc) => {
+  let h = 2166136261; for(const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const o = Array.from({ length:n }, (_, i)=>i);
+  for(let i = n - 1; i > 0; i--){ h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (cyc ? i : i + 1); [o[i], o[j]] = [o[j], o[i]]; }
+  return o;
+};
+globalThis.quizShuffle = (id, player) => seededOrder(12, id + player, true);
+
+// round 2: the same 15 places, but another question in each for every player (so "it is on the bar laptop" is no help to a friend)
+globalThis.quizSpots = player => { const qs = QUIZ_QUESTIONS.filter(q=>q.round === 2), o = seededOrder(qs.length, 'spots' + player);
+  return Object.fromEntries(qs.map((q, i)=>[q.id, qs[o[i]].spot])); };
+
 // the API (Node) reads it with require(); the page (offline mode) loads it as a plain script
-if(typeof module !== "undefined") module.exports = { config: globalThis.QUIZ_CONFIG, questions: globalThis.QUIZ_QUESTIONS };
+if(typeof module !== "undefined") module.exports = { config: globalThis.QUIZ_CONFIG, questions: globalThis.QUIZ_QUESTIONS, puzzles: globalThis.QUIZ_PUZZLES, shuffle: globalThis.quizShuffle, spotsFor: globalThis.quizSpots };

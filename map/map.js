@@ -743,11 +743,12 @@ const builders = {
         box(2.6,.45,.9, mat(i%2?0x0E7490:0x155E75), px, .23, zz+side*.55, g);
         box(2.6,.6,.2, mat(0x0B4F63), px, .55, zz+side*.95, g);
         cyl(.5,.5,.32, mat(0x111111,{metalness:.5}), px, .16, zz-side*.35, g);
-        cyl(.05,.05,.25, glow(0x22D3EE,3), px, .45, zz-side*.35, g, 8);
+        if((i === 0) === (side < 0)) cyl(.05,.05,.25, glow(0x22D3EE,3), px, .45, zz-side*.35, g, 8);   // not on the puzzle and newspaper tables
         rug(g, 3.2, 2.3, px, zz);
         const sn = i*2 + (side>0 ? 2 : 1); if(sn === 1 || sn === 4)   // two of the coffee tables have a laptop (screen to the sofa, a note on the back of the lid)
           hideAt('sitting-laptop'+(sn === 1 ? 1 : 2), laptopAt(g, px+.05, .32, zz-side*.15, side > 0 ? 0 : Math.PI), -.11, .12, -.014, { note:.1, ry:Math.PI });
         hideAt('sitting-sofa'+sn, g, px+.8, .465, zz+side*.5);
+        if(sn === 2 || sn === 3){ hideAt(sn === 2 ? 'table-puzzle' : 'table-paper', g, px, .325, zz-side*.35, { ry:side > 0 ? Math.PI : 0 }); return; }   // nothing else on these two tables (buildPuzzles)
         putL(g,'tumbler', px-.28, .32, zz-side*.25); putL(g,'beer', px-.28, .32, zz-side*.25);
         putL(g,'wine', px+.26, .32, zz-side*.45); putL(g,'wineFill', px+.26, .32, zz-side*.45);
         putL(g,'plate', px+.05, .32, zz-side*.62, 0, .8);
@@ -1085,9 +1086,28 @@ function fpOpen(then){
 }
 function doorUpdate(dt){
   const shut = entered && mode !== 'intro' && doorShut(), k = FP.k + Math.sign((shut ? 0 : 1) - FP.k)*Math.min(dt/.9, Math.abs((shut ? 0 : 1) - FP.k));
+  if(POSTER.m && performance.now() > POSTER.next){ POSTER.next = performance.now() + 20000; posterPaint(); }
   fpPaint(entered && mode !== 'intro' && !shut ? 'ok' + me?.name : 'lock');
   if(k !== FP.k){ FP.k = k; const e = k*k*(3 - 2*k); entLeaves.forEach(({ leaf, s })=>{ leaf.rotation.y = s*1.2*e; }); }
 }
+/* --- the "tomorrow / today" poster on the left wall of the lift lobby (17 Dec): the specials of the party day with a countdown
+   (Quiz.specials in js/page.js); tap / click it = the same list to read in a card (Quiz.news) --- */
+const POSTER = { m:null, tex:canvasTex(512, 736, ()=>{}), next:0 };
+if(Quiz){ const at = new THREE.Group(); at.position.copy(ent.position); at.rotation.y = ent.rotation.y; walkOnly.add(at);
+  const fr = box(.04, 1.21, .86, mat(0xC79A3B, { metalness:.5, roughness:.4 }), LOBBY.w/2 - .07, 1.62, -.8, at); fr.castShadow = false;
+  POSTER.m = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.15), new THREE.MeshBasicMaterial({ map:POSTER.tex, toneMapped:false })); POSTER.m.position.set(LOBBY.w/2 - .092, 1.62, -.8); POSTER.m.rotation.y = -Math.PI/2; at.add(POSTER.m); }
+function posterPaint(){
+  const x = POSTER.tex.image.getContext('2d'), F = "system-ui, 'Segoe UI', 'Nirmala UI', sans-serif", g = x.createLinearGradient(0, 0, 0, 736); g.addColorStop(0, '#5A0E1E'); g.addColorStop(1, '#1B0A18');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 736); x.strokeStyle = '#FFC857'; x.lineWidth = 5; x.strokeRect(14, 14, 484, 708);
+  x.textAlign = 'center'; x.fillStyle = '#FFC857'; x.font = '900 70px ' + F; x.fillText(Quiz.partyDay() ? 'අද විශේෂ!' : 'හෙට විශේෂ!', 256, 108, 460);
+  Quiz.specials.forEach((s, i)=>{ const y = 158 + i*112, past = s.at && Date.parse(s.at) < Quiz.now(); x.globalAlpha = past ? .4 : 1;
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.roundRect(34, y, 444, 98, 16); x.fill(); x.textAlign = 'left';
+    x.font = '54px ' + F; x.fillStyle = '#fff'; x.fillText(s.icon, 48, y + 69); x.font = '800 34px ' + F; x.fillText(s.name, 124, y + 43, 340); x.font = '800 33px ' + F; x.fillStyle = '#39FF88'; x.fillText(s.short || s.time, 124, y + 83, 340); x.globalAlpha = 1; });
+  const n = Quiz.nextSpecial(), m = n ? Math.ceil((Date.parse(n.at) - Quiz.now())/6e4) : 0; x.textAlign = 'center'; x.font = '700 31px ' + F; x.fillStyle = '#FFE9C8';
+  x.fillText(n ? `ඊළඟ එකට තව ${m >= 60 ? `පැය ${Math.floor(m/60)}යි ` : ''}විනාඩි ${m%60}යි` : '5:00 PM ට scores වැහෙනවා', 256, 656, 450); x.font = '600 24px ' + F; x.fillStyle = '#C9B7C4'; x.fillText('කියවන්න tap කරන්න', 256, 696, 450);
+  POSTER.tex.needsUpdate = true;
+}
+const posterHit = () => { const h = mode === 'walk' && POSTER.m && ray.intersectObject(POSTER.m, false)[0]; return !!h && h.distance < 7 && player.pos.x < ent.position.x + .8; };
 const lobbySpot = () => new THREE.Vector3(ent.position.x - LOBBY.d*.43, 0, ent.position.z);   // where the fly-through ends
 const fpHint = () => setTimeout(()=>{ if(mode === 'walk' && doorShut() && !Quiz.isOpen()) toast('🔒 දොරේ වම් පැත්තෙන් PIN එක දීලා ඇතුලට එන්න', 4000); }, 900);
 const yawTo = (from, to) => Math.atan2(-(to.x-from.x), -(to.z-from.z));
@@ -1485,7 +1505,7 @@ renderer.domElement.addEventListener('pointermove', e=>{
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
   const ex = edgeFrom(e);
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() || posterHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -1502,6 +1522,7 @@ renderer.domElement.addEventListener('pointerup', e=>{
   // = walk there, round the walls if needed (navPath); anywhere else (a wall, up high) turns you toward it
   setRay(e);
   if(fpHit()){ if(convo) closeTalk(); fpOpen(); return; }
+  if(posterHit()){ if(convo) closeTalk(); walkTo = null; keys.clear(); joy.reset(); Quiz.news(); return; }
   const river = riverHit(), who = charHit(river ? .04 : .16);   // someone in front of the painting: only a tap right on them counts
   if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
@@ -2262,6 +2283,19 @@ function trayArms(c){   // real model: both hands under the tray's ends, elbows 
     g.localToWorld(_tw.set(s*TRAY.hx, TRAY.y - .03, TRAY.z + .1)); _tp.set(s*.35, -1, .25).applyQuaternion(g.quaternion);
     twoBone(ua, la, hand, _tw, _tp); }
 }
+// T-Aunty brings the news (asked 17 Dec): passing near you she says when the golden note comes, in a bubble over her head + her
+// voice (people/voice-lines.md, aunty-2 / aunty-3: the texts must stay the same there)
+const TEA_NEWS = { tomorrow:'හෙට රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න!', today:'අද රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න!' };
+const teaNews = () => !Quiz ? null : !Quiz.partyDay() ? TEA_NEWS.tomorrow : Quiz.specials.some(s=>s.icon === '🌟' && Date.parse(s.at) > Quiz.now()) ? TEA_NEWS.today : null;
+const teaSay = { o:null, next:0, off:0 };
+function teaNewsUpdate(c, t){
+  if(teaSay.o && teaSay.o.visible && (t > teaSay.off && !voiceBusy() || convo || mode !== 'walk')) teaSay.o.visible = false;
+  if(mode !== 'walk' || !entered || convo || meet || deck || Quiz?.isOpen() || t < teaSay.next || voiceBusy() || c.hidden) return;
+  const p = c.b.g.position, dx = p.x - player.pos.x, dz = p.z - player.pos.z; if(Math.hypot(dx, dz) > 3.6 || Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) > 1 || !clearSight(player.pos, p, [1.6])) return;
+  const text = teaNews(); if(!text) return;
+  if(!teaSay.o){ const el = document.createElement('div'); el.className = 'say-bubble'; teaSay.o = new CSS2DObject(el); teaSay.o.center.set(.5, 1); teaSay.o.position.set(0, 2, 0); c.b.g.add(teaSay.o); }
+  teaSay.o.element.textContent = text; teaSay.o.visible = true; teaSay.off = t + 5; teaSay.next = t + 80; c.talkUntil = t + 4; c.facePlayer = t + 4; voicePlay(c, text);
+}
 function teaScene(c, t){   // heads turn
   for(const o of chars){ if(o === c || o.hidden || o.leaving || o.home.lie || o.home.act === 'dj' || o.state === 'walk') continue;
     if(o.b.g.position.distanceTo(c.b.g.position) < 6){ o.faceTo = c; o.faceUntil = t + 6; } }
@@ -2570,7 +2604,7 @@ function attachReal(c, m, clips, bossHip){
     mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
     if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }   // beards: near-black like their hair
     mt.metalness = 0; });
-  for(const ch of g.children) if(ch !== c.tag && ch !== c.laptop && ch !== c.tray) ch.visible = false;
+  for(const ch of g.children) if(ch !== c.tag && ch !== c.laptop && ch !== c.tray && ch !== teaSay.o) ch.visible = false;
   g.scale.set(1, 1, 1); g.add(m);
   const mix = new THREE.AnimationMixer(m), acts = {};
   for(const [key, name] of Object.entries(REAL_CLIP)){
@@ -2872,7 +2906,7 @@ function charsUpdate(t, dt){
     if(c.sitK && (c.faceTo || c.facePlayer > t)){ const tp = c.faceTo ? c.faceTo.b.g.position : player.pos; b.head.rotation.y = Math.max(-1, Math.min(1, angDiff(g.rotation.y, faceYaw(g.position, tp)))); }
     if(c.state === 'act' && t > c.until && !c.withPlayer && !comingFor(c)) leave(c, t);
   }
-  const tl = chars.find(c=>c.tray); if(tl) trayUpdate(tl, t);
+  const tl = chars.find(c=>c.tray); if(tl){ trayUpdate(tl, t); teaNewsUpdate(tl, t); }
 }
 // name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
 // Names are a guessing game: no tags over the heads, "Talk" without a name; the talk box does show the name (boxName). true = tags again.
@@ -2978,9 +3012,9 @@ function talkUpdate(t, dt){
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
-  if(nearChar && nearNote && nearNoteD < best) nearChar = null;   // the note wins
+  if(nearChar && nearNote && (nearNote.puz || nearNoteD < best)) nearChar = null;   // the note wins (the puzzle / newspaper always: people sit right behind them)
   if(nearDeck || nearFP) nearChar = null;
-  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
+  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? nearNote.q.id === 'paper' ? '📰 Read the paper' : nearNote.puz ? '🧩 Solve the puzzle' : '📝 Read the note' : null;
   if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
   if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
@@ -3051,9 +3085,47 @@ function quizNoteTex(){   // yellow sticky note with a hand-drawn red "?" and a 
   x.fillStyle = '#D7263D'; x.font = 'italic 900 88px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 76);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+/* --- on two coffee tables of the sitting area (17 Dec): the photo puzzle (a framed picture in pieces; the one of today first, then
+   one still to do, whole once solved) and the newspaper "නත්තල් පුවත්". Both are "markers" like a quiz note (tap / walk up / prompt)
+   and open with Quiz.open('pz1' | 'pz2' | 'paper') in js/page.js; the pieces lie as in that player's own mix --- */
+const puzBoard = { tex:null, imgs:{}, key:'' };
+const puzNow = () => { const o = Quiz.puzzles().filter(p=>p.img).reverse(); return o.find(p=>!Quiz.result(p.id)) || o[0]; };   // newest open one not solved yet
+function buildPuzzles(){
+  Quiz.puzzles().forEach(p=>{ if(p.img && !puzBoard.imgs[p.id]){ puzBoard.imgs[p.id] = {}; new THREE.ImageLoader().load(p.img, i=>{ puzBoard.imgs[p.id].img = i; puzBoard.key = ''; paintPuzzle(); }); } });
+  if(puzBoard.tex) return;
+  const g = new THREE.Group(); g.rotation.x = -.5; g.position.set(0, .36, -.02); HIDE['table-puzzle'].add(g);   // a frame leaning back on the table
+  box(.62, .86, .03, mat(0xC79A3B, { metalness:.5, roughness:.4 }), 0, .4, -.02, g).castShadow = false;
+  box(.3, .5, .03, mat(0x5A3A22), 0, .2, -.2, HIDE['table-puzzle']).rotation.x = .25;   // its leg
+  puzBoard.tex = canvasTex(384, 544, ()=>{}); const face = new THREE.Mesh(new THREE.PlaneGeometry(.565, .8), new THREE.MeshBasicMaterial({ map:puzBoard.tex, toneMapped:false })); face.position.set(0, .4, .002); g.add(face);
+  const F = "system-ui, 'Nirmala UI', serif", news = canvasTex(512, 704, x=>{ x.fillStyle = '#EFE7D3'; x.fillRect(0, 0, 512, 704); x.fillStyle = '#1A1512'; x.textAlign = 'center';
+    x.font = '900 76px ' + F; x.fillText('නත්තල් පුවත්', 256, 88, 470); x.fillRect(24, 108, 464, 5); x.font = '600 24px ' + F; x.fillText('විශේෂ කලාපය · මිල: හිනාවක්', 256, 142, 460); x.fillRect(24, 156, 464, 2);
+    x.fillStyle = '#B3121F'; x.font = '900 58px ' + F; x.fillText('රන් පාට', 256, 226, 460); x.fillText('කොලයක් එනවා!', 256, 290, 460);
+    x.fillStyle = '#D8A31A'; x.fillRect(36, 320, 210, 170); x.fillStyle = '#fff'; x.font = '900 130px ' + F; x.fillText('?', 141, 452);
+    x.fillStyle = '#6b6254'; for(let k = 0; k < 9; k++) x.fillRect(266, 326 + k*19, k%4 === 3 ? 140 : 210, 7); for(const cx of [36, 266]) for(let k = 0; k < 8; k++) x.fillRect(cx, 520 + k*20, k === 7 ? 120 : 210, 7); });
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6875), new THREE.MeshStandardMaterial({ map:news, emissive:0xffffff, emissiveMap:news, emissiveIntensity:.45, side:THREE.DoubleSide })); paper.rotation.set(-Math.PI/2, 0, .12); paper.position.y = .012; HIDE['table-paper'].add(paper);
+}
+function paintPuzzle(){
+  if(!puzBoard.tex) return; const p = puzNow(), img = p && puzBoard.imgs[p.id]?.img; if(!p) return;
+  const done = !!Quiz.result(p.id), key = p.id + done + p.order.join(); if(key === puzBoard.key) return; puzBoard.key = key;
+  const x = puzBoard.tex.image.getContext('2d'), F = "system-ui, 'Nirmala UI', sans-serif"; x.fillStyle = '#1B0A18'; x.fillRect(0, 0, 384, 544);
+  if(img){ const sw = img.width/3, sh = img.height/4; p.order.forEach((o, i)=>{ const n = done ? i : o, e = done ? 0 : 2; x.drawImage(img, n%3*sw, Math.floor(n/3)*sh, sw, sh, i%3*128 + e, Math.floor(i/3)*124 + e, 128 - 2*e, 124 - 2*e); }); }
+  x.textAlign = 'center'; x.fillStyle = done ? '#39FF88' : '#FFC857'; x.font = '800 30px ' + F; x.fillText(done ? Quiz.puzzles().some(q=>!q.img) ? '✅ හැදුවා! ඊළඟ එක හෙට' : `✅ හැදුවා! +${p.pts}` : `🧩 හදන්න! +${p.pts}`, 192, 531, 365); puzBoard.tex.needsUpdate = true;
+}
+const spotsKey = () => Quiz.questions.map(q=>q.id + q.spot).join() + Quiz.puzzles().map(p=>p.img).join();
+let spotsNow = '';
 function buildQuizMarkers(){
   if(!Quiz || !Quiz.questions.length || quizMarkers.length) return;
-  scene.updateMatrixWorld(true);
+  placeNotes();
+  Quiz.onChange(refreshQuiz); refreshQuiz();
+  Quiz.hooks.onScan = ()=>sfx('scan');
+  Quiz.hooks.onAnswer = ok => sfx(ok ? 'right' : 'wrong');
+  Quiz.hooks.onOpen  = ()=>{ if(Quiz.view() === 'q') sfx('paper'); keys.clear(); joy.reset(); walkTo = null; };
+  Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
+  quizHud.addEventListener('click', ()=>Quiz.panel());
+}
+// puts every note on its spot; again when the spots change (another name = another mix in round 2)
+function placeNotes(){
+  quizMarkers.forEach(m=>scene.remove(m.g)); quizMarkers.length = 0; nearNote = null; quizPending = null; spotsNow = spotsKey(); buildPuzzles(); scene.updateMatrixWorld(true);
   const tex = quizCardTex(), cardGeo = new THREE.BoxGeometry(.22, .012, .16), hitGeo = new THREE.BoxGeometry(.55, .45, .55);
   const edge = new THREE.MeshStandardMaterial({ color:0xFFC857, emissive:0xFFC857, emissiveIntensity:.4 });
   const hitMat = new THREE.MeshBasicMaterial({ visible:false });   // bigger invisible touch area, easier to tap on a phone
@@ -3079,12 +3151,11 @@ function buildQuizMarkers(){
     hit.userData.quiz = q.id;
     quizMarkers.push({ q, g, top, hit, pos, face, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
   });
-  Quiz.onChange(refreshQuiz); refreshQuiz();
-  Quiz.hooks.onScan = ()=>sfx('scan');
-  Quiz.hooks.onAnswer = ok => sfx(ok ? 'right' : 'wrong');
-  Quiz.hooks.onOpen  = ()=>{ if(Quiz.view() === 'q') sfx('paper'); keys.clear(); joy.reset(); walkTo = null; };
-  Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
-  quizHud.addEventListener('click', ()=>Quiz.panel());
+  [...Quiz.puzzles(), { id:'paper' }].forEach(p=>{   // the puzzle and the newspaper: only a touch area, they lie there already
+    const at = HIDE[p.id === 'paper' ? 'table-paper' : 'table-puzzle'], g = new THREE.Group(); at.getWorldPosition(g.position); at.getWorldQuaternion(g.quaternion); g.visible = false; scene.add(g);
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.scale.set(.7/.55, (p.id === 'paper' ? .3 : .95)/.45, .7/.55); hit.position.y = p.id === 'paper' ? .1 : .45; hit.userData.quiz = p.id; g.add(hit); const pos = g.position.clone();
+    quizMarkers.push({ q:p, puz:true, g, top:{ emissiveIntensity:0 }, hit, pos, face:new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion), floor:new THREE.Vector3(pos.x, 0, pos.z), phase:0 }); });
+  scene.updateMatrixWorld(true);
 }
 // the leaderboard: a TV hanging from the ceiling over the middle of the sitting area, the same picture on both sides
 // (walk mode only). It is nowhere on the page: you have to come in to see it.
@@ -3119,14 +3190,16 @@ function drawBoard(){
 function boardUpdate(t){ if(t - boardTV.t < 60) return; boardTV.t = t; if(Quiz.isOnline()) Board.refresh(); else drawBoard(); }
 function refreshQuiz(){
   if(boardTV.tex) drawBoard();
+  if(quizMarkers.length && spotsNow !== spotsKey()) placeNotes();
+  paintPuzzle(); const puz = puzNow();
   const act = Quiz.active(), ids = new Set(act.map(q=>q.id));
-  quizMarkers.forEach(m=>{ m.g.visible = ids.has(m.q.id) && !Quiz.result(m.q.id); });   // only today's open, not yet answered cards
+  quizMarkers.forEach(m=>{ m.g.visible = m.q.id === 'paper' || (m.puz ? m.q.id === puz?.id && !Quiz.isClosed() : ids.has(m.q.id)) && !Quiz.result(m.q.id); });   // only today's open, not yet answered cards
   const found = act.filter(q=>Quiz.result(q.id)).length, nr = Quiz.nextRound();
   quizHud.textContent = act.length ? `🧠 ${found}/${act.length} · ${Quiz.total()} pts` : Quiz.isClosed() ? '🧠 Hunt over' : nr ? `🧠 ${Quiz.opensText(nr)}` : '🧠 Quiz';
 }
 // tapped / clicked a card? (walk mode: not through a wall)
 function quizHit(){
-  const h = ray.intersectObjects(quizMarkers.filter(m=>m.g.visible).map(m=>m.hit), false)[0]; if(!h) return null;
+  const h = ray.intersectObjects(quizMarkers.filter(m=>m.g.visible && (!m.puz || mode === 'walk')).map(m=>m.hit), false)[0]; if(!h) return null;
   if(mode === 'walk'){ const w = ray.intersectObjects(occluders, false)[0]; if(w && w.distance < h.distance - .6) return null; }
   return h.object.userData.quiz;
 }

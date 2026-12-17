@@ -1,3 +1,5 @@
 .DS_Store
 Thumbs.db
 node_modules/
+# the quiz secrets in clear (tools/secret.ps1 locks them into api/_secret.js)
+tools/quiz-secret.json
