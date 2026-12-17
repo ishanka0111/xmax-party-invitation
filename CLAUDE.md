@@ -125,8 +125,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
    - **Office buddies** (`makeBuddy`, `pose`, `buddiesUpdate`): human-shaped cartoon people (joints at hips, knees,
      shoulders, elbows, neck), no real photos. Men: blue/black shirts with collar, buttons, belt, watch; women: red/black
      dresses + heels; hair styles, beards, glasses, some hold a drink. Each body segment is one merged mesh with vertex
-     colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. Extras: DJ (Chanaka),
-     one per washroom (anonymous). Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
+     colours (`P()` + `M()`, `mergeGeometries`), ~11 draw calls a person, so there is no face LOD. Extras: one per washroom (anonymous). Washroom gag `washUpdate`: shy, office-safe (the lady sits on a toilet, `b.seated`, and stays seated), player
      nudged back out.
    - **Real-looking people** (`loadRealPeople`, `attachReal`, `realUpdate`): Blender + MPFB (MakeHuman) models,
      one Draco GLB each in `people/models/` (~0.5 MB) + `clips.glb` (0.6 MB: a bare skeleton with the shared clips, kept apart so a Blender rebuild can't break them: MP_Walk, MP_WalkFormal,
@@ -135,7 +134,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      `c.b.g`, so walking, trips, talking and tags keep working. Clips are shared by bone name; the pelvis track is
      scaled per person (`restHip`). `realUpdate` picks the clip from the state (walk, sit/sitTalk, dance, talk, idle).
      Pictures are shrunk on load (`shrinkTex`: 512 px, phones 256 px; ~680 MB of GPU memory at 1024 crashed phones);
-     a lost WebGL context switches to Low and reloads. The extras (DJ, sleepers, washroom people, the Trio) are real
+     a lost WebGL context switches to Low and reloads. The extras (washroom people, the Trio) are real
      too on High (`extraFile`: a named extra (`b.name`) loads `<name>.glb`, the rest `extra-*.glb`; `attachExtra`, `extrasRealUpdate`; the DJ raises his tattooed left arm: `djArm` aims the arm bones up after the dance clip). Self-light (emissive = own texture) keeps them readable in the dark club; beards (Quaternius CC0, fitted per face)
      and specs (BOSS, Thilina, Dineth, Deshika) are in the models. Rebuild: `people/blender/README.md`.
    - **Party characters** (`people/characters.js`, plain script loaded before the page scripts: `CHARACTERS` +
@@ -146,9 +145,12 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      its size) and extras (specs, AirPods, watch, smart watch, necklace, ring); ladies: a dress in `topColor` + hair
      'long' | 'ponytail' | 'bun' (`WOMAN_HAIR`). `HOME_SLOTS`: where each home is
      (VIP 1 TV, VIP 2-5 office chair at the desk (`desk:true`: uses the desk laptop, no lap laptop), the three bar high tables,
-     dance floor, sofas, `buffet` counter, `karaoke` by the JBL). Fixed spots (`FIXED_HOMES`: home `dj`, `sleep`; `fixedDef`)
-     are not chars: those people are the extras (DJ Chanaka, "DJ CHANA" on the LED board behind him (`djLed`): arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left
-     forearm; the sleepers Sanduni + Shanada). All 49 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
+     dance floor, sofas, `buffet` counter, `karaoke` by the JBL, `dj` behind the decks). Chanaka, the DJ (home `dj`, act `dj`, `stay`; since 17 Dec a normal party
+     character: he stops and talks, and as a double he leaves by the lift): stands on the booth's .5 m platform (`home.y`, `djFloor`), "DJ CHANA" on the LED
+     board behind him (`djLed`), arm-cut denim T-shirt, `sleeves:'none'`, `tattoo` on the left forearm; tapping him walks you to the front of the decks (`isDJ`).
+     **DJ console**: only for the guest who picked Chanaka, once his double has left: behind the decks the prompt says "DJ console"
+     (`deckMine`, `atDeck`, `openDeck`): bass drop, next beat, light colours (`DECK_BTNS`; `Music.djDrop`, `Music.djNext` in page.js).
+     All 49 have a real-looking GLB now (named chars: `REAL_MODELS`); a name left out of it stays a
      cartoon on High too (add the name there after building a model). Optional `skin` (`SKIN_TONES`: fair, wheat, brown, dark)
      and `stay:true` (never takes a trip: Shamendra works at the VIP 2 desk all night; his real model types: `deskArms` swings
      the arms of the sit clip forward to the keyboard). `charsUpdate`: home act (meeting, drink, dance, chat, laptop, eat, sing), then
@@ -161,7 +163,7 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      (`.char-tag`, `charLabels`: near + not behind a wall in walk mode, zoomed in in bird's-eye). Always shown on Low.
      **Talking to someone** (game style, `talkUpdate`/`talkKey`): walk up → "Talk to X" prompt (T / Enter or tap; E is
      turn right), talk box at the bottom (top on phones): their line types out and the box goes 2 s later
-     (`TALK_LINGER`); since 16 Dec no replies to pick (`TALK_REPLIES = false`; true brings back 1-3: `PARTY_LINES.you`,
+     (`TALK_LINGER`), or when their voice is done if that is later (`voiceBusy`); since 16 Dec no replies to pick (`TALK_REPLIES = false`; true brings back 1-3: `PARTY_LINES.you`,
      `doing`, `reply`, `bye`, and the singers' mic reply), Esc or walking away ends it; they stop wandering while you talk (`c.withPlayer`).
      **Homes and trips (16 Dec):** characters.js `goes:[...]` = the only places someone goes (`tripFor`: dance, buffet, bar, tree,
      vip, wash, hello, or one room vip2-5). Dinner room four (Prabash, Sampath, Avantha, Thiwanka: home `dinner`, the chairs
@@ -172,6 +174,9 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
      on the bean bags, now and then they get up, eat in the dinner room and lie down again; no talking while asleep.
      VIP 1 TV (`tvTex`) shows a generic video meeting (BOSS's "meeting"). **Club lights** on the dance floor: `clubLights` + `clubUpdate` (additive fakes; 2 real
      SpotLights only on High via `decorLights`).
+   - **T-Aunty** (`Aunty`, since 17 Dec; characters.js home / does `tea`, `guest:false` = not in the "Who are you?" list, nobody plays as her): 5 feet, dark skin,
+     bun, blouse + long skirt, goes from person to person all night with a tea tray (`tripFor`, `leave`; `teaTray`, `trayArms`, `trayUpdate`). Talk to her and
+     she makes a scene: the cups rattle, people near her turn to look (`teaScene`). Model: `people/blender/aunty.py` (background Blender, no scene needed).
    - **Karaoke corner / the Mic Tysons** (`KARAOKE`, `jbl`, `speakerUpdate`): a JBL-style party speaker (light rings pulse) on the left
      edge of the dance floor. Dineth and Eranga are normal party characters (own trips, chats, talk) whose home is here
      (`HOME_SLOTS.karaoke`, `does:'sing'`): at home they sing with a mic at the mouth (cartoon: `c.mic` prop + `poseAct` sing;

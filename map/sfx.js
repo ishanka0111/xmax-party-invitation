@@ -68,15 +68,16 @@ export function sfx(name, k = 1){
 }
 
 /* A voice recording. All come out about equally loud (a whisper is turned up), so the music doesn't cover them. */
-let voice = null, voiceNo = 0;
-export function stopVoice(){ voiceNo++; if(voice){ try { voice.stop(); } catch(e){} voice = null; } }
-export async function playVoice(url){
-  stopVoice(); if(!ctx) return; const no = voiceNo;
+let voice = null, voiceNo = 0, voiceEnd = 0;
+export const voiceBusy = () => performance.now() < voiceEnd;   // a recording is loading or still playing (the talk box waits for it)
+export function stopVoice(){ voiceNo++; voiceEnd = 0; if(voice){ try { voice.stop(); } catch(e){} voice = null; } }
+export async function playVoice(url, k = 1){   // k = softer (the river painting)
+  stopVoice(); if(!ctx) return; const no = voiceNo; voiceEnd = performance.now() + 4000;   // loading: wait 4 s at most
   try {
     const data = await (await fetch(url)).arrayBuffer(), buf = await new Promise((ok, no) => ctx.decodeAudioData(data, ok, no));
     if(no !== voiceNo) return;   // they already say something else
     const d = buf.getChannelData(0); let sum = 0, n = 0; for(let i = 0; i < d.length; i += 4) if(Math.abs(d[i]) > .004){ sum += d[i]*d[i]; n++; }
-    const g = ctx.createGain(), c = ctx.createDynamicsCompressor(); g.gain.value = Math.min(7, .2 / Math.max(.01, Math.sqrt(sum / Math.max(1, n))));
-    voice = ctx.createBufferSource(); voice.buffer = buf; voice.connect(g); g.connect(c); c.connect(ctx.destination); voice.start();
-  } catch(e){}
+    const g = ctx.createGain(), c = ctx.createDynamicsCompressor(); g.gain.value = k * Math.min(7, .2 / Math.max(.01, Math.sqrt(sum / Math.max(1, n))));
+    voice = ctx.createBufferSource(); voice.buffer = buf; voice.connect(g); g.connect(c); c.connect(ctx.destination); voice.start(); voiceEnd = performance.now() + buf.duration*1000;
+  } catch(e){ if(no === voiceNo) voiceEnd = 0; }
 }

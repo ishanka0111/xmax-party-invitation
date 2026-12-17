@@ -31,7 +31,7 @@ $cast = @{
   sampath='Rasalgethi|m|20'; thilanka='Algieba|m|20'; thisara='Iapetus|m|20'; chamodh='Sadaltager|m|20'
   binuri='Zephyr|f|20'; harshani='Kore|f|20'; hashini='Despina|f|20'; maleesha='Callirrhoe|f|20'; sasvi='Autonoe|f|20'; wasana='Erinome|f|20'
   navoda='Leda|f|20'; imandi='Aoede|f|20'; bonani='Laomedeia|f|20'; sanduni='Vindemiatrix|f|20'
-  shanada='Enceladus|m|20'
+  shanada='Enceladus|m|20'; chanaka='Sadachbia|m|20'; aunty='Gacrux|f|50'
   painting='Schedar|m|60'   # the river painting in the resting area: a monk
   meetm='Fenrir|m|20'; meetf='Kore|f|20'   # "your double" in the 3D map (the man's / the woman's voice), section 1c of voice-lines.md
 }

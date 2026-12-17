@@ -12,7 +12,7 @@ const rand = a => a[Math.floor(Math.random()*a.length)];
 /* ---------------- toast ---------------- */
 const toastEl = document.getElementById('toast');
 let toastT;
-function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove('show'), 2600); }
+function toast(msg, ms = 2600){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove('show'), ms); }
 
 /* ---------------- loader ---------------- */
 const hideLoader = () => document.getElementById('loader').classList.add('hide');
@@ -473,7 +473,18 @@ const Music = (() => {
   }
   /* ---- DJ set: an original four-on-the-floor house loop, 124 BPM, A minor (Am F C G), made live like the carols ---- */
   const DJ_BPM = 124, DJ_STEP = 60/DJ_BPM/4;
-  const DJ_BARS = [ { root:45, chord:[57,60,64] }, { root:41, chord:[53,57,60] }, { root:48, chord:[55,60,64] }, { root:43, chord:[55,59,62] } ];
+  const DJ_SETS = [   // the DJ console in the map ("next beat") goes round these: four bars each
+    { name:'Friday night house', bars:[ { root:45, chord:[57,60,64] }, { root:41, chord:[53,57,60] }, { root:48, chord:[55,60,64] }, { root:43, chord:[55,59,62] } ] },
+    { name:'Sihina Villa groove', bars:[ { root:38, chord:[57,62,65] }, { root:43, chord:[58,62,67] }, { root:46, chord:[58,62,65] }, { root:45, chord:[57,61,64] } ] },
+    { name:'Deploy on Friday', bars:[ { root:40, chord:[55,59,64] }, { root:40, chord:[55,59,64] }, { root:36, chord:[55,60,64] }, { root:38, chord:[54,57,62] } ] } ];
+  let djSet = 0, djBuild = -1;   // djBuild = the step a bass drop's build-up starts at (-1 = none)
+  // bass drop: from the next beat a bar of snare roll + rising noise, then the full beat with a crash. Returns the seconds until it drops.
+  function djDrop(){
+    if(!on) play(); if(!ctx || !djActive) return 0;
+    if(djBuild < 0) djBuild = Math.ceil(djStep/4)*4;
+    return Math.max(0, djT0 + (djBuild + 16)*DJ_STEP - ctx.currentTime);
+  }
+  function djNext(){ if(!on) play(); djSet = (djSet + 1) % DJ_SETS.length; return DJ_SETS[djSet].name; }
   function noise(t, dur, type, freq, amp, decay, dest, q=1){
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf;
     f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(.0008, t+decay);
@@ -498,7 +509,15 @@ const Music = (() => {
   }
   function djTick(ahead){
     while(djT0 + djStep*DJ_STEP < ahead){
-      const st = djStep++, t = djT0 + st*DJ_STEP, i = st % 16, bar = Math.floor(st/16), part = bar % 16, B = DJ_BARS[bar % 4];
+      if(djBuild >= 0 && djStep >= djBuild){
+        const k = djStep - djBuild, t = djT0 + djStep*DJ_STEP;
+        if(k < 16){ djStep++; if(k === 0) noise(t, 1.45, 'bandpass', 2600, .05, 1.45, djBus, .6);
+          if(k % 2 === 0 || k >= 8) noise(t, .12, 'bandpass', 1300 + k*130, .08 + k*.012, .09, djBus, .9);
+          synth(57 + k, t, .11, { amp:.03 + k*.003, cut:1200 + k*260, cutEnd:700, dest:djBus }); continue; }
+        djBuild = -1; djStep = 128; djT0 = t - 128*DJ_STEP;   // the drop: straight into the full part of the set
+        noise(t, 1.5, 'highpass', 4200, .16, 1.45, djBus); synth(33, t, .9, { type:'sine', amp:.5, cut:300, cutEnd:60, dest:djBus });
+      }
+      const st = djStep++, t = djT0 + st*DJ_STEP, i = st % 16, bar = Math.floor(st/16), part = bar % 16, B = DJ_SETS[djSet].bars[bar % 4];
       if(i % 4 === 0) kick(t);
       if(part >= 2 && (i === 4 || i === 12)) clap(t);
       if(i % 4 === 2) hat(t, true); else if(i % 2 === 1 && part >= 1) hat(t, false);
@@ -515,8 +534,8 @@ const Music = (() => {
     if(Math.abs(v - djLevel) < .01 && !(v === 0 && djLevel !== 0)) return;
     djLevel = v; if(!ctx || !on) return;
     const t = ctx.currentTime;
-    carolBus.gain.setTargetAtTime(1 - .92*v, t, .35); djBus.gain.setTargetAtTime(v*.9, t, .35);
-    if(v > .01 && !djActive){ djActive = true; djT0 = t + .08; djStep = 0; }
+    carolBus.gain.setTargetAtTime(1 - .92*v, t, .35); djBus.gain.setTargetAtTime(v*.65, t, .35);   // DJ set: was .9 (17 Dec)
+    if(v > .01 && !djActive){ djActive = true; djT0 = t + .08; djStep = 0; djBuild = -1; }
     if(v <= .01) djOffAt = t + 2;
     const shown = v > .5 ? 1 : 0; if(shown !== djShown){ djShown = shown; render(); }
   }
@@ -545,7 +564,7 @@ const Music = (() => {
   function play(){
     if(on) return; if(!ctx && !setup()){ toast('This browser can\'t play the music 😢'); return; }
     on = true; ctx.resume();
-    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(.38, t+1.2);   // was .55: a bit softer (16 Dec)
+    const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(.27, t+1.2);   // was .55, then .38: softer again (17 Dec)
     startSong(song, t + .15); djActive = false; const lv = djLevel; djLevel = -1; setDJ(lv);
     clearInterval(timer); timer = setInterval(tick, 100); tick(); render();
   }
@@ -570,6 +589,6 @@ const Music = (() => {
   document.addEventListener('visibilitychange', () => { if(!ctx || !on) return;
     if(document.hidden){ clearInterval(timer); ctx.suspend(); } else { ctx.resume(); startSong(song, ctx.currentTime + .15); if(djActive){ djT0 = ctx.currentTime + .08; djStep = 0; } timer = setInterval(tick, 100); } });
   render();
-  return { play, stop, setDJ, isOn: () => on, songs: SONGS };
+  return { play, stop, setDJ, djDrop, djNext, isOn: () => on, songs: SONGS };
 })();
 window.Music = Music;

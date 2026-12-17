@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sfx, sfxReady, playVoice, stopVoice } from './sfx.js';
+import { sfx, sfxReady, playVoice, stopVoice, voiceBusy } from './sfx.js';
 
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
@@ -1152,6 +1152,12 @@ const CAM3 = { dist:2.7, pivot:1.5, side:.3, tilt:-.14, top:2.9 };
 const VIEW_KEY = 'map-view-v1';
 let view3 = true; try { view3 = localStorage.getItem(VIEW_KEY) !== '1st'; } catch(e){}
 let cam3D = CAM3.dist;
+let youLift = 0;
+const DJ_BOX = zoneBox(PLAN.find(p=>p.id==='dj'));
+const djFloor = (x, z) => Math.abs(x - DJ_BOX.c.x) < DJ_BOX.sx/2 && Math.abs(z - DJ_BOX.c.z) < DJ_BOX.sz/2 ? .5 : 0;
+const isDJ = c => c.home.act === 'dj' && c.state === 'home';
+const behindDJWall = () => player.pos.z > DJ_BOX.c.z + DJ_BOX.sz/2;   // in the resting area: the wall is between you
+const djExit = () => [new THREE.Vector3(DJ_BOX.c.x - DJ_BOX.sx/2 - 1.3, 0, DJ_BOX.c.z + 1)];   // out behind the left speaker, not through the decks
 let meet = null;   // meeting your double: { c, on, k (0..1 two-shot), side, dist }
 setView(view3);   // the 👁 button text (the button is made above)
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _cp = new THREE.Vector3(), _cb = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cm = new THREE.Vector3();
@@ -1159,12 +1165,13 @@ const camRay = new THREE.Raycaster();
 function freeDist(from, dir, max){ camRay.set(from, dir); camRay.far = max + .3; const h = camRay.intersectObjects(occluders, false)[0]; return h ? Math.max(.35, h.distance - .3) : max; }
 function applyWalkCamera(dt = 0){
   if(meet && meet.cine && !meet.on){ camera.position.copy(meet.cine.pos); camera.lookAt(meet.cine.look); return; }   // your double's little film
-  if(!view3){ camera.position.set(player.pos.x, EYE, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
+  const fl = djFloor(player.pos.x, player.pos.z); youLift += (fl - youLift)*(dt ? Math.min(1, dt*10) : 1);   // up on the DJ booth's platform
+  if(!view3){ camera.position.set(player.pos.x, EYE + youLift, player.pos.z); camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); }
   else {
     const pitch = player.pitch + CAM3.tilt, cy = Math.cos(pitch);
     _cf.set(-Math.sin(player.yaw)*cy, Math.sin(pitch), -Math.cos(player.yaw)*cy);      // where you look
     _cr.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));                            // your right
-    _cp.set(player.pos.x, CAM3.pivot, player.pos.z).addScaledVector(_cr, CAM3.side);
+    _cp.set(player.pos.x, CAM3.pivot + youLift, player.pos.z).addScaledVector(_cr, CAM3.side);
     _cb.copy(_cf).negate();
     const want = freeDist(_cp, _cb, CAM3.dist);
     cam3D = !dt || want < cam3D ? want : cam3D + (want - cam3D)*Math.min(1, dt*2.5);   // in at once, out slowly
@@ -1182,6 +1189,7 @@ function applyWalkCamera(dt = 0){
     }
     _cr.set(b.x - a.x, 0, b.z - a.z).normalize(); _cr.set(-_cr.z*meet.side, 0, _cr.x*meet.side);
     _cp.copy(_cm).addScaledVector(_cr, meet.dist).setY(1.6);
+    if(isDJ(meet.c)){ _cp.set(DJ_BOX.c.x - 3.2, 2.4, DJ_BOX.c.z - 2); _cm.y = 1.7; }   // the DJ: from the corner of the dance floor, over the decks (the speakers hide him from the side)
     _cq.copy(camera.quaternion);
     camera.position.lerp(_cp, e);
     const p0 = camera.position.clone(); camera.position.copy(_cp); camera.lookAt(_cm); camera.position.copy(p0);
@@ -1456,7 +1464,7 @@ renderer.domElement.addEventListener('pointerup', e=>{
   const river = riverHit(), who = charHit(river ? .04 : .16);   // someone in front of the painting: only a tap right on them counts
   if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
-  if(river){ if(convo) closeTalk(); walkTo = null; turnTo = want; toast(RIVER.text); voicePlay({ name:'painting' }, RIVER.text); return; }
+  if(river){ if(convo) closeTalk(); walkTo = null; turnTo = want; toast(RIVER.text, 12000); voicePlay({ name:'painting' }, RIVER.text, .5); return; }
   if(ray.ray.intersectPlane(floorPlane, _hit) && Math.abs(_hit.x) < FLOOR_W/2 && Math.abs(_hit.z) < FLOOR_D/2){
     const fx = _hit.x-player.pos.x, fz = _hit.z-player.pos.z;
     if(clearSight(player.pos, new THREE.Vector3(_hit.x - fx*.05, 0, _hit.z - fz*.05), [.4])){ turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(_hit.x,0,_hit.z) }; return; }
@@ -1479,6 +1487,7 @@ function charHit(near = .16){
 }
 // walk the player to a floor spot along the walk grid (round walls, through doors); talkWith = talk to them on arrival
 function walkPlayerTo(pos, talkWith){
+  if(talkWith && isDJ(talkWith)) pos = new THREE.Vector3(DJ_BOX.c.x, 0, DJ_BOX.c.z - 1.2);   // the DJ: to the front of the decks
   const path = navPath(player.pos, pos);
   if(!path && !talkWith) return false;
   turnTo = null; walkTo = { teleport:false, pos:new THREE.Vector3(pos.x, 0, pos.z), path, pi:0, talkWith };
@@ -1577,9 +1586,10 @@ function walkUpdate(dt){
       const w = walkTo, c = w.talkWith;
       if(c){   // going to talk to someone: they wait for you (charsUpdate); start once close
         const cp = c.b.g.position, cd = Math.hypot(cp.x-player.pos.x, cp.z-player.pos.z);
-        w.pos.set(cp.x, 0, cp.z);
+        if(!isDJ(c)) w.pos.set(cp.x, 0, cp.z);
         if(c.hidden){ walkTo = null; }
-        else if(cd < 1.5){ walkTo = null; turnTo = Math.atan2(-(cp.x-player.pos.x), -(cp.z-player.pos.z)); if(!convo) openTalk(c); }
+        else if(isDJ(c) ? cd < 2.35 && player.pos.z < DJ_BOX.c.z : cd < 1.5){   // the DJ: over the decks
+          walkTo = null; turnTo = Math.atan2(-(cp.x-player.pos.x), -(cp.z-player.pos.z)); if(!convo) openTalk(c); }
       }
       if(walkTo){
         const onPath = w.path && w.pi < w.path.length, tgt = onPath ? w.path[w.pi] : w.pos;
@@ -1737,6 +1747,7 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
   const legs = [], knees = [];
   [-1,1].forEach(s=>{
     const hj = new THREE.Group(); hj.position.set(s*.09, HIP_Y, 0); g.add(hj);
+    if(C && C.skirt){ const sk = new THREE.Color(C.skirt).getHex(); if(s < 0) M([P(BG.skirt, sk, [0,.52,0], [.95,1.75,.8])], g); }   // a long skirt, down to the ankles
     M([P(BG.thigh, woman ? skin : trousers), P(BG.sphLo, woman ? skin : trousers, [0,-.45,0], [.062,.062,.062])], hj);
     const kj = new THREE.Group(); kj.position.y = -.45; hj.add(kj);
     const low = [P(BG.shin, woman ? skin : trousers)];
@@ -1749,7 +1760,7 @@ function makeBuddy(i, { woman = i%2===1, hat = false, glasses = i%5===3, drink =
   const up = new THREE.Group(); up.position.y = HIP_Y; g.add(up);
   const body = [];
   if(woman){
-    body.push(P(BG.pelvis, top, [0,.02,0], [1.22,1,.9]), P(BG.skirt, top, [0,-.16,0]),
+    body.push(P(BG.pelvis, top, [0,.02,0], [1.22,1,.9]), P(BG.skirt, C && C.skirt ? new THREE.Color(C.skirt).getHex() : top, [0,-.16,0]),
       P(BG.waist, top, [0,.2,0], [1,1,.84]), P(BG.chest, top, [0,.37,0], [1.08,1,.8]),
       P(BG.belt, i%2 ? 0xC9A227 : 0x0B0B0B, [0,.12,0], [.92,.5,.8]),
       P(BG.sph, skin, [0,.53,-.04], [.09,.05,.06]),                                              // neckline
@@ -1877,15 +1888,9 @@ function pose(b, p){
     b.elbows[k].rotation.x = p.elbow[k];
   }
 }
-// people with a fixed spot all night (characters.js home 'dj' / 'sleep'): they are these extras, with a
-// name (their real model = people/models/<name>.glb), and they are not in the walk-up chats
-const FIXED_HOMES = ['dj'];   // the sleepers (home 'sleep') are party characters since 16 Dec: they wake up now and then (lieUpdate)
-const fixedDef = (home, k) => (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(d=>d.home === home)[k] || null;
 {
   let n = 40;   // (the named party characters use 0..39, see PARTY CHARACTERS below; n only varies skin / hair colour)
-  // DJ behind the decks (decks face the dance floor = -z): Chanaka, his left hand in the air
-  { const z = zoneBox(PLAN.find(p=>p.id==='dj')), def = fixedDef('dj', 0), b = makeBuddy(n++, { woman:false, hat:true, ch:def });
-    b.kind = 'dj'; b.name = def && def.name; b.g.position.set(z.c.x, .5, z.c.z+.75); }
+  n++;   // (the DJ, Chanaka, is a party character since 17 Dec: HOME_SLOTS.dj)
   // (the sleepers on the bean bags, Sanduni + Shanada, are party characters now: HOME_SLOTS.sleep + lieUpdate)
   n += 2;   // keeps the washroom people's looks as they were
   // one buddy in each washroom, standing at the back facing the door (door = -z side)
@@ -2029,10 +2034,7 @@ function buddiesUpdate(t, dt){
   speakerUpdate(t); trioUpdate(t, dt);
   for(const b of buddies){
     if(!b.g.visible || b.char) continue;   // party characters: charsUpdate
-    if(b.kind === 'dj'){
-      b.head.rotation.x = Math.sin(t*8)*.18; b.up.rotation.z = Math.sin(t*4)*.05;
-      pose(b, { hip:[0,0], knee:[.1 + Math.abs(Math.sin(t*4))*.15, .1 + Math.abs(Math.sin(t*4))*.15], arm:[0, .9], out:[2.6 + Math.sin(t*4)*.3, 0], elbow:[.3, 1.0 + Math.sin(t*8)*.1] });   // left hand up (his tattooed arm)
-    } else if(b.kind === 'sleep'){
+    if(b.kind === 'sleep'){
       b.up.scale.set(1, 1, 1 + Math.sin(t*1.6 + b.ph)*.05);   // breathing
       pose(b, { hip:[.1, .3], knee:[.2, .6], arm:[.15, -.1], out:[.35, .3], elbow:[.6, .4] });
       b.head.rotation.set(.15, .4, 0);
@@ -2078,7 +2080,7 @@ function washUpdate(b, t, dt){
    over to a friend for a chat, then walks back home. They find their way round walls and furniture and
    through the doors on a walk grid (buildNav + navPath, A*). A name tag floats over every head and turns
    into a speech bubble when they talk: chats between neighbours, or when you walk up to them. */
-const CH_DEFS = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(d=>!FIXED_HOMES.includes(d.home));   // fixed spots: the extras above
+const CH_DEFS = (typeof CHARACTERS !== 'undefined' ? [...CHARACTERS] : []).sort((a,b)=>(a.home === 'dj') + (a.home === 'tea')*2 - (b.home === 'dj') - (b.home === 'tea')*2);   // the DJ and T-Aunty last, so the others keep their looks (they go by place in the list)
 const CH_LINES = typeof PARTY_LINES !== 'undefined' ? PARTY_LINES : {};
 const chars = [];
 const zb = id => zoneBox(PLAN.find(p=>p.id===id));
@@ -2096,6 +2098,7 @@ function sofaSeat(col, side, off){
 const BAR_TABLES = [[-1.3,.4],[-1.3,2.6],[.9,1.5]];   // high tables in the bar (room-local), as in builders.bar
 function barSpot(ti, ang){ const z = zb('bar'), [x,y] = BAR_TABLES[ti], tc = new THREE.Vector3(z.c.x+x, 0, z.c.z+y);
   const pos = tc.clone().add(new THREE.Vector3(Math.cos(ang)*.72, 0, Math.sin(ang)*.72)); return { pos, yaw:faceYaw(pos, tc) }; }
+const TEA_AT = [250, 130];   // plan px: the hall, by the dinner room
 const HOME_SLOTS = (()=>{
   const v = zb('vip1'), d = zb('dance'), r = PLAN.find(p=>p.id==='dining'), dn = zoneBox(r), padL = r.door==='x-' ? 2 : 0;
   return {
@@ -2115,6 +2118,8 @@ const HOME_SLOTS = (()=>{
     // the bean bags in the resting area (home 'sleep'): they stand at the foot of the bag, then lie back onto it (lieUpdate)
     sleep: [[1,-1,1.9],[2,1,-1.4]].map(([i,s,ry])=>{ const z = zb('resting'), bag = new THREE.Vector3(z.c.x - z.sx/2 + 1 + i*(z.sx-2)/3, 0, z.c.z + s*z.sz*.2);
       return { pos:new THREE.Vector3(bag.x - Math.sin(ry)*HIP_Y, 0, bag.z - Math.cos(ry)*HIP_Y), yaw:ry, lie:true }; }),
+    tea: [{ pos:toW(...TEA_AT).setY(0), yaw:0 }],   // where T-Aunty starts her round
+    dj: [(z=>({ pos:new THREE.Vector3(z.c.x, 0, z.c.z + .75), yaw:0, y:.5 }))(zb('dj'))],   // behind the decks, on the booth's platform (.5 high), facing the dance floor
     karaoke: KARAOKE.singers.map(([x,y],k)=>({ pos:toW(x,y).setY(0), yaw:Math.PI/2 + (k ? -.3 : .3) })),   // the Mic Tysons, by the JBL
     // an office chair in VIP 2-5 (the vip builder: desk on the left wall .55 in, chair .75 from it), facing the desk and its laptop
     // + a second place on the lounge sofa (back wall, facing into the room; the builder's sofa is at x .4, z -sz/2+.7)
@@ -2192,8 +2197,36 @@ function navPath(a, b){
 
 /* --- props held in a hand (merged, one draw call each, shown only when used) --- */
 function prop(parent, parts){ const m = M(parts, parent); m.visible = false; m.castShadow = false; return m; }
+/* --- T-Aunty (does 'tea', since 17 Dec): goes round all night with a tray of tea, from one person to the next (tripFor), a few
+   seconds each. Not a guest (characters.js guest:false). Talk to her and she makes a scene: the cups rattle, people near turn to look. --- */
+const TRAY = { y:.93, z:-.36, hx:.2 };   // the tray in front of her (the people face -z), her hands at +-hx
+function teaTray(){
+  const t = new THREE.Group(), steel = mat(0xB9BEC6, { metalness:.6, roughness:.35 }), cup = mat(0xF6F3EC, { roughness:.4 }), tea = mat(0x8A4B1E, { roughness:.3 });
+  box(.42, .014, .28, steel, 0, 0, 0, t); [-1,1].forEach(s=>{ box(.42, .03, .01, steel, 0, .014, s*.14, t); box(.01, .03, .28, steel, s*.21, .014, 0, t); });
+  t.userData.cups = [[-.13,-.06],[0,-.07],[.13,-.06],[-.07,.05],[.08,.05]].map(([x,z])=>{ const g = new THREE.Group(); g.position.set(x, .012, z); t.add(g);
+    cyl(.034, .026, .055, cup, 0, .03, 0, g, 14); cyl(.03, .03, .003, tea, 0, .058, 0, g, 14); return g; });
+  t.traverse(o=>{ o.castShadow = false; }); t.position.set(0, TRAY.y, TRAY.z); return t;
+}
+function trayUpdate(c, t){   // the cups shake while she shouts
+  const r = convo && convo.c === c ? 1 : 0;
+  c.tray.userData.cups.forEach((g, i)=>{ g.position.y = .012 + r*Math.abs(Math.sin(t*38 + i*2.1))*.012; g.rotation.z = r*Math.sin(t*31 + i)*.12; });
+  c.tray.rotation.z = r*Math.sin(t*23)*.03;
+  if(r && t > (c.rattle || 0)){ c.rattle = t + .22; sfx('clink', .7); }
+  if(!c.real) pose(c.b, { hip:[c.b.legs[0].rotation.x*.5, c.b.legs[1].rotation.x*.5], knee:[.1, .1], arm:[.5, .5], out:[-.02, -.02], elbow:[1.05, 1.05] });   // cartoon: both hands at the tray
+}
+const _tw = new THREE.Vector3(), _tp = new THREE.Vector3();
+function trayArms(c){   // real model: both hands under the tray's ends, elbows down
+  const m = c.real.m, g = c.b.g; g.updateMatrixWorld(true);
+  for(const s of [-1, 1]){ const k = s < 0 ? 'l' : 'r', ua = m.getObjectByName('upperarm_' + k), la = m.getObjectByName('lowerarm_' + k), hand = m.getObjectByName('hand_' + k); if(!ua || !la || !hand) continue;
+    g.localToWorld(_tw.set(s*TRAY.hx, TRAY.y - .03, TRAY.z + .1)); _tp.set(s*.35, -1, .25).applyQuaternion(g.quaternion);
+    twoBone(ua, la, hand, _tw, _tp); }
+}
+function teaScene(c, t){   // heads turn
+  for(const o of chars){ if(o === c || o.hidden || o.leaving || o.home.lie || o.home.act === 'dj' || o.state === 'walk') continue;
+    if(o.b.g.position.distanceTo(c.b.g.position) < 6){ o.faceTo = c; o.faceUntil = t + 6; } }
+}
 function makeChar(def, i){
-  const b = makeBuddy(i, { ch:def }), c = { def, b, name:def.name, i, ph:i*1.7, state:'home', wph:0, sitK:0, talkUntil:0, greetCd:0, hidden:false };
+  const b = makeBuddy(i, { ch:def, hat:def.home === 'dj' }), c = { def, b, name:def.name, i, ph:i*1.7, state:'home', wph:0, sitK:0, talkUntil:0, greetCd:0, hidden:false };
   b.char = c; b.kind = 'char';
   c.glass = prop(b.elbows[1], [P(BG.glass, 0xCFE8F5, [0,-.33,-.05]), P(BG.drink, i%2 ? 0x7A0F24 : 0xE8A317, [0,-.335,-.05])]);
   c.plate = prop(b.elbows[0], [P(BG.sph, 0xF4F4F0, [0,-.34,-.1], [.12,.012,.12]), P(BG.sphLo, 0xC8742A, [.02,-.325,-.1], [.05,.025,.04]), P(BG.sphLo, 0x3FA34D, [-.04,-.327,-.08], [.035,.02,.03])]);
@@ -2202,6 +2235,7 @@ function makeChar(def, i){
     P(BG.cuff, 0x9AA0A6, [0,-.335,-.155], [.62,1,.62], [Math.PI/2,0,0]), P(BG.sph, 0xC4C8CE, [0,-.335,-.18], [.036,.036,.036])]);
   c.laptop = prop(b.g, [P(BG.cube, 0x22242A, [0,HIP_Y+.08,-.32], [.36,.02,.26]), P(BG.cube, 0x22242A, [0,HIP_Y+.21,-.47], [.36,.25,.015], [-.25,0,0]),
     P(BG.cube, 0x9CC9FF, [0,HIP_Y+.21,-.46], [.32,.21,.004], [-.25,0,0])]);
+  if(def.does === 'tea'){ c.tray = teaTray(); b.g.add(c.tray); }
   // name tag -> speech bubble
   const el = document.createElement('div'); el.className = 'char-tag' + (def.name === 'BOSS' ? ' boss' : '');
   el.textContent = def.name === 'BOSS' ? '👑 BOSS' : def.name;
@@ -2216,12 +2250,12 @@ function makeChar(def, i){
   CH_DEFS.forEach((def, i)=>{
     const c = makeChar(def, i), list = HOME_SLOTS[def.home] || HOME_SLOTS.dance, k = slotOf.get(def);
     const slot = list[k % list.length];
-    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, desk:!!slot.desk, lie:!!slot.lie, act:def.does || 'chat' };
+    c.home = { pos:slot.pos.clone(), yaw:slot.yaw, sit:!!slot.sit, desk:!!slot.desk, lie:!!slot.lie, y:slot.y || 0, act:def.does || 'chat' };
     if(k >= list.length) c.home.pos.add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.6,.6)));
     c.at = c.home; c.style = i % 3;
     c.b.g.position.copy(c.home.pos); c.b.g.rotation.y = c.home.yaw; c.sitK = c.home.sit ? 1 : 0;
     c.lieK = c.home.lie ? 1 : 0; if(c.home.lie) c.b.g.rotation.order = 'YXZ';   // asleep from the start (charsUpdate -> lieUpdate)
-    c.nextTrip = def.stay ? Infinity : c.home.lie ? rnd(45, 90) : rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);   // stay: never leaves home
+    c.nextTrip = def.stay ? Infinity : def.does === 'tea' ? 1 : c.home.lie ? rnd(45, 90) : rnd(8, 40) + (def.home === 'vip1' ? 60 : 0);   // stay: never leaves home
   });
 }
 
@@ -2242,6 +2276,12 @@ function lieUpdate(c, t){
 const MAX_TRIPS = 7;   // at most this many out and about at once (31 people now)
 let stallBusy = {};
 function tripFor(c){
+  if(c.def.does === 'tea'){   // the next one to bring tea to: somebody in another spot, she stops in front of them
+    const who = chars.filter(f=>f !== c && f !== c.served && !f.hidden && !f.leaving && !f.home.lie && f.state !== 'walk' && f.home.act !== 'dj' && f.b.g.position.distanceTo(c.b.g.position) > 2.5);
+    const f = pickOne(who); if(!f) return null; c.served = f;
+    const g = f.b.g, a = g.rotation.y + rnd(-.4, .4), far = f.sitK > .5 ? 1.15 : .95, pos = new THREE.Vector3(g.position.x - Math.sin(a)*far, 0, g.position.z - Math.cos(a)*far);
+    return { pos, yaw:faceYaw(pos, g.position), act:'tea', dur:rnd(4, 7), to:f, where:'tea' };
+  }
   // characters.js goes:[...] = the only places this person goes ('dance', 'buffet', 'bar', 'tree', 'vip', 'wash', 'hello',
   // or one VIP room: 'vip2'..'vip5' = over to that room for a while, then back)
   const only = c.def.goes, opts = [], add = (w, f, k) => { if(!only || only.includes(k)) opts.push([w, f]); };
@@ -2258,7 +2298,7 @@ function tripFor(c){
   add(1.5, ()=>{ const a = Math.PI + rnd(-.7,.7), pos = tree.position.clone().add(new THREE.Vector3(Math.cos(a)*3.1, 0, Math.sin(a)*3.1)).setY(0);
     return { pos, yaw:faceYaw(tree.position, pos), act:'selfie', dur:rnd(5,8), where:'tree' }; }, 'tree');
   add(1, ()=>{ const z = zb(pickOne(['vip2','vip3','vip4'])); const pos = z.c.clone().add(new THREE.Vector3(rnd(-.6,.6), 0, rnd(-.3,.5))).setY(0); return { pos, yaw:rnd(0,6), act:'look', dur:rnd(5,8), where:'vip' }; }, 'vip');
-  add(3, ()=>{ const fr = chars.filter(f=>f!==c && f.state==='home' && !f.home.sit && !f.home.lie && !f.hidden); if(!fr.length) return null;
+  add(3, ()=>{ const fr = chars.filter(f=>f!==c && f.state==='home' && !f.home.sit && !f.home.lie && !f.hidden && f.home.act !== 'dj'); if(!fr.length) return null;
     const f = pickOne(fr), dir = c.b.g.position.clone().sub(f.b.g.position).setY(0); if(dir.lengthSq() < .01) dir.set(1,0,0); dir.normalize();
     const pos = f.b.g.position.clone().setY(0).add(dir.multiplyScalar(1.05)); return { pos, yaw:faceYaw(pos, f.b.g.position), act:'visit', dur:rnd(7,10), friend:f, where:'hello' }; }, 'hello');
   let tot = opts.reduce((s,o)=>s+o[0], 0), r = Math.random()*tot;
@@ -2284,10 +2324,12 @@ function arrive(c, t){
   // trip destination
   c.state = 'act'; c.at = d; c.until = t + d.dur; c.after = d.act === 'stall' ? 'sink' : 'home';
   if(d.act === 'stall'){ c.hidden = true; c.b.g.visible = false; }
+  if(d.to && !d.to.hidden){ d.yaw = faceYaw(c.b.g.position, d.to.b.g.position); d.to.faceTo = c; d.to.faceUntil = t + d.dur; }   // tea!
   if(d.friend){ talk(c, d.friend, t); d.friend.faceTo = c; d.friend.faceUntil = t + d.dur; }
   else if(CH_LINES[d.where] && Math.random() < .6) say(c, pickOne(CH_LINES[d.where]), t + rnd(.5,2));
 }
 function leave(c, t){
+  if(c.def.does === 'tea'){ c.trip = null; c.until = t + 2; startTrip(c, t); return; }   // straight on to the next one
   if(c.after === 'sink'){
     const w = c.trip.wash, z = zb(w), s = c.trip.s; c.hidden = false; c.b.g.visible = true; stallBusy[w+s] = null;
     const pos = new THREE.Vector3(z.c.x + s*(z.sx/2-.95), 0, z.c.z - z.sz/2 + .95);
@@ -2312,7 +2354,7 @@ function talk(a, b, t){   // a says a line, b answers with one of theirs, someti
 let nextChat = 4;
 function chatter(t){
   if(t < nextChat) return; nextChat = t + rnd(3.5, 7);
-  const idle = chars.filter(c=>(c.state==='home' || c.state==='act') && !c.hidden && !(c.home.lie && c.lieK > 0) && c.talkUntil < t && !sayQ.some(q=>q.c===c) && c.at && c.at.act !== 'stall');
+  const idle = chars.filter(c=>(c.state==='home' || c.state==='act') && !c.hidden && !(c.home.lie && c.lieK > 0) && c.talkUntil < t && !sayQ.some(q=>q.c===c) && c.at && c.at.act !== 'stall' && c.at.act !== 'dj' && c.def.does !== 'tea');   // the DJ keeps playing, T-Aunty keeps going
   const a = pickOne(idle); if(!a) return;
   if(a.name === 'BOSS' && a.state === 'home'){ say(a, pickOne(a.def.lines), t); return; }   // talking to the Teams call
   const near = idle.filter(b=>b!==a && b.b.g.position.distanceTo(a.b.g.position) < 2.9);
@@ -2327,7 +2369,7 @@ function poseWalk(c, dt){
 }
 function poseAct(c, act, t, talking){
   const b = c.b, ph = c.ph, sw = Math.sin(t*1.1 + ph), tk = talking ? 1 : 0, wave = Math.sin(t*5 + ph);
-  b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0); b.g.position.y = 0;
+  b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0); b.g.position.y = c.state === 'home' && c.home.y || 0;
   c.glass.visible = act === 'drink'; c.plate.visible = act === 'eat'; c.phone.visible = act === 'selfie' || (act === 'chat' && !talking && Math.sin(t*.3+ph) > .6);
   c.laptop.visible = act === 'laptop' && !(c.at && c.at.desk);   // at a desk he uses the desk's own laptop
   c.mic.visible = act === 'sing';
@@ -2337,6 +2379,10 @@ function poseAct(c, act, t, talking){
     b.head.rotation.x = -.12 + s*.08; b.head.rotation.y = .18 + Math.sin(beat*.5)*.1;
     pose(b, { hip:[.06 + s*.06, .06 - s*.06], knee:[.18 + hop*.2, .18 + (1-hop)*.2], arm:[.2, .9], out:[tk ? .3 : 2.3 + s*.35, -.6], elbow:[.35, 1.9 + Math.sin(beat*2)*.05] });
     return;
+  }
+  if(act === 'dj'){   // behind the decks: nodding, left hand (his tattooed arm) in the air
+    const kn = .1 + Math.abs(Math.sin(t*4))*.15; b.head.rotation.x = Math.sin(t*8)*.18; b.up.rotation.z = Math.sin(t*4)*.05;
+    pose(b, { hip:[0, 0], knee:[kn, kn], arm:[0, .9], out:[2.6 + Math.sin(t*4)*.3, 0], elbow:[.3, 1.0 + Math.sin(t*8)*.1] }); return;
   }
   const sit = c.sitK, hip = 1.5*sit, knee = 1.5*sit;
   if(act === 'dance'){
@@ -2387,7 +2433,7 @@ let realState = 'idle';   // idle -> loading -> done
 const REAL_MODELS = new Set(['BOSS','Thilina','Thusitha','Chamod','Varuna','Sanjula','Prasan','Suraj','Dineth','Anurudda','Duka','Gayan','Deshika','Kalana',
   'Shamendra','Eranga','Gihan','Lakshan','Lawan','Janith','Janak','Ishanka','Manjula','Thisanga','Thiwanka','Prabash','Nomina',
   'Navoda','Imandi','Bonani','Sanduni','Shanada',
-  'Avantha','Chamith','GayanC','Haritha','Harshana','Pulasthi','Sampath','Thilanka','Thisara','Binuri','Harshani','Hashini','Maleesha','Sasvi','Wasana','ChamodH']);   // the DJ (Chanaka) is an extra: extraFile
+  'Avantha','Chamith','GayanC','Haritha','Harshana','Pulasthi','Sampath','Thilanka','Thisara','Binuri','Harshani','Hashini','Maleesha','Sasvi','Wasana','ChamodH','Chanaka','Aunty']);
 async function loadRealPeople(){
   if(realState !== 'idle' || location.protocol === 'file:') return; realState = 'loading';
   try {
@@ -2423,7 +2469,6 @@ function shrinkTex(t){
 }
 function extraFile(b){
   if(b.char || !b.kind) return null;
-  if(b.name) return b.name;   // DJ, sleepers, the Mic Tysons: their own model
   if(b.kind === 'wash') return b.woman ? 'extra-washf' : 'extra-washm';
   if(b.kind === 'trio') return 'extra-trio' + (b.k + 1);
   return null;
@@ -2470,10 +2515,8 @@ function extrasRealUpdate(t, dt){
   for(const b of buddies){
     const R = b.real; if(!R || !b.g.visible || b.kind === 'trio') continue;   // the trio: trioUpdate (one clock for all three)
     let key = 'idle';
-    if(b.kind === 'dj') key = 'dance';
-    else if(b.kind === 'wash') key = b.seated ? (b.shy ? 'sitTalk' : 'sit') : b.shy ? 'talk' : 'idle';
+    if(b.kind === 'wash') key = b.seated ? (b.shy ? 'sitTalk' : 'sit') : b.shy ? 'talk' : 'idle';
     realPlay(b, key); R.mix.update(dt);
-    if(b.kind === 'dj') djArm(b, t);
   }
 }
 function attachReal(c, m, clips, bossHip){
@@ -2486,7 +2529,7 @@ function attachReal(c, m, clips, bossHip){
     mt.emissive = new THREE.Color(mt.map ? 0xffffff : mt.color); mt.emissiveMap = mt.map || null; mt.emissiveIntensity = mt.map ? .38 : .3;
     if(/beard/.test(mt.name)){ mt.color.set(0x2a211b); mt.emissive.set(0x2a211b); }   // beards: near-black like their hair
     mt.metalness = 0; });
-  for(const ch of g.children) if(ch !== c.tag && ch !== c.laptop) ch.visible = false;
+  for(const ch of g.children) if(ch !== c.tag && ch !== c.laptop && ch !== c.tray) ch.visible = false;
   g.scale.set(1, 1, 1); g.add(m);
   const mix = new THREE.AnimationMixer(m), acts = {};
   for(const [key, name] of Object.entries(REAL_CLIP)){
@@ -2544,9 +2587,9 @@ function aimBone(bone, dir){
   bone.parent.getWorldQuaternion(_dp);
   bone.quaternion.premultiply(_dq.copy(_dp).invert().multiply(_aq).multiply(_dp));
 }
-function djArm(b, t){
-  const m = b.real.m, ua = m.getObjectByName('upperarm_l'), la = m.getObjectByName('lowerarm_l'); if(!ua || !la) return;
-  const yaw = b.g.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = -Math.cos(yaw), lz = Math.sin(yaw);   // forward, his left
+function djArm(real, g, t){
+  const m = real.m, ua = m.getObjectByName('upperarm_l'), la = m.getObjectByName('lowerarm_l'); if(!ua || !la) return;
+  const yaw = g.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = -Math.cos(yaw), lz = Math.sin(yaw);   // forward, his left
   const pump = Math.sin(t*Math.PI*2.2);
   m.updateMatrixWorld(true);
   aimBone(ua, _ad.set(fx*.3 + lx*.35, 1, fz*.3 + lz*.35).normalize());
@@ -2601,7 +2644,7 @@ function realUpdate(t, dt){
     if(stopped) key = talking ? 'talk' : 'idle';
     else if(c.state === 'walk' && c.sitK <= 0) key = c.name === 'BOSS' ? 'walkFormal' : 'walk';
     else if(c.sitK > .5) key = talking ? 'sitTalk' : 'sit';
-    else if(!c.withPlayer && (at.act === 'dance' || (at.act === 'sing' && !talking))) key = 'dance';
+    else if(!c.withPlayer && (at.act === 'dance' || at.act === 'dj' || (at.act === 'sing' && !talking))) key = 'dance';
     else if(at.act === 'meeting' || talking || at.act === 'visit' || at.act === 'chat') key = 'talk';
     realPlay(c, key);
     R.mix.timeScale = asleep(c) ? .35 : 1;   // asleep: lying still, just breathing
@@ -2614,6 +2657,8 @@ function realUpdate(t, dt){
     const sing = at.act === 'sing' && c.state !== 'walk';
     if(R.mic) R.mic.visible = sing;
     if(sing) singArm(c, t);
+    if(at.act === 'dj' && key === 'dance') djArm(R, c.b.g, t);
+    if(c.tray) trayArms(c);
   }
 }
 /* --- you (third person, since 17 Dec): your own body, the person you picked on the start card. A copy of that person:
@@ -2656,12 +2701,13 @@ function youUpdate(t, dt){
   const v = dt > 0 ? Math.hypot(player.pos.x - you.last.x, player.pos.z - you.last.z) / dt : 0; you.last.copy(player.pos);
   you.speed += (Math.min(v, 9) - you.speed)*Math.min(1, dt*8);
   if(!show) return;
-  g.position.set(player.pos.x, 0, player.pos.z);
+  g.position.set(player.pos.x, youLift, player.pos.z);
   g.rotation.y += angDiff(g.rotation.y, player.yaw)*Math.min(1, dt*10);
   const moving = you.speed > .5, rate = Math.min(2.6, Math.max(.8, you.speed/1.3));
   if(you.real){
-    realPlay(you, moving ? 'walk' : convo ? 'talk' : 'idle', .25);
+    realPlay(you, moving ? 'walk' : convo ? 'talk' : deck ? 'dance' : 'idle', .25);
     you.real.mix.timeScale = moving ? rate : 1; you.real.mix.update(dt);
+    if(deck && !moving) djArm(you.real, g, t);
   } else if(moving){ you.wph += dt*6.5*rate; poseWalk(you, 0); }
   else { const b = you.b; pose(b, { hip:[0, 0], knee:[.04, .04], arm:[.05, .05], out:[.05, .08], elbow:[.25, .3] }); b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, 0, 0); }
 }
@@ -2676,7 +2722,7 @@ function meetStart(c){ meet = { c, on:true, k:0, phase:'talk' }; }
 function meetLeave(){
   const c = meet.c; meet.on = false; meet.phase = 'follow'; meet.t = 0; meet.door = 0; meet.doorWant = 0;
   try { sessionStorage.setItem(MEET_KEY, c.name); } catch(e){}
-  const lx = LOBBY.w/4 + .08, door = lobbyAt(0, 1.1), path = navPath(c.b.g.position, door) || [door];
+  const lx = LOBBY.w/4 + .08, door = lobbyAt(0, 1.1), out = c.home.act === 'dj' && c.state === 'home' ? djExit() : null, path = [...(out || []), ...(navPath(out ? out[out.length-1] : c.b.g.position, door) || [door])];
   c.leavePath = [...path, lobbyAt(0, -1.3), lobbyAt(lx, -LOBBY.d + 1.2), lobbyAt(lx, -LOBBY.d - .02)]; c.lpi = 0;
   c.doorIdx = path.length - 1; c.liftFront = c.leavePath[c.leavePath.length - 2]; c.inLift = 0;
   meet.liftCam = lobbyAt(-LOBBY.w/2 + .5, -LOBBY.d + 1.3, 1.7);   // the far corner by the glass: the door and the lift in view
@@ -2725,7 +2771,7 @@ function leaveUpdate(c, t, dt){
   _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*1.5;
   if(d <= stepL){ g.position.x = tgt.x; g.position.z = tgt.z; c.lpi++; }
   else { g.position.addScaledVector(_cv, stepL/d); g.rotation.y += angDiff(g.rotation.y, Math.atan2(-_cv.x, -_cv.z))*Math.min(1, dt*8); }
-  g.position.y = 0; poseWalk(c, dt);
+  g.position.y = djFloor(g.position.x, g.position.z); poseWalk(c, dt);
 }
 
 let mapSeen = false;
@@ -2738,7 +2784,7 @@ function charsUpdate(t, dt){
   // queued lines
   for(let k=sayQ.length-1;k>=0;k--){ const q = sayQ[k]; if(t >= q.at){ sayQ.splice(k,1); if(!q.c.hidden) showSay(q.c, q.text, t, q.dur); } }
   if(entered) chatter(t);
-  let trips = chars.filter(c=>c.state==='walk' || c.state==='act').length;
+  let trips = chars.filter(c=>(c.state==='walk' || c.state==='act') && c.def.does !== 'tea').length;
   for(const c of chars){
     const b = c.b, g = b.g;
     if(c.gone) continue;                                   // your double, gone in the lift
@@ -2749,7 +2795,7 @@ function charsUpdate(t, dt){
     if(mode === 'walk' && !c.hidden && c.state !== 'walk' && Math.hypot(player.pos.x-g.position.x, player.pos.z-g.position.z) < 2.3) c.facePlayer = Math.max(c.facePlayer || 0, t + 1.5);
     // the sitting area's walkers and people with their own trips (goes: the dinner room four, Thilina, the sleepers) don't wait
     // for a free trip place (only a few people, so it stays calm)
-    const ownPace = c.home.lie || !!c.def.goes || (c.def.home === 'sitting' && !c.def.stay);
+    const ownPace = c.home.lie || c.def.does === 'tea' || !!c.def.goes || (c.def.home === 'sitting' && !c.def.stay);
     if(c.state === 'home' && entered && t > c.nextTrip && (trips < MAX_TRIPS || ownPace) && c.talkUntil < t && !c.faceTo && !c.withPlayer && !comingFor(c)){ startTrip(c, t); if(c.state === 'walk' && !ownPace) trips++; }
     if(c.home.lie){   // sleepers: lie back onto the bean bag once home and turned round; get up before walking off
       const want = c.state === 'home' && Math.abs(angDiff(g.rotation.y, c.home.yaw)) < .15 && Math.hypot(g.position.x - c.home.pos.x, g.position.z - c.home.pos.z) < .3 ? 1 : 0;
@@ -2780,11 +2826,12 @@ function charsUpdate(t, dt){
     if(!c.sitK && c.faceTo) yawT = faceYaw(g.position, c.faceTo.b.g.position);
     if(!c.sitK && c.facePlayer > t) yawT = faceYaw(g.position, player.pos);
     if(at.act !== 'dance' || c.faceTo || c.facePlayer > t) g.rotation.y += angDiff(g.rotation.y, yawT) * Math.min(1, dt*5);
-    poseAct(c, at.act === 'visit' || (c.withPlayer && (at.act === 'dance' || at.act === 'sing')) ? 'chat' : at.act, t, c.talkUntil > t);   // talking with you: they stop dancing / singing
+    poseAct(c, at.act === 'visit' || (c.withPlayer && (at.act === 'dance' || at.act === 'sing' || at.act === 'dj')) ? 'chat' : at.act, t, c.talkUntil > t);   // talking with you: they stop dancing / singing
     if(c.sitK > 0) g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK;
     if(c.sitK && (c.faceTo || c.facePlayer > t)){ const tp = c.faceTo ? c.faceTo.b.g.position : player.pos; b.head.rotation.y = Math.max(-1, Math.min(1, angDiff(g.rotation.y, faceYaw(g.position, tp)))); }
     if(c.state === 'act' && t > c.until && !c.withPlayer && !comingFor(c)) leave(c, t);
   }
+  const tl = chars.find(c=>c.tray); if(tl) trayUpdate(tl, t);
 }
 // name tags: close by in walk mode and not behind a wall; in bird's-eye only when zoomed in
 // Names are a guessing game: no tags over the heads, "Talk" without a name; the talk box does show the name (boxName). true = tags again.
@@ -2816,9 +2863,9 @@ const doingLine = c => { const a = (c.state === 'home' ? c.home : c.at || c.home
    index.json = { name: { "text on the screen": { f: file } } }; no file = the line is only text, as before. */
 let voiceIndex = {};
 fetch('assets/voice/index.json').then(r => r.ok ? r.json() : {}).then(j => { voiceIndex = j; }).catch(()=>{});
-function voicePlay(c, text){
+function voicePlay(c, text, k){
   stopVoice();
-  const v = (voiceIndex[c.name.toLowerCase()] || {})[text]; if(v) playVoice(`assets/voice/${v.f}?${v.h}`);
+  const v = (voiceIndex[c.name.toLowerCase()] || {})[text]; if(v) playVoice(`assets/voice/${v.f}?${v.h}`, k);
 }
 function talkSay(text, opts){
   convo.full = text; convo.shown = 0; convo.opts = opts; voicePlay(convo.c, text);
@@ -2838,13 +2885,14 @@ function talkMenu(){   // what you can say back
     { label: R.bye || 'Passe hambemu 👋', go: ()=>{ talkSay(pickOne(CH_LINES.bye || ['Hari, enjoy! 🎄']), []); convo.end = true; } }
   ];
 }
-// Since 16 Dec: they say one line and that's it: no replies to pick; the box goes 2 s after the line has typed out
+// Since 16 Dec: they say one line and that's it: no replies to pick; the box goes 2 s after the line has typed out, or when their voice is done
 // (TALK_REPLIES = true brings the reply buttons back). Their voice, if it is still playing, finishes.
 const TALK_REPLIES = false, TALK_LINGER = 2;   // the box goes 2 s after the line
 let talkAgain = 0;   // the prompt waits a moment after a line, so it doesn't pop straight back up
 function openTalk(c){
   convo = { c, end:false, doneAt:0 }; c.withPlayer = true; c.faceTo = null;
   talkBox.hidden = false; talkPrompt.hidden = true; sfx('pop');
+  if(c.tray){ teaScene(c, clock.elapsedTime); }
   if(isDouble(c)){   // you found yourself: the line, in a man's or a woman's voice
     const line = CH_LINES.meetYou || MEET_LINE; meetStart(c); convo.linger = 4; talkSay(line, []);
     voicePlay({ name:MEET_VOICE[me.gender === 'f' ? 'f' : 'm'] }, line); return; }
@@ -2854,6 +2902,7 @@ function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); co
   if(meet && meet.on && meet.c === c) meetLeave(); }   // your double: off to the lift
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
+  if(deck) return; if(nearDeck && !convo){ openDeck(); return; }
   if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
   if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; }   // skip the typing
   if(convo.end || !TALK_REPLIES) closeTalk(!TALK_REPLIES);
@@ -2872,26 +2921,62 @@ function talkUpdate(t, dt){
     if(convo.shown >= convo.full.length && talkOpts.hidden && convo.opts.length) talkShowOpts();
     if(!TALK_REPLIES && convo.shown >= convo.full.length){
       if(!convo.doneAt) convo.doneAt = t + (convo.linger || TALK_LINGER);
+      if(voiceBusy()) convo.doneAt = Math.max(convo.doneAt, t + .6);   // the text stays till their voice is done
       else if(t >= convo.doneAt){ closeTalk(true); talkAgain = t + 1.5; }
     }
     return;
   }
+  if(deck){ if(!walking || !atDeck()) closeDeck(); return; }
+  nearDeck = walking && atDeck() && deckMine();
   if(t < talkAgain){ if(!talkPrompt.hidden) talkPrompt.hidden = true; nearChar = null; return; }
   // nearest person in front of you, close enough to talk (or a quiz note you're looking at, if that's closer)
   nearChar = null;
   let best = 2.4;
   if(walking){
-    for(const c of chars){ if(c.hidden || c.leaving || (c.state === 'walk' && c.sitK > 0) || c.lieK > 0) continue;   // walking people too: they stop for you (not the sleepers)
+    for(const c of chars){ if(c.hidden || c.leaving || (c.state === 'walk' && c.sitK > 0) || c.lieK > 0 || (isDJ(c) && behindDJWall())) continue;   // walking people too: they stop for you (not the sleepers)
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
   if(nearChar && nearNote && nearNoteD < best) nearChar = null;   // the note wins
-  const lbl = nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
+  if(nearDeck) nearChar = null;
+  const lbl = nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
   if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
   if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
 // keys while the map has focus (called from the map keydown handler)
+/* --- the DJ console, for Chanaka only (17 Dec): once his double has left the booth, stand behind the decks: "DJ console"
+   (T / tap) opens a little panel in the talk box: a bass drop, the next beat, other light colours. --- */
+let deck = false, nearDeck = false;
+const DECK_LIGHTS = [null, [0, .36], [.1, .14], [.78, .93]];   // hues the lights swing between: rainbow, Christmas red / green, gold, purple / pink
+let deckLight = 0, deckDropAt = -1;
+const deckMine = () => !!me && me.name === 'Chanaka' && chars.some(c=>c.name === 'Chanaka' && c.gone);
+const atDeck = () => Math.abs(player.pos.x - DJ_BOX.c.x) < 1.5 && player.pos.z > DJ_BOX.c.z + .4 && player.pos.z < DJ_BOX.c.z + DJ_BOX.sz/2 + .2;
+const DECK_BTNS = [
+  ['🔊 Bass drop', ()=>{ const s = window.Music ? window.Music.djDrop() : 0; deckDropAt = clock.elapsedTime + s; }],
+  ['⏭ Next beat', ()=>{ if(window.Music) talkText.textContent = '🎶 ' + window.Music.djNext(); }],
+  ['🌈 Lights', ()=>{ deckLight = (deckLight + 1) % DECK_LIGHTS.length; clubPaint(); }],
+  ['✕', ()=>closeDeck()]
+];
+function openDeck(){
+  deck = true; talkPrompt.hidden = true; talkBox.hidden = false; sfx('pop'); walkTo = null; turnTo = 0;   // face the dance floor
+  talkName.textContent = '🎛 DJ CONSOLE'; talkText.textContent = 'දැන් booth එක ඔයාගේ. මොකක්ද දාන්නේ?';
+  talkOpts.replaceChildren(...DECK_BTNS.map(([label, go], i)=>{ const b = document.createElement('button'); b.type = 'button'; b.className = 'talk-opt';
+    b.textContent = i < 3 ? `${i+1}  ${label}` : label; b.addEventListener('click', e=>{ e.stopPropagation(); go(); }); return b; }));
+  talkOpts.hidden = false;
+}
+function closeDeck(){ deck = false; talkBox.hidden = true; talkOpts.hidden = true; }
+function clubPaint(){
+  const p = DECK_LIGHTS[deckLight];
+  clubLights.forEach(L=>[L.cone, L.pool].forEach(o=>{ const u = o.userData; u.c0 ||= o.material.color.clone(); if(p) o.material.color.setHSL(p[L.i % 2], .95, .55); else o.material.color.copy(u.c0); }));
+  beams.forEach((b, i)=>{ const o = b.children[0], u = o.userData; u.c0 ||= o.material.color.clone(); if(p) o.material.color.setHSL(p[i % 2], .95, .55); else o.material.color.copy(u.c0); });
+}
 function talkKey(k){
+  if(deck){
+    if(k === 'escape'){ closeDeck(); return true; }
+    if(/^[1-3]$/.test(k)){ DECK_BTNS[+k-1][1](); return true; }
+    return k === 't' || k === 'enter';
+  }
+  if(nearDeck && !convo && (k === 't' || k === 'enter')){ openDeck(); return true; }
   if(convo){
     if(k === 'escape'){ closeTalk(); return true; }
     if(/^[1-4]$/.test(k)){ talkPick(+k-1); return true; }
@@ -3117,8 +3202,8 @@ setStartCard(false);
    name on the quiz leaderboard (Quiz.setName). --- */
 const ME_KEY = 'map-me-v1';
 const ALIAS = { BOSS:'Amal', Duka:'Dushyantha', GayanC:'Gayan Chathuranga' };   // also found when typing these
-const nameLabel = n => ({ GayanC:'Gayan C', ChamodH:'Chamodh (hoda)' })[n] || n;
-const PEOPLE = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).map(c => ({ name:c.name, gender:c.gender || 'm', label:nameLabel(c.name), alias:ALIAS[c.name] || '' }))
+const nameLabel = n => ({ GayanC:'Gayan C', ChamodH:'Chamodh (hoda)', Aunty:'T-Aunty' })[n] || n;
+const PEOPLE = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(c => c.guest !== false).map(c => ({ name:c.name, gender:c.gender || 'm', label:nameLabel(c.name), alias:ALIAS[c.name] || '' }))
   .sort((a, b) => a.label.localeCompare(b.label));
 let me = null;
 try { const s = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); if(s && PEOPLE.some(p => p.name === s.name)) me = PEOPLE.find(p => p.name === s.name); } catch(e){}
@@ -3297,11 +3382,13 @@ function animate(){
   speakers.forEach(s=>{ s.scale.setScalar(1+beat*.25); s.material.emissiveIntensity=.6+beat*2; });
   beams.forEach((b,i)=>{ b.rotation.z=Math.sin(t*1.2+i)*.6; b.rotation.x=Math.cos(t*.9+i)*.4; });
   decks.forEach(d=>d.rotation.y+=dt*4);
-  if(djFront) djFront.material.emissive.setHSL((t*.1)%1,.9,.5);
-  if(djLed) djLed.material.color.setHSL((t*.1+.5)%1, 1, .62 + beat*.12);
-  djLight.color.setHSL((t*.15)%1,1,.6);
+  const dp = DECK_LIGHTS[deckLight], hue = (v, o) => dp ? dp[Math.floor(v*4 + o*2) % 2] : (v + o)%1;   // the DJ console's light colours
+  const dropK = deckDropAt >= 0 && t > deckDropAt && t < deckDropAt + 4 ? (1 - (t - deckDropAt)/4) * (.5 + .5*Math.cos((t - deckDropAt)*Math.PI*2*124/60)) : 0;   // after a bass drop: everything pulses on the beat (2 a second, no strobe)
+  if(djFront) djFront.material.emissive.setHSL(hue(t*.1, 0),.9,.5 + dropK*.4);
+  if(djLed) djLed.material.color.setHSL(hue(t*.1, .5), 1, .62 + beat*.12 + dropK*.25);
+  djLight.color.setHSL(hue(t*.15, 0),1,.6); djLight.intensity = 30 + dropK*90;
   // dance floor: calm pulsing glow, a quarter of the tiles change colour twice a second
-  tileMats.forEach((m,i)=>{ m.emissiveIntensity = .18 + .32*(.5+.5*Math.sin(t*2.2+i*1.3)); });
+  tileMats.forEach((m,i)=>{ m.emissiveIntensity = .18 + .32*(.5+.5*Math.sin(t*2.2+i*1.3)) + dropK*1.2; });
   if(Math.floor(t*2)!==animate._lt){ animate._lt=Math.floor(t*2); tiles.forEach(tl=>{ if(Math.random()<.25) tl.material = rand(tileMats); }); }
   bulbs.forEach((b,i)=>b.material.emissiveIntensity = 1.5+Math.sin(t*3+i)*1.5);
   star.rotation.y += dt;

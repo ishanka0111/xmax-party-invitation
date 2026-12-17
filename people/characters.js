@@ -20,6 +20,7 @@
    stay     true = never goes anywhere, stays at home all night
    goes     the only places they go now and then: 'dance' 'buffet' 'bar' 'tree' 'vip' 'wash' 'hello' (over to a friend),
             or one VIP room 'vip2'..'vip5' (over there for a while, then back)
+   guest    false = only in the map, not in the name list guests pick from (T-Aunty)
    seat     'sofa' = in a VIP room, the sofa instead of the desk chair (with 'laptop': a laptop on the lap)
    lines    what they say (speech bubble when they chat or when you walk up to them)
 
@@ -155,7 +156,7 @@ const CHARACTERS = [
     top:'tshirt', topColor:'#3A5F8F', sleeves:'none', pants:'denim',   // the DJ: arm-cut denim T-shirt
     extras:['tattoo', 'watch'], hair:'short', beard:'full',
     home:'dj', does:'dj', stay:true,
-    lines:['Next track eka bass ekka 🔊'] },
+    lines:['අද ටී ඩී එල් නෑ බන්, සැපක් දාපන්', 'රූෆ් ටොප් පැත්තේ පොඩ්ඩක් ගිහින් එමුද?'] },
   { name:'Ishanka', gender:'m', build:'medium', age:'20-30',
     top:'tshirt', topColor:'#0F0F12', pants:'denim',
     extras:['watch'], hair:'wavy', beard:'trim',
@@ -266,6 +267,10 @@ const CHARACTERS = [
     extras:['specs'], hair:'short', beard:'short', skin:'fair',
     home:'bar', does:'drink',
     lines:['දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ'] },
+  { name:'Aunty', gender:'f', build:'short', age:'50-60', topColor:'#EFC9CF', skirt:'#4A2436',   // T-Aunty: walks round with the tea tray all night
+    extras:[], hair:'bun', skin:'dark',
+    home:'tea', does:'tea', guest:false,   // guest:false = not in the "Who are you?" list, nobody can play as her
+    lines:['කුණු හැමතැනම දාන්න එපා, මට අතුගාන්න එපා වෙනවා! 😤'] },
 ];
 
 // Talking to someone (walk up, press T / Enter or tap "Talk to …"): they open with one of their own lines,

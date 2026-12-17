@@ -58,6 +58,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | thilanka | Thilanka | m |
 | thisara | Thisara | m |
 | wasana | Wasana | f |
+| aunty | T-Aunty | f |
 | chamodh | Chamodh (hoda) | m |
 | chanaka | Chanaka (DJ) | m |
 | sanduni | Sanduni | f |
@@ -130,6 +131,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | thilanka-1 | Thilanka | ගිටාර් එක ගහලා පොඩි සින්දුවක් කියමුනේ. | ගිටාර් එක ගහලා පොඩි සින්දුවක් කියමුනේ. | relieved, happy |
 | thisara-1 | Thisara | Merge conflict එකක් ඇවිල්ලා, පස්සේ බලමු! | මර්ජ් කන්ෆ්ලික්ට් එකක් ඇවිල්ලා, පස්සේ බලමු! | careless, laughing |
 | wasana-1 | Wasana | කවුද මගේ පුටුව ගත්තේ? 🤨 | කවුද මගේ පුටුව ගත්තේ? | suspicious, dramatic |
+| aunty-1 | T-Aunty | කුණු හැමතැනම දාන්න එපා, මට අතුගාන්න එපා වෙනවා! 😤 | කුණු හැමතැනම දාන්න එපා! <short pause> මට අතුගාන්න එපා වෙනවා! | The office tea lady making a big scene: loud, fed up, very dramatic, scolding everyone in the room like a mother, funny not cruel |
 | chamodh-1 | Chamodh (hoda) | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | warm, generous, proud host from the south |
 
 ## 1c. ඔයාගේ double එක (3D map)
@@ -145,11 +147,12 @@ Screen text එක `map/map.js` එකේ `MEET_LINE` එකට (හෝ `charact
 
 ## 2. DJ සහ නිදාගෙන ඉන්න දෙන්නා
 
-මේ තුන්දෙනා එක්ක map එකේ කතා කරන්න බෑ, ඒ නිසා මේ lines දැනට පාවිච්චි වෙන්නේ නෑ.
+DJ එක්ක කතා කරන්න පුළුවන් (17 Dec). නිදාගෙන ඉන්න දෙන්නා කතා කරන්නේ නැගිටලා ඉන්නකොට විතරයි.
 
 | ID | Character | Screen | Voice | Style |
 |---|---|---|---|---|
-| chanaka-2 | Chanaka (DJ) | Next track eka bass ekka 🔊 | නෙක්ස්ට් ට්‍රැක් එක බේස් එක්ක! | DJ hyping the crowd |
+| chanaka-1 | Chanaka (DJ) | අද ටී ඩී එල් නෑ බන්, සැපක් දාපන් | අද ටී ඩී එල් නෑ බන්, සැපක් දාපන්! | chilled DJ, happy, over loud music |
+| chanaka-2 | Chanaka (DJ) | රූෆ් ටොප් පැත්තේ පොඩ්ඩක් ගිහින් එමුද? | රූෆ් ටොප් පැත්තේ, පොඩ්ඩක් ගිහින් එමුද? | quietly tempting a friend, cheeky |
 | sanduni-1 | Sanduni | Zzz… 😴 |  | soft sleeping breath |
 | sanduni-2 | Sanduni | Dessert එක කොහෙද? | ඩෙසර්ට් එක කොහෙද? | sleepy, half awake |
 | shanada-1 | Shanada | Zzz… 😴 |  | snoring |

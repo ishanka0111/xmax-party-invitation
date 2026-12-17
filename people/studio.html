@@ -134,7 +134,7 @@ function fromChar(c){
     color: (c.topColor || '#16181D').toUpperCase(), note: '', face: {},
   };
 }
-const PEOPLE = CHARACTERS.map(c => ({ name:c.name, f:c.gender === 'f', c }));
+const PEOPLE = CHARACTERS.filter(c => c.guest !== false).map(c => ({ name:c.name, f:c.gender === 'f', c }));
 const FILE = 'blender/looks.json';
 let data = { built:{}, want:{} };
 try { const r = await fetch(FILE, { cache:'no-store' }); if(r.ok) data = await r.json(); } catch(e){}

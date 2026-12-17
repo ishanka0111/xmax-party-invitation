@@ -95,6 +95,10 @@ pixels on the chin, jaw sides and moustache), hair length (curly kept as chosen)
 specs, and with the body in the photo the top colour, sleeves and body size (chest width in face widths). Height can't be
 read from a photo. The cut-off points are `LOOK` in studio.html. Renders read lighter skin than real photos.
 
+## T-Aunty (17 Dec)
+`aunty.py` builds and exports her alone: `blender.exe -b --python people/blender/aunty.py [-- preview.png]`. Not in the studio or looks.json.
+The long skirt (rings round the legs, weighted to the thighs and calves) and the bun are made in the script; MPFB has neither.
+
 ## Building without the open Blender (16 Dec)
 The 15 people added on 16 Dec were built in a background Blender in ~10 s each: `blender.exe -b <crew scene>.blend --python build.py -- Name ...`,
 where `build.py` runs `looks.py` with `NAME` set for each name (a new lady needs an entry in `ladies.json` first). The scene is only read, not saved.
