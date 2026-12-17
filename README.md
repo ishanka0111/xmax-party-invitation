@@ -61,7 +61,7 @@ One-time setup:
 | `POST /api/open` | Marks when a card was opened (for the speed bonus) |
 | `POST /api/answer` | Checks the answer on the server, stores it once, adds the points |
 | `GET /api/leaderboard?player=<id>` | Top 10 + your rank |
-| `POST /api/rename` | Change your leaderboard name |
+| `POST /api/login` | Name + 4-digit PIN → your player (same score on every device). Forgotten PIN: in the Upstash console `HDEL acct "<name in small letters>"`, then pick a new one; the score stays |
 
 - Rounds unlock at 00:00 Sri Lanka time on their date (`api/_quiz.js`); everything closes Fri 18 Dec 5:00 PM.
 - Players get a random id in their browser + the name they type. One try per question.

@@ -7,6 +7,9 @@
      last          hash        player id -> time of their last correct answer (tie-break: earlier wins)
      ans:<player>  hash        question id -> JSON { ok, pts, bonus, choice, secs, at }   (one try per question)
      open:<player> hash        question id -> time the card was first opened (for the speed bonus)
+     acct          hash        name in small letters -> JSON { id, salt, hash } (the PIN, see login.js)
+     owner         hash        player id -> name (only these ids may answer)
+     try:<name>    number      wrong PINs in the last 10 minutes
 
    Env (set by the Upstash integration in Vercel): UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
    (or KV_REST_API_URL + KV_REST_API_TOKEN). Optional QUIZ_PREVIEW_KEY: ?quiz=preview&key=<it> plays every

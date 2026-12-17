@@ -158,7 +158,8 @@ document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); t
    Engine + pop-ups live here (plain script); the 3D map module hides the small "?" cards on tables, chairs
    and in the washrooms and calls Quiz.open(id) when one is touched (it waits for Quiz.ready).
    Online (Vercel): questions come from /api/quiz without answers, every answer is checked and stored by
-   /api/answer, the shared leaderboard is /api/leaderboard. The player has a random id + a name (localStorage).
+   /api/answer, the shared leaderboard is /api/leaderboard. The player has a random id for each name picked
+   on this device (localStorage).
    Offline (no API, e.g. tools/serve.ps1 or file://): the page loads api/_quiz.js itself and keeps scores in
    this browser, so questions can be tested locally. Add ?quiz=preview to the URL to play every round now
    (preview answers are never stored on the leaderboard; on the live site it also needs &key=...). */
@@ -172,9 +173,10 @@ const Quiz = (()=>{
   const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
                set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
   const me = ls.get('quiz-player') || {};
-  if(!me.id) me.id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+  const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  if(!me.id) me.id = newId();                        // me.ids = { name: id }: each name picked on this device is its own player (setName)
   const saveMe = () => ls.set('quiz-player', me); saveMe();
-  const KEY = () => preview ? 'quizPreview-v2' : 'quiz-v2';   // local results: offline mode and preview
+  const KEY = () => (preview ? 'quizPreview-v2' : 'quiz-v2') + ':' + me.id;   // local results: offline mode and preview
   let data = { answers:{} };
   const keepLocal = () => !online || preview;
   const save = () => { if(keepLocal()) ls.set(KEY(), data); };
@@ -192,6 +194,7 @@ const Quiz = (()=>{
     skew = j.now - Date.now(); CFG = j.config; preview = !!j.preview;
     QS.length = 0; QS.push(...j.questions);
     if(!preview){ data = { answers:{} }; QS.forEach(q=>{ if(q.result) data.answers[q.id] = q.result; }); }
+    known = !!j.known;
     if(j.name && !me.name){ me.name = j.name; saveMe(); }
   }
   async function load(){
@@ -206,7 +209,7 @@ const Quiz = (()=>{
     }
     if(keepLocal()){ data = ls.get(KEY()) || {}; data.answers = data.answers || {}; }
   }
-  const reload = () => online ? api('quiz').then(j=>{ useServer(j); changed(); }).catch(()=>{}) : Promise.resolve();
+  const reload = () => { const id = me.id; return online ? api('quiz').then(j=>{ if(id === me.id){ useServer(j); changed(); } }).catch(()=>{}) : Promise.resolve(); };   // an answer for the name before: dropped
 
   // hint in the progress panel: only the room, the hunt is to find the card in it
   const ROOM_NAMES = { vip1:'VIP Room 1', vip2:'VIP Room 2', vip3:'VIP Room 3', vip4:'VIP Room 4', vip5:'VIP Room 5', buffet:'the Dinner / Buffet room',
@@ -236,13 +239,79 @@ const Quiz = (()=>{
   const closeBtn = () => { const x = el('button','qx','✕'); x.dataset.close = ''; x.setAttribute('aria-label','Close'); return x; };
   function show(){ modal.hidden = false; hooks.onOpen && hooks.onOpen(); }
   // the name on the leaderboard = the one picked when entering the map (map.js calls this; there is no name box here)
+  // A score belongs to a name + a PIN (api/login.js, since 17 Dec), the same on every phone and browser. This browser keeps the id of
+  // each name played here (me.ids), so the PIN is asked only once per browser: at the fingerprint
+  // machine by the entrance door of the 3D map (pinAtDoor, map.js), or at the first quiz note if they got in without it (gate).
+  let known = false, syncing = null;   // known = the server has this id under a name; syncing = changing to another name
   function setName(n){
-    if(!n || me.name === n) return;
-    me.name = n; saveMe();
-    Quiz.ready.then(()=>{ if(online && !preview && answeredCount()) api('rename', { player:me.id, name:n }).then(()=>Board.refresh()).catch(()=>{}); });
+    if(!n) return;
+    if(!me.ids){ me.ids = { [n]:me.id }; me.name = n; saveMe(); return; }   // the first name keeps what this browser already had
+    if(me.name === n) return;
+    usePlayer(n, me.ids[n] || newId());
   }
-  function open(id){
+  function usePlayer(n, id){
+    me.ids[n] = me.id = id; me.name = n; saveMe();
+    return syncing = Quiz.ready.then(async ()=>{ if(me.id !== id) return;
+      data = { answers:{} }; known = false; if(keepLocal()){ data = ls.get(KEY()) || {}; data.answers = data.answers || {}; }
+      changed(); await reload(); Board.refresh().then(()=>Board.refresh()); });   // twice: one may have been on its way for the old name
+  }
+  const needPin = () => online && !preview && !known && !isClosed() && !!me.name;   // online and this browser doesn't have this name's id yet
+  // the fingerprint machine: 'ok' = the PIN is right, 'closed' = they closed the pad, 'fail' = the server can't be reached (the door opens anyway)
+  const pinAtDoor = () => new Promise(done=>{ atDoor = done; Promise.resolve(syncing).then(()=>{ if(!needPin()) return doorSays('ok'); pinView(()=>{ doorSays('ok'); close(); }); }); });
+  let atDoor = null; const doorSays = r => { const f = atDoor; atDoor = null; if(f) f(r); return !!f; };
+  function gate(then){
+    if(!needPin()) return then();
+    Promise.resolve(syncing).then(()=>{ if(known) then(); else pinView(then); });
+  }
+  const FINGER = '<svg viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 20a24 24 0 0 1 40 0M7 42v-6a25 25 0 0 1 3-11M57 46V36a25 25 0 0 0-2-9M14 54V37a18 18 0 0 1 36 0v14M21 60V37a11 11 0 0 1 22 0v20M28 64V37a4 4 0 0 1 8 0v28"/></svg>';
+  let pin = null;   // the PIN pad on screen: { d, exists, busy, key(k) }
+  async function pinView(then){
+    const name = me.name; if(!name){ toast('Map එකේ ඔයාගේ නම තෝරලා එන්න 👆'); return; }
+    let exists; try { exists = (await api('login', { name, player:me.id })).exists; } catch(e){ if(!doorSays('fail')) toast('Couldn\'t reach the quiz. Check the connection and try again 📶'); return; }
+    if(me.name !== name || view === 'pin') return;
+    toastEl.classList.remove('show');   // it would cover the pad
+    view = 'pin'; cur = null; card.replaceChildren(closeBtn()); const fp = el('div','fp-ico'); fp.innerHTML = FINGER; card.append(fp);
+    card.append(el('div','eyebrow', name), el('h3','q-title', exists ? 'ඔයාගේ PIN එක දෙන්න' : 'PIN එකක් හදාගන්න'),
+      el('p','q-sub', exists ? 'මේ නමින් කලින් play කරලා තියෙනවා. ඒ PIN එක දුන්නම ඔයාගේ score එක එනවා.'
+        : 'ඉලක්කම් 4යි. වෙන phone එකකින් ආවත් මේකෙන් ඔයාගේ score එක ගන්න පුළුවන්. Bank PIN එක දාන්න එපා!'));
+    const dots = el('div','pin-dots'), msg = el('p','pin-msg'), pad = el('div','pin-pad'); msg.setAttribute('role', 'status');
+    for(let i = 0; i < 4; i++) dots.append(el('span'));
+    const me_ = pin = { d:'', exists, busy:false };
+    const draw = () => { [...dots.children].forEach((s, i)=>{ const c = me_.d[i]; s.textContent = c == null ? '' : me_.exists ? '●' : c; s.classList.toggle('on', c != null); }); ok.disabled = me_.d.length < 4 || me_.busy; };
+    async function send(){
+      if(me_.busy || me_.d.length < 4) return; me_.busy = true; msg.textContent = '…'; draw();
+      try {
+        const r = await api('login', { name, player:me.id, pin:me_.d });
+        if(me.name === name){ await usePlayer(name, r.player); if(!known) throw new Error('sync'); }
+        if(pin !== me_) return;                                              // closed meanwhile
+        scanned(name, me_.exists, then);
+      } catch(e){
+        me_.busy = false; me_.d = '';
+        if(e.status === 403 && !me_.exists) me_.exists = true;               // somebody took the name a moment ago
+        msg.textContent = e.status === 403 ? 'PIN එක වැරදියි, ආයෙ බලන්න 🙈' : e.status === 429 ? 'වැරදි PIN ගොඩයි. විනාඩි 10කින් ආයෙ එන්න ⏳' : 'ආයෙ try කරන්න, connection එක බලන්න 📶'; draw();
+      }
+    }
+    function scanned(name, old, then){   // the machine reads the finger (just for show), then in they go
+      const s = el('div','fp-scan'); s.innerHTML = FINGER; s.append(el('i')); pin = null; const tok = cur = {};
+      card.replaceChildren(s, el('h3','q-title fp-hi', `${old ? 'ආයෙත් ආවා' : 'ආයුබෝවන්'}, ${name}! 👋`), el('p','pin-msg', old ? 'ඔයාගේ score එක ගත්තා ✅' : 'PIN එක මතක තියාගන්න 🔐'));
+      hooks.onScan && hooks.onScan();
+      setTimeout(()=>{ if(cur !== tok) return; cur = null; view = null; then(); }, 1700);
+    }
+    me_.key = k => { if(me_.busy) return; if(k === '⌫') me_.d = me_.d.slice(0, -1); else if(k === '✓') return send(); else if(me_.d.length < 4) me_.d += k;
+      msg.textContent = ''; draw(); if(me_.exists && me_.d.length === 4) send(); };   // a known PIN goes by itself; a new one waits for the ✓
+    let ok; ['1','2','3','4','5','⌫','6','7','8','9','0','✓'].forEach(k=>{ const b = el('button', k === '✓' ? 'ok' : null, k); b.type = 'button'; b.dataset.pin = k;
+      b.setAttribute('aria-label', k === '⌫' ? 'Delete' : k === '✓' ? 'OK' : k); pad.append(b); if(k === '✓') ok = b; });
+    card.append(dots, pad, msg); draw(); show(); pad.firstChild.focus({ preventScroll:true });
+  }
+  document.addEventListener('keydown', e=>{   // the PIN from the keyboard
+    if(view !== 'pin' || !pin || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : e.key === 'Enter' ? '✓' : null; if(!k) return;
+    e.preventDefault(); e.stopPropagation(); pin.key(k);
+  }, true);
+  const open = id => { const q = QS.find(x=>x.id===id); if(q && q.q) gate(()=>openCard(id)); };
+  function openCard(id){
     const q = QS.find(x=>x.id===id); if(!q || !q.q) return;
+    if(result(id) && view === null && !modal.hidden) toast('මේකට කලින් උත්තර දීලා තියෙන්නේ 😉');   // just logged in: answered on another phone
     view = 'q'; cur = { q, t0: performance.now() };
     card.replaceChildren(closeBtn());
     const meta = el('div','q-meta');
@@ -251,8 +320,8 @@ const Quiz = (()=>{
     card.append(meta, el('h3','q-text', q.q));
     const timer = el('div','q-timer'); timer.append(el('i')); card.append(timer);
     const opts = el('div','q-opts');
-    // options are shown in a shuffled order that stays the same for each question (so the right one isn't always "1")
-    let h = 0; for(const c of q.id) h = (h*31 + c.charCodeAt(0)) >>> 0;
+    // options are shown in a shuffled order, different for each player but always the same for one (so "press 2" is no help to a friend)
+    let h = 0; for(const c of q.id + me.id) h = (h*31 + c.charCodeAt(0)) >>> 0;
     const order = q.options.map((_,i)=>i); for(let i = order.length-1; i > 0; i--){ h = (h*1103515245 + 12345) >>> 0; const j = (h >>> 16) % (i+1); [order[i], order[j]] = [order[j], order[i]]; }
     order.forEach((i,pos)=>{ const b = el('button','q-opt'); b.dataset.i = i; b.append(el('b',null,String(pos+1)), el('span',null,q.options[i])); opts.append(b); });
     card.append(opts, el('div','q-result'));
@@ -271,10 +340,11 @@ const Quiz = (()=>{
     const done = a => { data.answers[q.id] = a; save(); if(cur && cur.q === q) showResult(a, true); hooks.onAnswer && hooks.onAnswer(a.ok); if(a.ok) confetti(60); changed(); Board.refresh(); };
     if(online){
       busy = true; card.querySelectorAll('.q-opt').forEach(b=>{ b.disabled = true; if(+b.dataset.i === i) b.classList.add('sending'); });
-      api('answer', { player:me.id, name:me.name, id:q.id, choice:i, secs:Math.round(secs*10)/10 })
+      api('answer', { player:me.id, id:q.id, choice:i, secs:Math.round(secs*10)/10 })
         .then(a=>{ busy = false; done(a); })
         .catch(e=>{ busy = false;
           card.querySelectorAll('.q-opt').forEach(b=>{ b.disabled = false; b.classList.remove('sending'); });
+          if(e.status === 401){ known = false; return gate(()=>openCard(q.id)); }
           toast(e.status === 403 ? 'This round is closed 🔒' : 'Couldn\'t send your answer. Check the connection and try again 📶'); });
       return;
     }
@@ -296,7 +366,8 @@ const Quiz = (()=>{
     btns.append(more, prog); res.append(btns);
     more.focus({ preventScroll:true });
   }
-  function panel(){
+  const panel = () => CFG ? gate(panelCard) : panelCard();
+  function panelCard(){
     if(!CFG){ toast('The quiz can\'t load right now 😢'); return; }
     view = 'panel'; cur = null; card.replaceChildren(closeBtn());
     card.append(el('div','eyebrow', 'IT Quiz Hunt' + (preview ? ' · PREVIEW' : '')));
@@ -328,9 +399,10 @@ const Quiz = (()=>{
       : online ? '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts.' : '🏆 Top scores at 5:00 PM on Fri 18 Dec win gifts. (Scores are kept in this browser only here.)'));
     show();
   }
-  function close(){ if(modal.hidden) return; const id = cur && cur.q.id; modal.hidden = true; cur = null; view = null; hooks.onClose && hooks.onClose(id); }
+  function close(){ if(modal.hidden) return; const id = cur && cur.q && cur.q.id; modal.hidden = true; cur = null; view = null; pin = null; doorSays('closed'); hooks.onClose && hooks.onClose(id); }
   modal.addEventListener('click', e=>{
     if(e.target === modal || e.target.closest('[data-close]')) return close();
+    const pk = e.target.closest('[data-pin]'); if(pk) return pin && pin.key(pk.dataset.pin);
     const o = e.target.closest('.q-opt'); if(o) return choose(+o.dataset.i);
     if(e.target.closest('[data-panel]')) return panel();
     const v = e.target.closest('[data-view]'); if(v) return open(v.dataset.view);
@@ -368,7 +440,7 @@ const Quiz = (()=>{
   });
 
   const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
-  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, opensText, setName, day, isClosed, get preview(){ return preview; }, ready,
+  return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, opensText, setName, needPin, pinAtDoor, day, isClosed, get preview(){ return preview; }, ready,
     isOnline: () => online, player: me, api, el,
     isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS };
 })();

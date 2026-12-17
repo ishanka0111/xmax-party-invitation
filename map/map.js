@@ -1042,14 +1042,54 @@ const inLobby = (x,z) => x < -FLOOR_W/2 + 1 && x > ent.position.x - LOBBY.d + .1
 const blocked = (x,z) => (Math.abs(x) > FLOOR_W/2-RADIUS && !inLobby(x,z)) || Math.abs(z) > FLOOR_D/2-RADIUS || colliders.some(c=>x>c.x0 && x<c.x1 && z>c.z0 && z<c.z1);
 function step(dx,dz){
   let moved = false;
-  const no = (x, z) => blocked(x, z) || noGo(x, z);   // + the other gender's washroom (picked name)
+  const no = (x, z) => blocked(x, z) || noGo(x, z) || doorBand(x, z);   // + the other gender's washroom (picked name)
   const stuck = no(player.pos.x, player.pos.z);   // already inside something (a glide landed there): let them walk out
   let hitNoGo = false;
+  if(!stuck && doorBand(player.pos.x + dx, player.pos.z) && performance.now() > FP.next){ FP.next = performance.now() + 6000; toast('🔒 දොර lock. වම් පැත්තෙන් PIN එක දෙන්න'); }
   if(stuck || !no(player.pos.x+dx, player.pos.z)){ player.pos.x += dx; moved = moved || Math.abs(dx)>1e-5; } else hitNoGo = noGo(player.pos.x+dx, player.pos.z);
   if(stuck || !no(player.pos.x, player.pos.z+dz)){ player.pos.z += dz; moved = moved || Math.abs(dz)>1e-5; } else hitNoGo = hitNoGo || noGo(player.pos.x, player.pos.z+dz);
   if(hitNoGo && performance.now() > noGoToast){ noGoToast = performance.now() + 4000; toast(me.gender === 'f' ? '🚹 කෙල්ලන්ට මේ පැත්ත තහනම්, හරි තැනට යන්න plz' : '🚺 කොල්ලන්ට මේ පැත්ත තහනම්, හරි තැනට යන්න plz'); }
   return moved;
 }
+/* --- the fingerprint machine by the entrance door (17 Dec), like at the office: out in the lift lobby, a small one on the
+   door post left of the door (kept plain on purpose: no stand, no big glow, no "fingerprint machine" label). Online, until this browser has the PIN of the picked name (Quiz.needPin), the glass door is shut: go
+   to the machine (T / tap) and give the PIN (Quiz.pinAtDoor, js/page.js; no real fingerprint is read), then it opens.
+   The door is open for everyone else: PIN already known here, offline, the quiz over, or the server not answering (`pass`). --- */
+const FP = { g:new THREE.Group(), x:1.655, z:-.11, k:1, pass:false, state:'', next:0 };   // x, z = lobby place (ent local); k = how open the door is
+const doorShut = () => !!(Quiz && me && !FP.pass && Quiz.needPin() && !(meet && !meet.on));   // open while your double leaves
+const doorBand = (x, z) => doorShut() && Math.abs(x - ent.position.x) < .5 && Math.abs(z - ent.position.z) < 2;
+{ const g = FP.g, dark = mat(0x14121A, { roughness:.4 });
+  g.position.set(FP.x, 0, FP.z); g.rotation.y = -Math.PI/2; const at = new THREE.Group(); at.position.copy(ent.position); at.rotation.y = ent.rotation.y; at.add(g); walkOnly.add(at);
+  const head = new THREE.Group(); head.position.set(0, 1.5, 0); head.scale.setScalar(.52); g.add(head);
+  box(.4, .52, .08, dark, 0, 0, 0, head); FP.led = box(.05, .012, .01, glow(0xFF3B4E, 1.5), 0, -.248, .042, head);
+  FP.tex = canvasTex(256, 336, ()=>{}); const s = new THREE.Mesh(new THREE.PlaneGeometry(.36, .4725), new THREE.MeshBasicMaterial({ map:FP.tex, toneMapped:false })); s.position.z = .043; head.add(s);
+  const tap = new THREE.Mesh(new THREE.PlaneGeometry(.75, .85), new THREE.MeshBasicMaterial({ visible:false })); tap.position.set(0, 1.5, .06); g.add(tap); }   // easier to hit with a finger
+function fpPaint(state){   // 'lock' = waiting for a finger, 'ok' = come in
+  if(FP.state === state) return; FP.state = state;
+  const ok = state !== 'lock', x = FP.tex.image.getContext('2d'), c = ok ? '#39FF88' : '#22D3EE', F = 'system-ui, sans-serif';
+  x.fillStyle = '#07101A'; x.fillRect(0, 0, 256, 336); x.textAlign = 'center'; x.fillStyle = ok ? '#39FF88' : '#FF3B4E'; x.fillRect(0, 0, 256, 50);
+  x.fillStyle = '#07101A'; x.font = '900 28px ' + F; x.fillText(ok ? 'OPEN' : 'LOCKED', 128, 35);
+  x.strokeStyle = c; x.lineWidth = 8; x.lineCap = 'round'; x.shadowColor = c; x.shadowBlur = 0;
+  for(const [r, a, b, leg] of [[20, Math.PI, 0, 64], [42, Math.PI, 0, 50], [64, Math.PI, 0, 30], [86, Math.PI*1.12, -Math.PI*.12, 0]]){ x.beginPath();
+    if(leg) x.moveTo(128 - r, 168 + leg); x.arc(128, 168, r, a, b); if(leg) x.lineTo(128 + r, 168 + leg); x.stroke(); }
+  x.beginPath(); x.moveTo(128, 170); x.lineTo(128, 240); x.stroke(); x.shadowBlur = 0;
+  x.fillStyle = '#fff'; x.font = '700 25px ' + F; x.fillText(ok ? (me ? `Hi ${me.label}!` : 'Welcome!') : 'ඇඟිල්ල තියන්න', 128, 300, 236);
+  FP.tex.needsUpdate = true; const l = ok ? 0x39FF88 : 0xFF3B4E; FP.led.material.color.set(l); FP.led.material.emissive.set(l);
+}
+const fpDist = () => Math.hypot(player.pos.x - (ent.position.x + FP.z), player.pos.z - (ent.position.z - FP.x));   // ent is turned 90 degrees
+const fpNear = () => fpDist() < 2.5 && player.pos.x < ent.position.x + .3 && doorShut();
+const fpHit = () => { const h = mode === 'walk' && doorShut() && ray.intersectObject(FP.g, true)[0]; return !!h && h.distance < 7; };   // under the finger / mouse (setRay first)
+function fpOpen(then){
+  walkTo = null; keys.clear(); joy.reset();
+  Quiz.pinAtDoor().then(r=>{ if(r === 'fail'){ FP.pass = true; toast('Machine එක අද නිවාඩු 😅 ඇතුලට යන්න!'); } if(r !== 'closed' && then) then(); mapFrame.focus({ preventScroll:true }); });
+}
+function doorUpdate(dt){
+  const shut = entered && mode !== 'intro' && doorShut(), k = FP.k + Math.sign((shut ? 0 : 1) - FP.k)*Math.min(dt/.9, Math.abs((shut ? 0 : 1) - FP.k));
+  fpPaint(entered && mode !== 'intro' && !shut ? 'ok' + me?.name : 'lock');
+  if(k !== FP.k){ FP.k = k; const e = k*k*(3 - 2*k); entLeaves.forEach(({ leaf, s })=>{ leaf.rotation.y = s*1.2*e; }); }
+}
+const lobbySpot = () => new THREE.Vector3(ent.position.x - LOBBY.d*.43, 0, ent.position.z);   // where the fly-through ends
+const fpHint = () => setTimeout(()=>{ if(mode === 'walk' && doorShut() && !Quiz.isOpen()) toast('🔒 දොරේ වම් පැත්තෙන් PIN එක දීලා ඇතුලට එන්න', 4000); }, 900);
 const yawTo = (from, to) => Math.atan2(-(to.x-from.x), -(to.z-from.z));
 const angDiff = (a,b) => { let d=b-a; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2; return d; };
 
@@ -1395,7 +1435,7 @@ function endIntro(){
   if(!intro) return; const { end, endYaw } = intro; intro = null; mapFrame.classList.remove('intro');
   TITLE.g.visible = false; labelRenderer.domElement.style.opacity = '';
   player.pos.copy(end || START); player.yaw = endYaw ?? -Math.PI/2; player.pitch = -.06;
-  setMode('walk');
+  setMode('walk'); fpHint();
   if(huntPending){ huntPending = false; Quiz && Quiz.panel(); }
 }
 
@@ -1445,7 +1485,7 @@ renderer.domElement.addEventListener('pointermove', e=>{
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
   const ex = edgeFrom(e);
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -1461,6 +1501,7 @@ renderer.domElement.addEventListener('pointerup', e=>{
   // walk mode (since 16 Dec no jumping on a tap): tap / click a person = walk up to them and talk; tap / click the floor
   // = walk there, round the walls if needed (navPath); anywhere else (a wall, up high) turns you toward it
   setRay(e);
+  if(fpHit()){ if(convo) closeTalk(); fpOpen(); return; }
   const river = riverHit(), who = charHit(river ? .04 : .16);   // someone in front of the painting: only a tap right on them counts
   if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
@@ -2902,7 +2943,7 @@ function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); co
   if(meet && meet.on && meet.c === c) meetLeave(); }   // your double: off to the lift
 function talkPick(i){ if(!convo) return; if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; } const o = convo.opts[i]; if(o) o.go(); }
 function talkNext(){   // T / Enter / Space / tap on the box
-  if(deck) return; if(nearDeck && !convo){ openDeck(); return; }
+  if(deck) return; if(nearDeck && !convo){ openDeck(); return; } if(nearFP && !convo){ fpOpen(); return; }
   if(!convo){ if(nearChar) openTalk(nearChar); else if(nearNote) Quiz.open(nearNote.q.id); return; }
   if(convo.shown < convo.full.length){ convo.shown = convo.full.length; return; }   // skip the typing
   if(convo.end || !TALK_REPLIES) closeTalk(!TALK_REPLIES);
@@ -2927,7 +2968,7 @@ function talkUpdate(t, dt){
     return;
   }
   if(deck){ if(!walking || !atDeck()) closeDeck(); return; }
-  nearDeck = walking && atDeck() && deckMine();
+  nearDeck = walking && atDeck() && deckMine(); nearFP = walking && fpNear();
   if(t < talkAgain){ if(!talkPrompt.hidden) talkPrompt.hidden = true; nearChar = null; return; }
   // nearest person in front of you, close enough to talk (or a quiz note you're looking at, if that's closer)
   nearChar = null;
@@ -2938,15 +2979,15 @@ function talkUpdate(t, dt){
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
   if(nearChar && nearNote && nearNoteD < best) nearChar = null;   // the note wins
-  if(nearDeck) nearChar = null;
-  const lbl = nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
+  if(nearDeck || nearFP) nearChar = null;
+  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? '📝 Read the note' : null;
   if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
   if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
 // keys while the map has focus (called from the map keydown handler)
 /* --- the DJ console, for Chanaka only (17 Dec): once his double has left the booth, stand behind the decks: "DJ console"
    (T / tap) opens a little panel in the talk box: a bass drop, the next beat, other light colours. --- */
-let deck = false, nearDeck = false;
+let deck = false, nearDeck = false, nearFP = false;   // nearFP = at the fingerprint machine
 const DECK_LIGHTS = [null, [0, .36], [.1, .14], [.78, .93]];   // hues the lights swing between: rainbow, Christmas red / green, gold, purple / pink
 let deckLight = 0, deckDropAt = -1;
 const deckMine = () => !!me && me.name === 'Chanaka' && chars.some(c=>c.name === 'Chanaka' && c.gone);
@@ -2977,6 +3018,7 @@ function talkKey(k){
     return k === 't' || k === 'enter';
   }
   if(nearDeck && !convo && (k === 't' || k === 'enter')){ openDeck(); return true; }
+  if(nearFP && !convo && (k === 't' || k === 'enter')){ fpOpen(); return true; }
   if(convo){
     if(k === 'escape'){ closeTalk(); return true; }
     if(/^[1-4]$/.test(k)){ talkPick(+k-1); return true; }
@@ -3038,6 +3080,7 @@ function buildQuizMarkers(){
     quizMarkers.push({ q, g, top, hit, pos, face, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
   });
   Quiz.onChange(refreshQuiz); refreshQuiz();
+  Quiz.hooks.onScan = ()=>sfx('scan');
   Quiz.hooks.onAnswer = ok => sfx(ok ? 'right' : 'wrong');
   Quiz.hooks.onOpen  = ()=>{ if(Quiz.view() === 'q') sfx('paper'); keys.clear(); joy.reset(); walkTo = null; };
   Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
@@ -3116,6 +3159,7 @@ function clearSight(a, b, hs = [.5, 1.6]){   // no wall between two floor points
 function quizGo(id){
   const m = quizMarkers.find(x=>x.q.id===id); if(!m) return;
   if(mode==='intro'){ huntPending = false; endIntro(); }
+  if(doorShut()){ fpOpen(()=>quizGo(id)); return; }   // the PIN first, then to the note
   if(mode==='walk' && Math.hypot(m.pos.x-player.pos.x, m.pos.z-player.pos.z) < 4){ walkTo = null; Quiz.open(id); return; }
   // a note in the washroom you may not walk into: no going in; it opens from where you are (the quiz stays fair)
   if(noGoRoom() && m.q.spot && m.q.spot.startsWith(noGoRoom())){ walkTo = null; Quiz.open(id); return; }
@@ -3289,7 +3333,7 @@ document.getElementById('start-walk').addEventListener('click', ()=>{
   quizHud.hidden = !quizMarkers.length;
   setTimeout(()=>mapFrame.classList.add('help-seen'), 12000);   // controls help fades out after a while (comes back on hover)
   let seen = false; try { seen = sessionStorage.getItem('introSeen')==='1'; sessionStorage.setItem('introSeen','1'); } catch(e){}
-  if(seen || matchMedia('(prefers-reduced-motion: reduce)').matches){ player.pos.copy(START); setMode('walk'); }
+  if(seen || matchMedia('(prefers-reduced-motion: reduce)').matches){ player.pos.copy(doorShut() ? lobbySpot() : START); setMode('walk'); fpHint(); }
   else startIntro();
 });
 
@@ -3398,7 +3442,7 @@ function animate(){
   clubUpdate(t);
   buddiesUpdate(t, dt);
   charsUpdate(t, dt);
-  talkUpdate(t, dt);
+  talkUpdate(t, dt); doorUpdate(dt);
   realUpdate(t, dt); extrasRealUpdate(t, dt); youUpdate(t, dt);
   quizMarkers.forEach(m=>{ if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
