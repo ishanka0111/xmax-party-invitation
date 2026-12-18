@@ -322,7 +322,7 @@ const Quiz = (()=>{
   // a golden note came (now, or before this visit): say so once
   const goldSeen = new Set((sessionStorage.getItem('goldSeen') || '').split(','));
   function goldNews(){ const g = GD.find(g=>g.text && !result(g.id) && !goldSeen.has(g.id)); if(!g) return; goldSeen.add(g.id); sessionStorage.setItem('goldSeen', [...goldSeen].join());
-    toast('🌟 රන් පාට කොලේ ආවා! Map එකේ හොයන්න, මුලින්ම විසඳන තුන් දෙනාට ලකුණු 200 / 100 / 50', 7000); hooks.onGold && hooks.onGold(g); }
+    toast(`🌟 රන් පාට කොලේ ආවා! Map එකේ හොයන්න, මුලින්ම විසඳන තුන් දෙනාට ලකුණු ${(g.pts || [200, 100, 50]).join(' / ')}`, 7000); hooks.onGold && hooks.onGold(g); }
   listeners.push(goldNews);
   const goldLeft = g => g.text && !result(g.id) && g.tries < 3 && !isClosed();
   // a golden note: the riddle + a box for the code. 3 tries, a minute between them (the server keeps count)
@@ -357,7 +357,7 @@ const Quiz = (()=>{
     draw(); show(); if(!row.hidden) inp.focus({ preventScroll:true });
   }
   // ⚡ flash questions (party night): the host's big screen starts one, every phone that has the page open gets it here.
-  // A poll every 1.5 s from a minute before the first one (CFG.flash: 8 PM, 7 s to answer) till the last is over, the same URL for everyone in each 1.5 s (the CDN answers most of them, api/flash.js)
+  // A poll every 1.5 s from a minute before the first one (CFG.flash: 8 PM, 10 s to answer) till the last is over, the same URL for everyone in each 1.5 s (the CDN answers most of them, api/flash.js)
   const flashSeen = new Set(), BIG_SCREEN = new URLSearchParams(location.search).has('screen');   // the big screen shows them itself (map.js)
   setInterval(async ()=>{
     const fa = Date.parse(CFG?.flash?.at || '2026-12-18T20:00:00+05:30'), fg = (CFG?.flash?.gap || 120)*1000;
@@ -376,7 +376,7 @@ const Quiz = (()=>{
     f.options.forEach((o, i)=>{ const b = el('button','q-opt'); b.dataset.i = i; b.append(el('b',null,String(i+1)), el('span',null,o)); opts.append(b); });
     card.append(opts, msg);
     const left = () => Math.max(0, f.endsAt - Date.now());
-    bar.style.transition = 'none'; bar.style.transform = `scaleX(${left()/((f.ends - f.at) || 7000)})`; requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.transition = `transform ${left()/1000}s linear`; bar.style.transform = 'scaleX(0)'; }));
+    bar.style.transition = 'none'; bar.style.transform = `scaleX(${left()/((f.ends - f.at) || 10000)})`; requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.transition = `transform ${left()/1000}s linear`; bar.style.transform = 'scaleX(0)'; }));
     let done = false;
     const end = setTimeout(()=>{ if(!done && cur && cur.f === f){ done = true; opts.querySelectorAll('button').forEach(b=>b.disabled = true); msg.textContent = '⏰ වෙලාව ඉවරයි! ඊළඟ එකට ලෑස්ති වෙන්න'; } }, left() + 2500);
     opts.onclick = async e => {
@@ -547,9 +547,10 @@ const Quiz = (()=>{
   const SPECIALS = [
     { at:'2026-12-18T10:30:00+05:30', time:'10:30 AM', icon:'🌟', name:'Golden note 1', how:'Map එකේ රන් පාට කොලයක්. මුලින්ම විසඳන තුන් දෙනාට 200 / 100 / 50' },
     { at:'2026-12-18T14:00:00+05:30', time:'2:00 PM', icon:'🌟', name:'Golden note 2', how:'අමාරුම එක. 200 / 100 / 50' },
+    { at:'2026-12-18T19:00:00+05:30', time:'7:00 PM', short:'7:00 PM · 300 / 200 / 100!', icon:'🌟', name:'Golden note 3', how:'ලොකුම එක! මුලින්ම විසඳන තුන් දෙනාට 300 / 200 / 100, ඊට පස්සේ හැමෝටම 10' },
     { time:'දවසම', short:'දවසට එකයි · ලකුණු 100', icon:'🧩', name:'Mix puzzle', how:'Sitting area එකේ මේසේ උඩ කැඩුණු photo එකක්. බ්‍රහස්පතින්දා එකයි, සිකුරාදා එකයි. එකකට ලකුණු 100' },
     { at:'2026-12-18T16:30:00+05:30', time:'4:30 PM', icon:'🆕', name:'අලුත් ප්‍රශ්න 10ක්', how:'Map එකට තව ප්‍රශ්න 10ක්. ප්‍රශ්නෙට ලකුණු 150. රෑ 10 වෙනකම්' },
-    { at:'2026-12-18T20:00:00+05:30', end:'2026-12-18T20:09:00+05:30', time:'8:00 PM', short:'8:00 PM · තත්පර 7යි!', icon:'⚡', name:'Flash ප්‍රශ්න 5', how:'8:00 ඉඳන් විනාඩි 2න් 2ට ප්‍රශ්න 5ක් phone එකටම එනවා. තත්පර 7යි! මුල් 5 දෙනාට 100 / 75 / 50 / 25 / 25. Page එක open කරලා phone එක අතේ තියාගන්න' },
+    { at:'2026-12-18T20:00:00+05:30', end:'2026-12-18T20:09:00+05:30', time:'8:00 PM', short:'8:00 PM · තත්පර 10යි!', icon:'⚡', name:'Flash ප්‍රශ්න 5', how:'8:00 ඉඳන් විනාඩි 2න් 2ට ප්‍රශ්න 5ක් phone එකටම එනවා. තත්පර 10යි! මුල් 5 දෙනාට 100 / 75 / 50 / 25 / 25. Page එක open කරලා phone එක අතේ තියාගන්න' },
     { at:'2026-12-18T22:00:00+05:30', time:'10:00 PM', short:'10:00 PM · 3, 2, 1…', icon:'🏆', name:'Winners podium', how:'Quiz එක වැහෙනවා. ලකුණු හංගනවා, ඊට පස්සේ big screen එකේ podium එකට winners ලා 3, 2, 1' },
     { time:'දවසම', short:'X2 · ප්‍රශ්න 5කට', icon:'🎲', name:'Double or nothing', how:'Round 2 එකේ ප්‍රශ්න 5කට: හරි නම් ලකුණු දෙගුණයි, වැරදුණොත් අඩු වෙනවා' }
   ];
@@ -568,8 +569,9 @@ const Quiz = (()=>{
     n.append(el('h3',null,'නත්තල් පුවත්'), el('div','paper-d',`දෙසැම්බර් ${partyDay() ? '18 සිකුරාදා' : '17 බ්‍රහස්පතින්දා'} · විශේෂ කලාපය · මිල: හිනාවක්`),
       ...GD.filter(g=>g.digits && !result(g.id)).map(g=>story('🍀 අද ලක්කි අංකය', `ඔයාට විතරයි: ${g.digits[0]}. පත්තරේ කියන්නේ කේතයේ පළවෙනි ඉලක්කම!`, true)),
       ...(now() < Date.parse('2026-12-18T14:00:00+05:30') ? [story(`${d} රන් පාට කොලයක් එනවා!`, `${d} උදේ 10:30ටයි, දවල් 2:00ටයි map එකේ රන් පාට කොල දෙකක් එනවා. මුලින්ම විසඳන තුන් දෙනාට ලකුණු 200, 100, 50යි. කොහෙද එන්නේ කියලා T-Aunty වත් දන්නේ නෑ.`, true)] : []),
+      ...(now() < Date.parse('2026-12-18T19:30:00+05:30') ? [story('🌟 රෑ 7ට ලොකුම රන් කොලේ!', 'Golden note 3 රෑ 7ට map එකට එනවා. මුලින්ම විසඳන තුන් දෙනාට ලකුණු 300, 200, 100යි! ඊට පස්සේ විසඳන හැමෝටම 10 ගානේ. Leaderboard එකේ උඩට පනින්න හොඳම චාන්ස් එක 👀')] : []),
       story('🆕 හවස 4:30ට අලුත් ප්‍රශ්න 10ක්', 'Map එකේ පරණ තැන් වලට අලුත් කොල 10ක්. ප්‍රශ්නෙට ලකුණු 150යි. ඔෆිස් එකේ අයව හොඳට දන්න අයට ලේසියි 😏'),
-      story('⚡ රෑ 8ට Flash ප්‍රශ්න!', '8:00 ඉඳන් විනාඩි 2න් 2ට ප්‍රශ්න 5ක් ඔයාගේ phone එකටම එනවා. තත්පර 7යි, මුල් පස් දෙනාට විතරයි ලකුණු. Big screen එකේ QR එකෙන් join වෙන්න.', true),
+      story('⚡ රෑ 8ට Flash ප්‍රශ්න!', '8:00 ඉඳන් විනාඩි 2න් 2ට ප්‍රශ්න 5ක් ඔයාගේ phone එකටම එනවා. තත්පර 10යි, මුල් පස් දෙනාට විතරයි ලකුණු. Big screen එකේ QR එකෙන් join වෙන්න.', true),
       story('🏆 රෑ 10ට Podium එක', 'රෑ 10ට quiz එක වැහෙනවා. ලකුණු හංගනවා, ඊට පස්සේ big screen එකේ 3, 2, 1 කියලා winners ලා podium එකට.'),
       story('කැඩුණු photo එකක් හම්බවෙලා', 'එහා පැත්තේ මේසේ උඩ කෑලි 12ක් තියෙනවා. හරියට හදන අයට ලකුණු 100යි. දවසට එකයි, වෙලාවක් නෑ.'),
       story('X2: ධෛර්යය තියෙන අයට විතරයි', 'Round 2 එකේ ප්‍රශ්න 5කට X2 දාන්න පුළුවන්. හරි නම් ලකුණු දෙගුණයි. වැරදුණොත් ලකුණු යනවා, අඬන්න එපා.'),

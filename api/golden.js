@@ -1,6 +1,6 @@
 /* POST /api/golden { player, id, code }  ->  right: { ok:true, pts, rank, at }   wrong: { ok:false, tries, wait }
    The golden notes (18 Dec, in _secret.js): a code to find in the map. Only from its time; 3 tries, a minute between them.
-   The first three right ones get 200 / 100 / 50, everyone else who gets it 25. g2's code is another one for every player
+   The first three right ones get 200 / 100 / 50, everyone else who gets it 25 (a note may set its own: g3 = 300 / 200 / 100, then 10). g2's code is another one for every player
    (goldDigits in _lib.js: the newspaper, the DJ board and T-Aunty show its three digits). */
 const { geo, SECRET, goldCode, hasRedis, redis, isClosed, isPreview, validPlayer, send, handler, body } = require('./_lib.js');
 const PTS = [200, 100, 50], LATE = 25, TRIES = 3, WAIT = 60000;
@@ -27,7 +27,8 @@ module.exports = handler('POST', async (req, res) => {
   const [fresh] = await redis(['HSETNX', 'ans:' + b.player, g.id, JSON.stringify({ ok: true, pts: 0, at: now })]);
   if(!fresh){ const [first] = await redis(['HGET', 'ans:' + b.player, g.id]); return send(res, 200, { ...JSON.parse(first), again: true }); }
   const [rank] = await redis(['RPUSH', 'goldwin:' + g.id, b.player]);
-  const rec = { ok: true, pts: PTS[rank - 1] || LATE, rank, at: now };
+  const pts = g.pts || PTS, late = g.late != null ? g.late : LATE;
+  const rec = { ok: true, pts: pts[rank - 1] || late, rank, at: now };
   await redis(['HSET', 'ans:' + b.player, g.id, JSON.stringify(rec)], ['ZINCRBY', 'lb', String(rec.pts), b.player], ['HSET', 'names', b.player, name], ['HSET', 'last', b.player, String(now)]);
   send(res, 200, rec);
 });

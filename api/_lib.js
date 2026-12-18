@@ -20,7 +20,7 @@
    (or KV_REST_API_URL + KV_REST_API_TOKEN). QUIZ_SECRET_KEY opens _secret.js (below).
    Optional QUIZ_PREVIEW_KEY: ?quiz=preview&key=<it> plays every
    round on the live site without counting. On Vercel preview deployments preview needs no key. */
-const { config: CFG, questions: QS, puzzles: PUZZLES, shuffle, spotsFor } = require('./_quiz.js');
+const { config: CFG, questions: QS, puzzles: PUZZLES, shuffle, spotsFor, gold3 } = require('./_quiz.js');
 
 // the secret part (round 2's questions and answers, golden notes): locked in _secret.js by tools/secret.ps1, opened once with
 // QUIZ_SECRET_KEY. Without the right key everything else still works, round 2 just has no questions (`locked` in /api/quiz).
@@ -81,7 +81,7 @@ function score(q, ok, secs){
 function goldDigits(g, player){ let h = 2166136261; for(const c of g.salt + player) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return [h % 10, (h >>> 8) % 10, (h >>> 16) % 10]; }
 const goldCode = (g, player) => g.code || goldDigits(g, player).join('');
 const GOLD_SPOTS = QS.filter(q => q.round === 1).map(q => q.spot);
-const goldPlace = (g, player) => GOLD_SPOTS[seededOrder(GOLD_SPOTS.length, g.id + player)[0]];
+const goldPlace = (g, player) => g.id === 'g3' ? gold3(player) : GOLD_SPOTS[seededOrder(GOLD_SPOTS.length, g.id + player)[0]];
 const openRec = v => v == null ? null : { at: parseInt(v, 10), bet: String(v).endsWith('|2') ? 2 : 1 };   // a value of open:<player>
 
 function send(res, code, body){

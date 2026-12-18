@@ -1,12 +1,12 @@
 /* Flash questions (party night, 18 Dec): they start by themselves on a schedule (CFG.flash in _quiz.js: f1 at 8 PM, then
    one every `gap` s); the big screen (map.js, ?podium=<host>&screen) and every phone
-   sees it within a few seconds (page.js polls GET, shared through the CDN cache), 7 s to answer, one try, the first
+   sees it within a few seconds (page.js polls GET, shared through the CDN cache), 10 s to answer, one try, the first
    five right get 100 / 75 / 50 / 25 / 25. Questions + answers only in _secret.js (`flash`).
    GET  /api/flash                    -> { id, at, ends, q, options } | { id:null }
    GET  /api/flash?host=<key>         -> the same + answer, winners [{ name, pts }], right, wrong
    POST /api/flash { player, id, choice } -> { ok, pts, rank, answer } */
 const { geo, SECRET, CFG, hasRedis, redis, isClosed, validPlayer, send, handler, body } = require('./_lib.js');
-const PTS = [100, 75, 50, 25, 25], LEN = 7000, GRACE = 3000;   // 7 s to answer (asked 18 Dec, was 20 s) + 3 s for slow phones
+const PTS = [100, 75, 50, 25, 25], LEN = 10000, GRACE = 3000;   // 10 s to answer (asked 18 Dec: 20 s, then 7, then 10) + 3 s for slow phones
 const isHost = k => !!SECRET.host && k === SECRET.host;
 const START = Date.parse(CFG.flash.at), GAP = CFG.flash.gap * 1000;
 // the flash question on now: the i-th one from START + i*GAP until the next one starts

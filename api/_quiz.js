@@ -142,6 +142,9 @@ globalThis.quizSpots = player => { const qs = QUIZ_QUESTIONS.filter(q=>q.round =
     free = r1.filter(s=>!gold.includes(s)), o2 = seededOrder(free.length, 'late' + player);
   QUIZ_QUESTIONS.filter(q=>q.opens).forEach((q, i)=>{ m[q.id] = free[o2[i % free.length]]; });
   return m; };
+// golden note 3 (7 PM): one of round 1's spots that has neither g1, g2 nor a 4:30 question for this player (_lib.js goldPlace)
+globalThis.quizGold3 = player => { const r1 = QUIZ_QUESTIONS.filter(q=>q.round === 1).map(q=>q.spot), gold = ['g1', 'g2'].map(g=>r1[seededOrder(r1.length, g + player)[0]]),
+  free = r1.filter(s=>!gold.includes(s)), o2 = seededOrder(free.length, 'late' + player); return free[o2[QUIZ_QUESTIONS.filter(q=>q.opens).length % free.length]]; };
 
 // the API (Node) reads it with require(); the page (offline mode) loads it as a plain script
-if(typeof module !== "undefined") module.exports = { config: globalThis.QUIZ_CONFIG, questions: globalThis.QUIZ_QUESTIONS, puzzles: globalThis.QUIZ_PUZZLES, shuffle: globalThis.quizShuffle, spotsFor: globalThis.quizSpots };
+if(typeof module !== "undefined") module.exports = { config: globalThis.QUIZ_CONFIG, questions: globalThis.QUIZ_QUESTIONS, puzzles: globalThis.QUIZ_PUZZLES, shuffle: globalThis.quizShuffle, spotsFor: globalThis.quizSpots, gold3: globalThis.quizGold3 };

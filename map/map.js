@@ -1357,7 +1357,7 @@ async function screenQR(){
     screen.ui.querySelectorAll('.sq-qr, .sqr > div').forEach(d=>d.innerHTML = svg);
   } catch(e){ screen.ui.querySelectorAll('.sq-qr, .sqr > div').forEach(d=>d.textContent = location.host); }
 }
-// ⚡ a flash question is on (it started by itself): 7 s on the screen and on every phone, then the answer and the first five
+// ⚡ a flash question is on (it started by itself): 10 s on the screen and on every phone, then the answer and the first five
 async function flashShow(f){
   screen.seen.add(f.id); screen.flash = f; sfx('ding'); const sf = screen.ui.querySelector('.sf'), H = encodeURIComponent(Board.host);
   screen.ui.querySelector('.sq').hidden = true; screen.ui.querySelector('.sqr').hidden = true;

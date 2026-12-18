@@ -30,7 +30,7 @@ module.exports = handler('GET', async (req, res) => {
     golden: SECRET.golden.map(g => {   // nothing but the time before it comes
       if(!(preview || now >= Date.parse(g.at)) || !validPlayer(pid)) return { id: g.id, at: g.at };
       const s = gold[g.id] || { n: 0, next: 0 };
-      return { id: g.id, at: g.at, title: g.title, text: g.text, len: g.code ? g.code.length : 3, place: goldPlace(g, pid), digits: g.salt ? goldDigits(g, pid) : undefined,
+      return { id: g.id, at: g.at, title: g.title, text: g.text, pts: g.pts || [200, 100, 50], late: g.late != null ? g.late : 25, len: g.code ? g.code.length : 3, place: goldPlace(g, pid), digits: g.salt ? goldDigits(g, pid) : undefined,
         tries: s.n, wait: Math.max(0, s.next - now), result: mine[g.id] };
     }),
     flashes: Object.fromEntries(Object.entries(mine).filter(([k]) => /^f\d+$/.test(k))),   // flash answers (api/flash.js), for the total
