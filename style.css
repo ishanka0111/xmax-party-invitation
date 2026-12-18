@@ -470,12 +470,12 @@ html.map-open .music-btn{display:none}
 .screen-ui.tv .sb-tick:empty{display:none}
 .screen-ui.tv .sf{left:50%;right:auto;transform:translateX(-50%);width:min(900px,70%)}
 /* the big screen: countdown to the first flash question + the QR code (an hour before), then a small QR in the corner */
-.screen-ui .sq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,80%);padding:3.5vh 4vh;border-radius:28px;text-align:center;background:rgba(11,7,16,.9);border:2px solid var(--gold);box-shadow:0 0 80px rgba(255,200,87,.35)}
-.sq-top{margin:0;font:800 3.4vh 'Unbounded',system-ui;color:var(--cyan)}
-.sq-time{margin:.5vh 0 2vh;font:800 13vh 'Unbounded',system-ui;color:var(--gold);text-shadow:0 0 30px rgba(255,200,87,.6);font-variant-numeric:tabular-nums}
-.sq-qr{width:30vh;height:30vh;margin:0 auto;padding:1.2vh;background:#fff;border-radius:16px}
+.screen-ui .sq{position:absolute;left:20px;bottom:20px;box-sizing:border-box;width:36vh;padding:1.8vh 2vh;border-radius:20px;text-align:center;background:rgba(11,7,16,.9);border:2px solid var(--gold);box-shadow:0 0 40px rgba(255,200,87,.35)}
+.sq-top{margin:0;font:800 1.9vh 'Unbounded',system-ui;color:var(--cyan)}
+.sq-time{margin:.2vh 0 1vh;font:800 7vh 'Unbounded',system-ui;color:var(--gold);text-shadow:0 0 30px rgba(255,200,87,.6);font-variant-numeric:tabular-nums}
+.sq-qr{width:21vh;height:21vh;margin:0 auto;padding:1.2vh;background:#fff;border-radius:16px}
 .sq-qr svg,.sqr svg{display:block;width:100%;height:100%}
-.sq-hint{margin:2vh 0 0;font-size:2.6vh;color:#fff}
+.sq-hint{margin:1vh 0 0;font-size:1.7vh;color:#fff}
 .screen-ui .sqr{position:absolute;left:20px;bottom:20px;width:18vh;padding:1vh;border-radius:14px;background:#fff;text-align:center;color:#0B0710;font:700 1.6vh 'Geist',system-ui}
 .sqr > div{width:16vh;height:16vh}
 .sb-next{margin:0;font-size:20px;color:var(--cyan)}
