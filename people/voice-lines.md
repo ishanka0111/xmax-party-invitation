@@ -134,6 +134,7 @@ m = male, f = female, ? = තාම තෝරලා නෑ. Editor එකෙන�
 | aunty-1 | T-Aunty | කුණු හැමතැනම දාන්න එපා, මට අතුගාන්න එපා වෙනවා! 😤 | කුණු හැමතැනම දාන්න එපා! <short pause> මට අතුගාන්න එපා වෙනවා! | The office tea lady making a big scene: loud, fed up, very dramatic, scolding everyone in the room like a mother, funny not cruel |
 | aunty-2 | T-Aunty (අද) | හෙට රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න! | හෙට රන් පාට කොලයක් එනවලු ළමයෝ! <short pause> ලෑස්ති වෙන්න! | The office tea lady spreading hot gossip while walking past with the tea tray: excited, loud, motherly, a little secretive, funny |
 | aunty-3 | T-Aunty (සිකුරාදා) | අද රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න! | අද රන් පාට කොලයක් එනවලු ළමයෝ! <short pause> ලෑස්ති වෙන්න! | The office tea lady spreading hot gossip while walking past with the tea tray: excited, loud, motherly, a little secretive, funny |
+| aunty-4 | T-Aunty (note එක ආවම) | රන් පාට කොලේ ආවා ළමයෝ! දුවන්න! | රන් පාට කොලේ ආවා ළමයෝ! <short pause> දුවන්න! | The office tea lady bursting in with big news, out of breath and very excited, urging everyone to hurry, funny |
 | chamodh-1 | Chamodh (hoda) | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | දකුණෙ ආවනම් සුපිරි පාටියක් සෙට් කරල දෙනවා ඔයාට හොඳේ | warm, generous, proud host from the south |
 
 ## 1c. ඔයාගේ double එක (3D map)

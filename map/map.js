@@ -800,8 +800,8 @@ const builders = {
     // the LED board on the wall behind him: DJ CHANA in dots, the colour runs with the lights (animate)
     const led = new THREE.Group(); led.position.set(0, 3.2, sz/2 - .3); led.rotation.y = Math.PI; g.add(led);
     box(3.7, 1.15, .08, mat(0x08080A), 0, 0, 0, led);
-    djLed = new THREE.Mesh(new THREE.PlaneGeometry(3.56, 1.0), new THREE.MeshBasicMaterial({ toneMapped:false, map:canvasTex(1068, 300, (x,w,h)=>{
-      x.fillStyle = '#000'; x.fillRect(0,0,w,h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "900 190px 'Arial Black', system-ui, sans-serif"; x.fillText('DJ CHANA', w/2, h/2 + 6, w - 70);
+    djLed = new THREE.Mesh(new THREE.PlaneGeometry(3.56, 1.0), new THREE.MeshBasicMaterial({ toneMapped:false, map:canvasTex(1068, 300, djLedDraw = (x,w,h,dg)=>{
+      x.fillStyle = '#000'; x.fillRect(0,0,w,h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "900 190px 'Arial Black', system-ui, sans-serif"; x.fillText(dg == null ? 'DJ CHANA' : 'CHANA ' + dg, w/2, h/2 + 6, w - 70);
       const px = x.getImageData(0,0,w,h).data, S = 10; x.fillStyle = '#000'; x.fillRect(0,0,w,h);
       for(let b=S/2;b<h;b+=S) for(let a=S/2;a<w;a+=S){ x.fillStyle = px[(Math.floor(b)*w + Math.floor(a))*4] > 110 ? '#fff' : '#1c1c1c'; x.beginPath(); x.arc(a, b, S*.42, 0, 7); x.fill(); }
     }) }));
@@ -864,7 +864,10 @@ let sparkles = null;
 const tileColors = [0xFF2E88,0x22D3EE,0xA855F7,0x39FF88,0xFFC857];
 const tileGeo = new THREE.BoxGeometry(1.12,.05,1.12), tileMats = [];
 tileColors.forEach(c=>{ for(let k=0;k<2;k++) tileMats.push(new THREE.MeshStandardMaterial({color:0x111111, emissive:c, emissiveIntensity:.3})); });
-let djLed;
+let djLed, djLedDraw, djShown = null;
+// golden note 2: the board shows the second digit of your code ("CHANA 7")
+function djDigit(){ const g = Quiz && Quiz.golden().find(g=>g.digits && Quiz.goldLeft(g)), d = g ? g.digits[1] : null; if(!djLed || d === djShown) return; djShown = d;
+  const c = djLed.material.map.image; djLedDraw(c.getContext('2d'), c.width, c.height, d); djLed.material.map.needsUpdate = true; }
 let djFront, djLight;
 decorLights.push(entLight);
 // the "no ..." signs: a small sticker on the glass of the left door leaf (seen from the lift), readable from both sides
@@ -2285,8 +2288,8 @@ function trayArms(c){   // real model: both hands under the tray's ends, elbows 
 }
 // T-Aunty brings the news (asked 17 Dec): passing near you she says when the golden note comes, in a bubble over her head + her
 // voice (people/voice-lines.md, aunty-2 / aunty-3: the texts must stay the same there)
-const TEA_NEWS = { tomorrow:'හෙට රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න!', today:'අද රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න!' };
-const teaNews = () => !Quiz ? null : !Quiz.partyDay() ? TEA_NEWS.tomorrow : Quiz.specials.some(s=>s.icon === '🌟' && Date.parse(s.at) > Quiz.now()) ? TEA_NEWS.today : null;
+const TEA_NEWS = { tomorrow:'හෙට රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න!', today:'අද රන් පාට කොලයක් එනවලු ළමයෝ! ලෑස්ති වෙන්න!', now:'රන් පාට කොලේ ආවා ළමයෝ! දුවන්න!' };   // now = aunty-4
+const teaNews = () => !Quiz ? null : Quiz.golden().some(Quiz.goldLeft) ? TEA_NEWS.now : !Quiz.partyDay() ? TEA_NEWS.tomorrow : Quiz.specials.some(s=>s.icon === '🌟' && Date.parse(s.at) > Quiz.now()) ? TEA_NEWS.today : null;
 const teaSay = { o:null, next:0, off:0 };
 function teaNewsUpdate(c, t){
   if(teaSay.o && teaSay.o.visible && (t > teaSay.off && !voiceBusy() || convo || mode !== 'walk')) teaSay.o.visible = false;
@@ -2967,7 +2970,8 @@ let talkAgain = 0;   // the prompt waits a moment after a line, so it doesn't po
 function openTalk(c){
   convo = { c, end:false, doneAt:0 }; c.withPlayer = true; c.faceTo = null;
   talkBox.hidden = false; talkPrompt.hidden = true; sfx('pop');
-  if(c.tray){ teaScene(c, clock.elapsedTime); }
+  if(c.tray){ teaScene(c, clock.elapsedTime);   // golden note 2: she knows the last digit of your code
+    const g = Quiz && Quiz.golden().find(g=>g.digits && Quiz.goldLeft(g)); if(g){ talkSay(`ශ්ශ්... මගේ ලක්කි නම්බර් එක ${g.digits[2]} ළමයෝ! කාටවත් කියන්න එපා 🤫`, []); return; } }
   if(isDouble(c)){   // you found yourself: the line, in a man's or a woman's voice
     const line = CH_LINES.meetYou || MEET_LINE; meetStart(c); convo.linger = 4; talkSay(line, []);
     voicePlay({ name:MEET_VOICE[me.gender === 'f' ? 'f' : 'm'] }, line); return; }
@@ -3014,7 +3018,7 @@ function talkUpdate(t, dt){
   }
   if(nearChar && nearNote && (nearNote.puz || nearNoteD < best)) nearChar = null;   // the note wins (the puzzle / newspaper always: people sit right behind them)
   if(nearDeck || nearFP) nearChar = null;
-  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? nearNote.q.id === 'paper' ? '📰 Read the paper' : nearNote.puz ? '🧩 Solve the puzzle' : '📝 Read the note' : null;
+  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? nearNote.gold ? '🌟 Golden note' : nearNote.q.id === 'paper' ? '📰 Read the paper' : nearNote.puz ? '🧩 Solve the puzzle' : '📝 Read the note' : null;
   if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
   if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
@@ -3078,11 +3082,12 @@ function quizCardTex(){   // cream card with a red "?" drawn on a canvas (no ima
   x.fillStyle = '#E0112B'; x.font = '900 70px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 52);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function quizNoteTex(){   // yellow sticky note with a hand-drawn red "?" and a darker glue strip at the top
+function quizNoteTex(gold){   // yellow sticky note (gold: a golden one with a star) with a hand-drawn red "?" and a darker glue strip at the top
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   x.fillStyle = '#FFE45C'; x.fillRect(0,0,128,128); x.fillStyle = '#F2C94C'; x.fillRect(0,0,128,22);
   x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0,122,128,6);
-  x.fillStyle = '#D7263D'; x.font = 'italic 900 88px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 76);
+  if(gold){ const g = x.createLinearGradient(0,0,128,128); g.addColorStop(0,'#FFF1B0'); g.addColorStop(.5,'#F5B82E'); g.addColorStop(1,'#B8860B'); x.fillStyle = g; x.fillRect(0,0,128,128); }
+  x.fillStyle = gold ? '#7A1020' : '#D7263D'; x.font = 'italic 900 88px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(gold ? '★' : '?', 64, 76);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 /* --- on two coffee tables of the sitting area (17 Dec): the photo puzzle (a framed picture in pieces; the one of today first, then
@@ -3111,13 +3116,14 @@ function paintPuzzle(){
   if(img){ const sw = img.width/3, sh = img.height/4; p.order.forEach((o, i)=>{ const n = done ? i : o, e = done ? 0 : 2; x.drawImage(img, n%3*sw, Math.floor(n/3)*sh, sw, sh, i%3*128 + e, Math.floor(i/3)*124 + e, 128 - 2*e, 124 - 2*e); }); }
   x.textAlign = 'center'; x.fillStyle = done ? '#39FF88' : '#FFC857'; x.font = '800 30px ' + F; x.fillText(done ? Quiz.puzzles().some(q=>!q.img) ? '✅ හැදුවා! ඊළඟ එක හෙට' : `✅ හැදුවා! +${p.pts}` : `🧩 හදන්න! +${p.pts}`, 192, 531, 365); puzBoard.tex.needsUpdate = true;
 }
-const spotsKey = () => Quiz.questions.map(q=>q.id + q.spot).join() + Quiz.puzzles().map(p=>p.img).join();
+const spotsKey = () => Quiz.questions.map(q=>q.id + q.spot).join() + Quiz.puzzles().map(p=>p.img).join() + Quiz.golden().map(g=>g.place).join();
 let spotsNow = '';
 function buildQuizMarkers(){
   if(!Quiz || !Quiz.questions.length || quizMarkers.length) return;
   placeNotes();
   Quiz.onChange(refreshQuiz); refreshQuiz();
   Quiz.hooks.onScan = ()=>sfx('scan');
+  Quiz.hooks.onGold = ()=>sfx('ding');
   Quiz.hooks.onAnswer = ok => sfx(ok ? 'right' : 'wrong');
   Quiz.hooks.onOpen  = ()=>{ if(Quiz.view() === 'q') sfx('paper'); keys.clear(); joy.reset(); walkTo = null; };
   Quiz.hooks.onClose = id => { quizCooldown = player.pos.clone(); mapFrame.focus({ preventScroll:true }); };
@@ -3129,7 +3135,7 @@ function placeNotes(){
   const tex = quizCardTex(), cardGeo = new THREE.BoxGeometry(.22, .012, .16), hitGeo = new THREE.BoxGeometry(.55, .45, .55);
   const edge = new THREE.MeshStandardMaterial({ color:0xFFC857, emissive:0xFFC857, emissiveIntensity:.4 });
   const hitMat = new THREE.MeshBasicMaterial({ visible:false });   // bigger invisible touch area, easier to tap on a phone
-  const noteTex = quizNoteTex(), noteGeo = new THREE.PlaneGeometry(1, 1);
+  const goldTex = quizNoteTex(true), noteTex = quizNoteTex(), noteGeo = new THREE.PlaneGeometry(1, 1);
   Quiz.questions.forEach((q,i)=>{
     const a = HIDE[q.spot]; if(!a){ console.warn('quiz: unknown hiding spot', q.spot); return; }
     const pos = a.getWorldPosition(new THREE.Vector3()), tilt = (i*37)%13/13 - .5;
@@ -3151,6 +3157,13 @@ function placeNotes(){
     hit.userData.quiz = q.id;
     quizMarkers.push({ q, g, top, hit, pos, face, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:i*1.7 });
   });
+  Quiz.golden().filter(g=>g.place && HIDE[g.place]).forEach(g=>{   // golden notes: a gold sticky note on one of yesterday's spots (another one for every player)
+    const a = HIDE[g.place], pos = a.getWorldPosition(new THREE.Vector3()), sz = Math.max(.2, (a.userData.note || .14)*1.5), grp = new THREE.Group(); grp.position.copy(pos); grp.visible = false; scene.add(grp);
+    grp.quaternion.copy(a.getWorldQuaternion(new THREE.Quaternion())); if(!a.userData.note) grp.rotateX(-Math.PI/2);
+    const top = new THREE.MeshStandardMaterial({ color:0xFFD36B, map:goldTex, emissive:0xFFB020, emissiveMap:goldTex, emissiveIntensity:1.2 }), note = new THREE.Mesh(noteGeo, top); note.scale.set(sz, sz, 1); note.position.z = .003; grp.add(note);
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.scale.set(.6/.55, .6/.45, .3/.55); hit.userData.quiz = g.id; grp.add(hit);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(grp.quaternion); face.y = 0; face.normalize();
+    quizMarkers.push({ q:g, gold:true, g:grp, top, hit, pos, face:a.userData.note ? face : null, floor:new THREE.Vector3(pos.x, 0, pos.z), phase:0 }); });
   [...Quiz.puzzles(), { id:'paper' }].forEach(p=>{   // the puzzle and the newspaper: only a touch area, they lie there already
     const at = HIDE[p.id === 'paper' ? 'table-paper' : 'table-puzzle'], g = new THREE.Group(); at.getWorldPosition(g.position); at.getWorldQuaternion(g.quaternion); g.visible = false; scene.add(g);
     const hit = new THREE.Mesh(hitGeo, hitMat); hit.scale.set(.7/.55, (p.id === 'paper' ? .3 : .95)/.45, .7/.55); hit.position.y = p.id === 'paper' ? .1 : .45; hit.userData.quiz = p.id; g.add(hit); const pos = g.position.clone();
@@ -3193,7 +3206,8 @@ function refreshQuiz(){
   if(quizMarkers.length && spotsNow !== spotsKey()) placeNotes();
   paintPuzzle(); const puz = puzNow();
   const act = Quiz.active(), ids = new Set(act.map(q=>q.id));
-  quizMarkers.forEach(m=>{ m.g.visible = m.q.id === 'paper' || (m.puz ? m.q.id === puz?.id && !Quiz.isClosed() : ids.has(m.q.id)) && !Quiz.result(m.q.id); });   // only today's open, not yet answered cards
+  quizMarkers.forEach(m=>{ m.g.visible = m.q.id === 'paper' || (m.gold ? Quiz.goldLeft(m.q) : false) || !m.gold && (m.puz ? m.q.id === puz?.id && !Quiz.isClosed() : ids.has(m.q.id)) && !Quiz.result(m.q.id); });
+  djDigit();   // only today's open, not yet answered cards
   const found = act.filter(q=>Quiz.result(q.id)).length, nr = Quiz.nextRound();
   quizHud.textContent = act.length ? `🧠 ${found}/${act.length} · ${Quiz.total()} pts` : Quiz.isClosed() ? '🧠 Hunt over' : nr ? `🧠 ${Quiz.opensText(nr)}` : '🧠 Quiz';
 }
@@ -3517,7 +3531,7 @@ function animate(){
   charsUpdate(t, dt);
   talkUpdate(t, dt); doorUpdate(dt);
   realUpdate(t, dt); extrasRealUpdate(t, dt); youUpdate(t, dt);
-  quizMarkers.forEach(m=>{ if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
+  quizMarkers.forEach(m=>{ if(m.gold){ if(m.g.visible) m.top.emissiveIntensity = .9 + .7*Math.abs(Math.sin(t*3)); } else if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
   // first seconds after entering: drop to Low graphics if this device can't keep up

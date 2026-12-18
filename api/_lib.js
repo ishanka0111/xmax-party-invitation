@@ -10,6 +10,8 @@
      acct          hash        name in small letters -> JSON { id, salt, hash } (the PIN, see login.js)
      owner         hash        player id -> name (only these ids may answer)
      try:<name>    number      wrong PINs in the last 10 minutes
+     gold:<player> hash        golden note id -> JSON { n, next } (wrong tries, when the next one is allowed)
+     goldwin:<id>  list        who got a golden note right, in order (200 / 100 / 50, then 25)
 
    Env (set by the Upstash integration in Vercel): UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
    (or KV_REST_API_URL + KV_REST_API_TOKEN). QUIZ_SECRET_KEY opens _secret.js (below).
@@ -52,7 +54,8 @@ const opensAt = r => Date.parse(r.opens + 'T00:00:00+05:30');
 const closesAt = Date.parse(CFG.closes);
 const roundOf = q => CFG.rounds.find(r => r.n === q.round);
 const isClosed = now => now >= closesAt;
-const isOpen = (q, now, preview) => preview || (now >= opensAt(roundOf(q)) && !isClosed(now));
+const ended = (r, now) => !!r.closes && now >= Date.parse(r.closes);
+const isOpen = (q, now, preview) => preview || (now >= opensAt(roundOf(q)) && !ended(roundOf(q), now) && !isClosed(now));
 
 function isPreview(req){
   if(req.query.preview !== '1') return false;
@@ -71,6 +74,11 @@ function score(q, ok, secs){
   return { pts: ptsOf(q) + bonus, bonus };
 }
 
+// golden notes: g1 has one code; g2's three digits differ per player (from its secret salt). place = one of round 1's spots, per player
+function goldDigits(g, player){ let h = 2166136261; for(const c of g.salt + player) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return [h % 10, (h >>> 8) % 10, (h >>> 16) % 10]; }
+const goldCode = (g, player) => g.code || goldDigits(g, player).join('');
+const GOLD_SPOTS = QS.filter(q => q.round === 1).map(q => q.spot);
+const goldPlace = (g, player) => GOLD_SPOTS[seededOrder(GOLD_SPOTS.length, g.id + player)[0]];
 const openRec = v => v == null ? null : { at: parseInt(v, 10), bet: String(v).endsWith('|2') ? 2 : 1 };   // a value of open:<player>
 
 function send(res, code, body){
@@ -85,4 +93,4 @@ const handler = (method, fn) => async (req, res) => {
 };
 const body = req => (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) || {};
 
-module.exports = { SECRET, CFG, QS, PUZZLES, shuffle, spotsFor, roundOf, opensAt, ptsOf, openRec, hasRedis, redis, isOpen, isClosed, closesAt, isPreview, validPlayer, cleanName, score, send, handler, body };
+module.exports = { SECRET, goldDigits, goldCode, goldPlace, CFG, QS, PUZZLES, shuffle, spotsFor, roundOf, opensAt, ptsOf, openRec, hasRedis, redis, isOpen, isClosed, closesAt, isPreview, validPlayer, cleanName, score, send, handler, body };

@@ -168,7 +168,8 @@ const Quiz = (()=>{
   let preview = params.get('quiz') === 'preview';   // online: the server decides (a wrong key plays normally)
   const askPreview = preview, pkey = params.get('key') || '';
   let CFG = null, online = false, skew = 0, busy = false;
-  let PZ = [];                                       // the photo puzzles: { id, img, pts, order }
+  let PZ = [], GD = [];                              // GD = the golden notes: { id, at } before their time, then title, text, len, place, digits, tries, wait
+  let PZ_ = null;                                       // the photo puzzles: { id, img, pts, order }
   const QS = [];                                     // filled by load(); the map keeps this same array
   const now = () => Date.now() + skew;               // server clock, so rounds unlock for everyone at once
   const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
@@ -194,8 +195,8 @@ const Quiz = (()=>{
   function useServer(j){
     skew = j.now - Date.now(); CFG = j.config; preview = !!j.preview;
     QS.length = 0; QS.push(...j.questions);
-    PZ = j.puzzles || [];
-    if(!preview){ data = { answers:{}, bets:{} }; QS.forEach(q=>{ if(q.bet) data.bets[q.id] = q.bet; }); [...QS, ...PZ].forEach(q=>{ if(q.result) data.answers[q.id] = q.result; }); }
+    PZ = j.puzzles || []; GD = (j.golden || []).map(g=>({ ...g, waitTo: g.wait ? Date.now() + g.wait : 0 }));
+    if(!preview){ data = { answers:{}, bets:{} }; QS.forEach(q=>{ if(q.bet) data.bets[q.id] = q.bet; }); [...QS, ...PZ, ...GD].forEach(q=>{ if(q.result) data.answers[q.id] = q.result; }); }
     known = !!j.known;
     if(j.name && !me.name){ me.name = j.name; saveMe(); }
   }
@@ -225,7 +226,8 @@ const Quiz = (()=>{
   const ptsOf = q => round(q.round).points || CFG.points[q.level];   // how hard a question is stays hidden on purpose (17 Dec)
   const opensAt = r => new Date(r.opens + 'T00:00:00+05:30').getTime();
   const isClosed = () => !!CFG && !preview && now() >= new Date(CFG.closes).getTime();
-  const isOpenRound = r => preview || (now() >= opensAt(r) && !isClosed());
+  const ended = r => !preview && !!r.closes && now() >= Date.parse(r.closes);   // a round can close before the end (round 1 on the 18th)
+  const isOpenRound = r => preview || (now() >= opensAt(r) && !ended(r) && !isClosed());
   const active = () => !CFG || isClosed() ? [] : QS.filter(q=>q.q && isOpenRound(round(q.round)));
   const result = id => data.answers[id];
   const total = () => Math.max(0, Object.values(data.answers).reduce((s,a)=>s+a.pts, 0));
@@ -236,7 +238,7 @@ const Quiz = (()=>{
   const day = r => new Date(r.opens+'T12:00:00+05:30').toLocaleDateString('en-GB',{ weekday:'short', day:'numeric', month:'short', timeZone:'Asia/Colombo' });
   // "tomorrow" in the hours before a round opens
   const opensText = r => opensAt(r) - now() < 864e5 ? `Round ${r.n} හෙට open වෙනවා! 🔓` : `Round ${r.n} opens ${day(r)}`;
-  const nextRound = () => CFG && CFG.rounds.find(r=>!isOpenRound(r) && !isClosed());
+  const nextRound = () => CFG && CFG.rounds.find(r=>!isOpenRound(r) && !ended(r) && !isClosed());
   const listeners = [];
   const changed = () => { listeners.forEach(f=>f()); renderSection(); };
   const hooks = {};   // set by the 3D map: onOpen(), onClose(id), onAnswer(ok), goTo(id)
@@ -317,7 +319,44 @@ const Quiz = (()=>{
     const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : e.key === 'Enter' ? '✓' : null; if(!k) return;
     e.preventDefault(); e.stopPropagation(); pin.key(k);
   }, true);
-  const open = id => { if(id === 'paper') return paper(); const q = QS.find(x=>x.id===id); if(q && q.q) gate(()=>openCard(id)); else if(PZ.some(p=>p.id===id && p.img) && !isClosed()) gate(()=>puzzleCard(id)); };
+  // a golden note came (now, or before this visit): say so once
+  const goldSeen = new Set((sessionStorage.getItem('goldSeen') || '').split(','));
+  function goldNews(){ const g = GD.find(g=>g.text && !result(g.id) && !goldSeen.has(g.id)); if(!g) return; goldSeen.add(g.id); sessionStorage.setItem('goldSeen', [...goldSeen].join());
+    toast('🌟 රන් පාට කොලේ ආවා! Map එකේ හොයන්න, මුලින්ම විසඳන තුන් දෙනාට ලකුණු 200 / 100 / 50', 7000); hooks.onGold && hooks.onGold(g); }
+  listeners.push(goldNews);
+  const goldLeft = g => g.text && !result(g.id) && g.tries < 3 && !isClosed();
+  // a golden note: the riddle + a box for the code. 3 tries, a minute between them (the server keeps count)
+  function goldCard(id){
+    const g = GD.find(x=>x.id===id); if(!g || !g.text) return;
+    view = 'gold'; cur = { g }; card.replaceChildren(closeBtn()); card.classList.add('gold');
+    card.append(el('div','eyebrow','Golden note'), el('h3','q-text', g.title)); g.text.forEach(t=>card.append(el('p','g-line', t)));
+    const row = el('div','g-row'), inp = el('input','g-code'), go = el('button','cta','බලන්න'), msg = el('p','q-sub'); msg.setAttribute('role','status');
+    inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = g.len; inp.placeholder = '•'.repeat(g.len); inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Code');
+    row.append(inp, go); card.append(row, msg);
+    let tick = 0;
+    const draw = () => { const a = result(id); clearInterval(tick);
+      if(a){ row.hidden = true; msg.textContent = a.rank && a.rank <= 3 ? `🏆 #${a.rank}! +${a.pts} pts` : `✅ හරි! +${a.pts} pts`; return; }
+      if(g.tries >= 3){ row.hidden = true; msg.textContent = '❌ Tries 3ම ඉවරයි. ඊළඟ එකෙන් බලමු!'; return; }
+      const w = () => Math.max(0, g.waitTo - Date.now()), on = () => { const s = Math.ceil(w()/1000); go.disabled = inp.disabled = s > 0;
+        msg.textContent = s > 0 ? `⏳ තව තත්පර ${s}කින් ආයෙ try කරන්න (ඉතුරු ${3 - g.tries}යි)` : `ඉලක්කම් ${g.len}යි. Tries ${3 - g.tries}යි ඉතුරු.`; if(!s) clearInterval(tick); };
+      on(); if(w()) tick = setInterval(on, 1000); };
+    async function send(){
+      const code = inp.value.replace(/\D/g, ''); if(code.length !== g.len || go.disabled) return inp.focus();
+      go.disabled = true;
+      try {
+        const a = await api('golden', { player:me.id, id, code });
+        if(a.ok){ data.answers[id] = a; hooks.onAnswer && hooks.onAnswer(true); confetti(120); changed(); Board.refresh(); }
+        else { g.tries = a.tries; g.waitTo = Date.now() + (a.wait || 0); hooks.onAnswer && hooks.onAnswer(false); inp.value = ''; }
+      } catch(e){ go.disabled = false;
+        if(e.status === 401){ known = false; return gate(()=>goldCard(id)); }
+        if(e.status === 429){ g.waitTo = Date.now() + 60000; }
+        else { msg.textContent = 'යවන්න බැරි වුණා, connection එක බලන්න 📶'; return; } }
+      if(cur && cur.g === g) draw();
+    }
+    go.onclick = e => { e.stopPropagation(); send(); }; inp.onkeydown = e => { e.stopPropagation(); if(e.key === 'Enter') send(); };
+    draw(); show(); if(!row.hidden) inp.focus({ preventScroll:true });
+  }
+  const open = id => { if(id === 'paper') return paper(); if(GD.some(g=>g.id === id && g.text)) return gate(()=>goldCard(id)); const q = QS.find(x=>x.id===id); if(q && q.q) gate(()=>openCard(id)); else if(PZ.some(p=>p.id===id && p.img) && !isClosed()) gate(()=>puzzleCard(id)); };
   // before a question is opened: bet on it? The question is not shown yet (it can't be changed afterwards)
   function betCard(q, r){
     view = 'bet'; cur = { q }; card.replaceChildren(closeBtn()); const p = ptsOf(q);
@@ -437,7 +476,8 @@ const Quiz = (()=>{
       const head = el('div','q-rhead'); head.append(el('b',null,`Round ${r.n} · ${r.name}`), el('span',null, day(r)));
       box.append(head);
       if(r.double && isOpenRound(r)) box.append(el('p','q-lock',`🎲 X2 chances: ${betsLeft(r)}/${r.double}`));
-      if(!isOpenRound(r) && !isClosed()){ box.classList.add('locked'); box.append(el('p','q-lock',`🔒 Opens ${day(r)}`)); }
+      if(ended(r)){ box.classList.add('locked'); box.append(el('p','q-lock','✅ ඉවරයි. ලකුණු එහෙමමයි')); }
+      else if(!isOpenRound(r) && !isClosed()){ box.classList.add('locked'); box.append(el('p','q-lock',`🔒 Opens ${day(r)}`)); }
       else qs.forEach(q=>{
         const a = result(q.id), row = el('button','q-row' + (a ? ' done' : ''));
         row.append(el('span','q-ico', a ? (a.ok ? '✅' : '❌') : '❓'),
@@ -476,6 +516,7 @@ const Quiz = (()=>{
     view = 'paper'; cur = null; const d = partyDay() ? 'අද' : 'හෙට', n = el('div','paper'); card.replaceChildren(closeBtn(), n);
     const story = (h, t, big) => { const s = el('section', big ? 'big' : null); s.append(el('h4',null,h), el('p',null,t)); return s; };
     n.append(el('h3',null,'නත්තල් පුවත්'), el('div','paper-d',`දෙසැම්බර් ${partyDay() ? '18 සිකුරාදා' : '17 බ්‍රහස්පතින්දා'} · විශේෂ කලාපය · මිල: හිනාවක්`),
+      ...GD.filter(g=>g.digits && !result(g.id)).map(g=>story('🍀 අද ලක්කි අංකය', `ඔයාට විතරයි: ${g.digits[0]}. පත්තරේ කියන්නේ කේතයේ පළවෙනි ඉලක්කම!`, true)),
       story(`${d} රන් පාට කොලයක් එනවා!`, `${d} උදේ 10:30ටයි, දවල් 2:00ටයි map එකේ රන් පාට කොල දෙකක් එනවා. මුලින්ම විසඳන තුන් දෙනාට ලකුණු 200, 100, 50යි. කොහෙද එන්නේ කියලා T-Aunty වත් දන්නේ නෑ.`, true),
       story('කැඩුණු photo එකක් හම්බවෙලා', 'එහා පැත්තේ මේසේ උඩ කෑලි 12ක් තියෙනවා. හරියට හදන අයට ලකුණු 100යි. දවසට එකයි, වෙලාවක් නෑ.'),
       story('X2: ධෛර්යය තියෙන අයට විතරයි', 'Round 2 එකේ ප්‍රශ්න 5කට X2 දාන්න පුළුවන්. හරි නම් ලකුණු දෙගුණයි. වැරදුණොත් ලකුණු යනවා, අඬන්න එපා.'),
@@ -483,7 +524,7 @@ const Quiz = (()=>{
       story('දැන්වීමයි', 'කුණු හැමතැනම දාන්න එපා. මීට, T-Aunty.'));
     show();
   }
-  function close(){ if(modal.hidden) return; const id = cur && cur.q && cur.q.id; modal.hidden = true; cur = null; view = null; pin = null; doorSays('closed'); hooks.onClose && hooks.onClose(id); }
+  function close(){ if(modal.hidden) return; card.classList.remove('gold'); const id = cur && cur.q && cur.q.id; modal.hidden = true; cur = null; view = null; pin = null; doorSays('closed'); hooks.onClose && hooks.onClose(id); }
   modal.addEventListener('click', e=>{
     if(e.target === modal || e.target.closest('[data-close]')) return close();
     const pk = e.target.closest('[data-pin]'); if(pk) return pin && pin.key(pk.dataset.pin);
@@ -501,7 +542,7 @@ const Quiz = (()=>{
       const qs = QS.filter(q=>q.round===r.n), got = qs.filter(q=>result(q.id)).length;
       const c = el('div','qr' + (isOpenRound(r) ? ' open' : ''));
       c.append(el('b',null,'Round '+r.n), el('span',null, day(r)),
-        el('i',null, isClosed() ? 'Closed' : !isOpenRound(r) ? '🔒 Locked' : got === qs.length ? '✅ Done' : `${got}/${qs.length} found`));
+        el('i',null, isClosed() || ended(r) ? 'Closed' : !isOpenRound(r) ? '🔒 Locked' : got === qs.length ? '✅ Done' : `${got}/${qs.length} found`));
       rounds.append(c);
     });
     const nr = nextRound();
@@ -515,7 +556,7 @@ const Quiz = (()=>{
   // a new round unlocks while the page is open: fetch its questions (online) and show the new cards
   setInterval(()=>{ if(!CFG) return;
     const due = QS.filter(q=>isOpenRound(round(q.round))).length, have = active().length;
-    if(due && !isClosed() && due !== have) reload();
+    if(due && !isClosed() && due !== have || online && GD.some(g=>!g.text && now() >= Date.parse(g.at))) reload();
     else if(have !== renderSection._n){ renderSection._n = have; changed(); }
   }, 30000);
   document.getElementById('quiz-start').addEventListener('click', ()=>{
@@ -526,7 +567,7 @@ const Quiz = (()=>{
   const chooseAt = pos => { const b = card.querySelectorAll('.q-opt')[pos]; if(b) choose(+b.dataset.i); };
   return { open, choose, chooseAt, panel, close, active, result, total, answeredCount, nextRound, opensText, setName, needPin, pinAtDoor, news, specials: SPECIALS, partyDay, nextSpecial, now, day, isClosed, get preview(){ return preview; }, ready,
     isOnline: () => online, player: me, api, el,
-    isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS, puzzles: () => PZ };
+    isOpen: () => !modal.hidden, view: () => view, onChange: f => listeners.push(f), hooks, questions: QS, puzzles: () => PZ, golden: () => GD, goldLeft };
 })();
 
 /* ================= LEADERBOARD (shared, online only) =================

@@ -281,6 +281,10 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .paper p{margin:0;font-size:14px;line-height:1.5}
 .quiz-card:has(.paper) .qx{color:#1A1512;border-color:#1A1512}
 @media (max-width:480px){.paper{grid-template-columns:1fr}}
+.quiz-card.gold{border-color:var(--gold);box-shadow:0 0 50px rgba(255,200,87,.35)}
+.g-line{margin:4px 0;font-size:15px;line-height:1.45}
+.g-row{display:flex;gap:10px;margin-top:14px}
+.g-code{width:9ch;font:800 28px/1 'Geist',monospace;letter-spacing:.3em;text-align:center;padding:10px;border-radius:14px;border:1px solid var(--gold);background:rgba(255,255,255,.05);color:var(--ink)}
 .pz{display:flex;gap:18px;align-items:center}
 .pz-grid{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(330px,56%,calc((100dvh - 110px)*.75));aspect-ratio:3/4}
 .pz-grid button{border:0;padding:0;border-radius:5px;background-size:300% 400%;cursor:pointer;touch-action:manipulation}

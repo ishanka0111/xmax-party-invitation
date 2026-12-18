@@ -18,9 +18,9 @@
    if a line there changes, check its question here. No technical questions on purpose (since 16 Dec). */
 
 globalThis.QUIZ_CONFIG = {
-  // each round unlocks at 00:00 Sri Lanka time on its date; round 1 stays playable on the 18th too
+  // each round unlocks at 00:00 Sri Lanka time on its date
   rounds: [
-    { n:1, opens:'2026-12-17', name:'Thursday' },
+    { n:1, opens:'2026-12-17', closes:'2026-12-18T00:00:00+05:30', name:'Thursday' },   // closes = its notes leave the map (asked 18 Dec), the points stay
     { n:2, opens:'2026-12-18', name:'Party day', points:150, double:5 }   // points = the same for every question of the round (else by level, below; the level is never shown). double = how many questions a player may bet on (x2 when right, minus the points when wrong)
   ],
   closes: '2026-12-18T17:00:00+05:30',      // leaderboard closes, winners announced at the party
