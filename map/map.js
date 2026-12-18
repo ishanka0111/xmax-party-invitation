@@ -595,6 +595,20 @@ function laptopAt(parent, x, y, z, ry = 0){
   return lid;
 }
 
+// 🚩 the tablet on BOSS's desk (VIP 1, 18 Dec): who was caught playing through an AI browser agent (api/flag.js); tap = the list
+const TAB = { m:null, tex:null, next:0, list:[] };
+function tabPaint(){
+  const x = TAB.tex.image.getContext('2d'), F = "system-ui, 'Segoe UI', 'Nirmala UI', sans-serif", L = TAB.list;
+  x.fillStyle = '#16040A'; x.fillRect(0, 0, 512, 360); x.fillStyle = '#B5122A'; x.fillRect(0, 0, 512, 78);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 40px ' + F; x.fillText('🚫 PROHIBITED ACCESS', 256, 54, 490);
+  x.font = '700 24px ' + F; x.fillStyle = '#FFC857'; x.fillText(L.length ? 'AI tool එකකින් ගහන්න හදපු අය 🤖' : 'තාම කවුරුත් අහුවුණේ නෑ 👀', 256, 116, 490);
+  x.textAlign = 'left'; x.font = '800 30px ' + F; x.fillStyle = '#fff';
+  L.slice(0, 6).forEach((r, i)=>x.fillText('🤖 ' + r.name, 40 + (i % 2)*230, 168 + Math.floor(i/2)*52, 220));
+  if(L.length > 6){ x.textAlign = 'center'; x.font = '600 22px ' + F; x.fillText(`+ තව ${L.length - 6}ක්`, 256, 330); }
+  if(!L.length){ x.textAlign = 'center'; x.font = '600 24px ' + F; x.fillStyle = '#E8D9DE'; x.fillText('AI tools එකෙන් ගැහුවොත් නම මෙතන 😤', 256, 220, 470); }
+  TAB.tex.needsUpdate = true;
+}
+const tabRefresh = () => Quiz.wallList().then(l=>{ TAB.list = l; tabPaint(); });
 const builders = {
   vip(g, sx, sz, r){
     zoneFloor(g, sx, sz, 0xA855F7, .25);
@@ -638,6 +652,13 @@ const builders = {
     [-1,1].forEach(s=>box(.05, .05, .3, dark, s*.26, .68, .02, ch));                 // arm rests
     hideAt(r.id+'-chair', ch, 0, .545, -.04);
     if(tvRoom){
+      // the tablet on a little stand on BOSS's desk, screen to the room (TAB, above)
+      const tg = new THREE.Group(); tg.position.set(.2, .775, -.55); tg.rotation.y = Math.PI/2; desk.add(tg);
+      box(.08, .1, .05, dark, 0, .05, -.03, tg);
+      TAB.tex = canvasTex(512, 360, ()=>{});
+      const tb = box(.4, .29, .014, mat(0x0A0A0C, { metalness:.5, roughness:.3 }), 0, .15, 0, tg); tb.rotation.x = -.3; tb.position.y = .17;
+      TAB.m = new THREE.Mesh(new THREE.PlaneGeometry(.38, .27), new THREE.MeshBasicMaterial({ map:TAB.tex, toneMapped:false })); TAB.m.position.z = .008; tb.add(TAB.m);
+      tabPaint();
       // big smart TV (about 85 inch) on a stand in front of the back window, with a sound bar under it
       const tz0 = -sz/2+.5;
       box(2.3, .45, .45, mat(0x2A1E16, { roughness:.5 }), .4, .225, tz0, g);              // low TV cabinet
@@ -1090,6 +1111,7 @@ function fpOpen(then){
 function doorUpdate(dt){
   const shut = entered && mode !== 'intro' && doorShut(), k = FP.k + Math.sign((shut ? 0 : 1) - FP.k)*Math.min(dt/.9, Math.abs((shut ? 0 : 1) - FP.k));
   if(POSTER.m && performance.now() > POSTER.next){ POSTER.next = performance.now() + 20000; posterPaint(); }
+  if(TAB.m && entered && performance.now() > TAB.next){ TAB.next = performance.now() + 60000; tabRefresh(); }
   fpPaint(entered && mode !== 'intro' && !shut ? 'ok' + me?.name : 'lock');
   if(k !== FP.k){ FP.k = k; const e = k*k*(3 - 2*k); entLeaves.forEach(({ leaf, s })=>{ leaf.rotation.y = s*1.2*e; }); }
 }
@@ -1103,13 +1125,14 @@ function posterPaint(){
   const x = POSTER.tex.image.getContext('2d'), F = "system-ui, 'Segoe UI', 'Nirmala UI', sans-serif", g = x.createLinearGradient(0, 0, 0, 736); g.addColorStop(0, '#5A0E1E'); g.addColorStop(1, '#1B0A18');
   x.fillStyle = g; x.fillRect(0, 0, 512, 736); x.strokeStyle = '#FFC857'; x.lineWidth = 5; x.strokeRect(14, 14, 484, 708);
   x.textAlign = 'center'; x.fillStyle = '#FFC857'; x.font = '900 70px ' + F; x.fillText(Quiz.partyDay() ? 'අද විශේෂ!' : 'හෙට විශේෂ!', 256, 108, 460);
-  Quiz.specials.forEach((s, i)=>{ const y = 158 + i*112, past = s.at && Date.parse(s.at) < Quiz.now(); x.globalAlpha = past ? .4 : 1;
+  Quiz.specials.filter(s=>!(s.at && Date.parse(s.end || s.at) < Quiz.now())).slice(0, 4).forEach((s, i)=>{ const y = 158 + i*112, past = false; x.globalAlpha = past ? .4 : 1;
     x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.roundRect(34, y, 444, 98, 16); x.fill(); x.textAlign = 'left';
     x.font = '54px ' + F; x.fillStyle = '#fff'; x.fillText(s.icon, 48, y + 69); x.font = '800 34px ' + F; x.fillText(s.name, 124, y + 43, 340); x.font = '800 33px ' + F; x.fillStyle = '#39FF88'; x.fillText(s.short || s.time, 124, y + 83, 340); x.globalAlpha = 1; });
   const n = Quiz.nextSpecial(), m = n ? Math.ceil((Date.parse(n.at) - Quiz.now())/6e4) : 0; x.textAlign = 'center'; x.font = '700 31px ' + F; x.fillStyle = '#FFE9C8';
-  x.fillText(n ? `ඊළඟ එකට තව ${m >= 60 ? `පැය ${Math.floor(m/60)}යි ` : ''}විනාඩි ${m%60}යි` : '5:00 PM ට scores වැහෙනවා', 256, 656, 450); x.font = '600 24px ' + F; x.fillStyle = '#C9B7C4'; x.fillText('කියවන්න tap කරන්න', 256, 696, 450);
+  x.fillText(n ? `ඊළඟ එකට තව ${m >= 60 ? `පැය ${Math.floor(m/60)}යි ` : ''}විනාඩි ${m%60}යි` : 'අද රෑ 10:00 ට scores වැහෙනවා', 256, 656, 450); x.font = '600 24px ' + F; x.fillStyle = '#C9B7C4'; x.fillText('කියවන්න tap කරන්න', 256, 696, 450);
   POSTER.tex.needsUpdate = true;
 }
+const tabHit = () => { const h = mode === 'walk' && TAB.m && ray.intersectObject(TAB.m, false)[0]; return !!h && h.distance < 4; };
 const posterHit = () => { const h = mode === 'walk' && POSTER.m && ray.intersectObject(POSTER.m, false)[0]; return !!h && h.distance < 7 && player.pos.x < ent.position.x + .8; };
 const lobbySpot = () => new THREE.Vector3(ent.position.x - LOBBY.d*.43, 0, ent.position.z);   // where the fly-through ends
 const fpHint = () => setTimeout(()=>{ if(mode === 'walk' && doorShut() && !Quiz.isOpen()) toast('🔒 දොරේ වම් පැත්තෙන් PIN එක දීලා ඇතුලට එන්න', 4000); }, 900);
@@ -1183,7 +1206,7 @@ function setMode(m){
   scene.fog.near = walking ? 18 : 100; scene.fog.far = walking ? 70 : 260;
   modeBtn.innerHTML = walking ? "🗺 <span class=\"t\">Bird's-eye view</span>" : '🚶 <span class="t">Walk around</span>';
   mapFrame.classList.toggle('walking', walking);
-  viewBtn.hidden = !walking;
+  viewBtn.hidden = !walking; podBtn.hidden = !walking || !Board.host || podium.step >= 3;
   document.getElementById('map-back').hidden = true;
   walkOnly.visible = walking; snow.visible = !walking; entSky.visible = !walking;
   if(walking){ fly = null; applyWalkCamera(); }
@@ -1199,6 +1222,167 @@ modeBtn.addEventListener('click', ()=>mode !== 'intro' && setMode(mode==='walk' 
 // 👁 first / third person (walk mode only; the choice is kept on this device). The button says what it switches to.
 const viewBtn = document.createElement('button'); viewBtn.type = 'button'; viewBtn.className = 'zone-btn'; viewBtn.id = 'view-btn'; viewBtn.title = 'First / third person (V)';
 modeBtn.after(viewBtn);
+// 🏆 the winners podium (the party, ~8 PM): only for the host's screen, opened as ?podium=<host key> (tools/quiz-secret.json "host";
+// after 10 PM the leaderboard hides the names from everyone else). Each press of the button shows the next place: 3rd, 2nd, 1st:
+// a drum roll, then the winner's own model stands on the block on the dance floor and dances, with a name board.
+const podBtn = document.createElement('button'); podBtn.type = 'button'; podBtn.className = 'zone-btn'; podBtn.id = 'podium-btn'; podBtn.hidden = true;
+podBtn.innerHTML = '🏆 <span class="t">3rd place</span>'; modeBtn.before(podBtn);
+const podium = { step:0, g:null, at:null, people:[], busy:false };
+function podiumBuild(){
+  const c = zoneBox(PLAN.find(p=>p.id==='dance')).c, g = new THREE.Group(); g.position.set(c.x + .6, 0, c.z); scene.add(g); podium.g = g;
+  // the blocks in a row across the floor, seen from the hall (-x): 2nd left, 1st middle, 3rd right
+  [[2, -1.6, .6, 0xC9CED6], [1, 0, .95, 0xFFC857], [3, 1.6, .4, 0xCD7F32]].forEach(([n, z, h, col])=>{
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, 1.55), mat(col, { metalness:.8, roughness:.3, emissive:col, emissiveIntensity:.15 })); m.position.set(0, h/2, z); g.add(m);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(.9, Math.min(.36, h*.8)), new THREE.MeshBasicMaterial({ transparent:true, toneMapped:false, map:canvasTex(256, 128, (x,w,hh)=>{
+      x.fillStyle = '#0B0710'; x.font = "900 100px 'Arial Black', system-ui"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, w/2, hh/2 + 6); }) }));
+    f.position.set(-.601, h/2, z); f.rotation.y = -Math.PI/2; g.add(f);
+  });
+  // clear the dancers off it
+  chars.forEach(ch=>{ if(!ch.hidden && ch.b.g.position.distanceTo(g.position) < 6) goneFor(ch); });
+}
+async function podiumShow(k){
+  const d = await Board.refresh(), r = d && d.top && d.top[k - 1];
+  if(!d || d.hidden){ toast('Host key එක වැරදියි 🔒'); return false; }
+  if(!r) return true;
+  const z = [0, 0, -1.6, 1.6][k], h = [0, .95, .6, .4][k], c = chars.find(c=>c.name === r.name);
+  sfx('drum'); await new Promise(res=>setTimeout(res, 2300));
+  screenCrowd(false);   // the big screen's crowd leaves the floor
+  const p = c ? await copyOf(c, k === 1 ? 'dance' : 'idle') : { g:new THREE.Group(), real:null };
+  p.g.position.set(0, h, z); p.g.rotation.y = Math.PI/2; p.g.visible = true; podium.g.add(p.g);
+  const tag = document.createElement('div'); tag.className = 'podium-tag p' + k; tag.innerHTML = `<b>${['','🥇','🥈','🥉'][k]} ${r.name.replace(/[<>&]/g, '')}</b><span>${r.pts} pts</span>`;
+  const o = new CSS2DObject(tag); o.position.set(0, k === 1 ? 2.55 : 2, 0); p.g.add(o); podium.people.push(p);
+  sfx(k === 1 ? 'fanfare' : 'right'); window.confetti && confetti(k === 1 ? 260 : 90);
+  return true;
+}
+podBtn.addEventListener('click', async e=>{
+  e.stopPropagation(); if(podium.busy || mode !== 'walk') return; podium.busy = true; podBtn.disabled = true;
+  if(!podium.g) podiumBuild();
+  if(screen.ui) screen.ui.querySelectorAll('.sb, .sq, .sqr').forEach(e=>e.hidden = true);   // the big screen: the podium gets the whole picture
+  const c = podium.g.position; player.pos.set(c.x - 2.6, 0, c.z); player.yaw = -Math.PI/2; player.pitch = .1; applyWalkCamera();
+  const k = 3 - podium.step, ok = await podiumShow(k);
+  if(ok) podium.step++;
+  podBtn.innerHTML = ['🏆 <span class="t">3rd place</span>', '🥈 <span class="t">2nd place</span>', '🥇 <span class="t">1st place!</span>'][podium.step] || '';
+  podBtn.hidden = podium.step >= 3; podium.busy = false; podBtn.disabled = false;
+});
+// a copy of a party person that stands where we put it (the podium, the big screen's crowd): the person themself leaves the party
+async function copyOf(c, clip){
+  goneFor(c); const b = makeBuddy(c.i, { ch:c.def }); buddies.splice(buddies.indexOf(b), 1); scene.remove(b.g);
+  const p = { g:b.g, real:null, name:c.name };
+  if(realKit && REAL_MODELS.has(c.name)){ const gl = await realKit.load(c.name); if(gl){ const m = gl.scene; prepReal(m); for(const ch of p.g.children) ch.visible = false; p.g.scale.set(1, 1, 1); p.g.add(m);
+    p.real = realMixer(m, realKit.clips, restHip(m) / realKit.bossHip); realPlay(p, clip, 0); p.real.mix.update(Math.random()*3); } }
+  return p;
+}
+/* 📺 the big screen at the party: ?podium=<host key>&screen (laptop on the TV). After "Enter the party" the map shows the
+   dance floor with a crowd of party people looking at you (= at the screen), the leaderboard on the left (top 10, rows slide
+   when places change, ▲▼, who just scored), and the host's buttons: ⚡ flash questions (api/flash.js) and 🏆 the podium. */
+const SCREEN = !!Board.host && new URLSearchParams(location.search).has('screen');
+const SCREEN_CAM = { back:-3.9, y:1.7, lookY:2.15 };   // where the big screen's camera stands: from the TV along x (- = the tree side, looking at the VIP rooms), eye height, look height
+const screen = { on:false, cam:null, look:null, crowd:[], g:null, rows:new Map(), prev:null, ui:null, next:0, flash:null };
+function screenStart(){
+  screen.on = true; mapFrame.classList.add('screen');
+  for(const el of mapFrame.children) if(!['scene', 'labels', 'toast'].includes(el.id)) el.classList.add('screen-hide');
+  // the view (asked 18 Dec): the sitting area with the leaderboard TV hanging over it and the party going on round it
+  const sc = zoneBox(PLAN.find(p=>p.id==='sitting')).c;
+  screen.cam = new THREE.Vector3(sc.x - SCREEN_CAM.back, SCREEN_CAM.y, sc.z); screen.look = new THREE.Vector3(sc.x, SCREEN_CAM.lookY, sc.z);
+  const ui = screen.ui = document.createElement('div'); ui.className = 'screen-ui tv';
+  ui.innerHTML = `<section class="sb"><h2>🏆 LEADERBOARD</h2><div class="sb-list"></div><p class="sb-tick"></p><p class="sb-next"></p><p class="sb-time"></p></section>
+    <section class="sf" hidden></section>
+    <section class="sq" hidden><p class="sq-top">⚡ FLASH ප්‍රශ්න පටන් ගන්නවා</p><p class="sq-time"></p><div class="sq-qr"></div><p class="sq-hint">📱 Scan කරලා party එකට එන්න · නම තෝරලා PIN එක හදාගන්න</p></section>
+    <div class="sqr" hidden><div></div><span>📱 Scan කරලා join වෙන්න</span></div><div class="sb-host"></div>`;
+  mapFrame.append(ui); ui.querySelector('.sb-host').append(podBtn); podBtn.classList.remove('screen-hide');
+  screen.seen = new Set(); screenQR();
+  screenBoard(); setInterval(screenBoard, 8000); setInterval(screenClock, 1000);
+}
+async function screenCrowd(on){
+  if(!on){ if(screen.g){ scene.remove(screen.g); screen.g = null; screen.crowd = []; } screen.cam = null; return; }
+  const dc = zoneBox(PLAN.find(p=>p.id==='dance')).c, g = screen.g = new THREE.Group(); scene.add(g);
+  const d = await Board.refresh(), top = (d && d.top || []).map(r=>r.name);
+  // the top of the leaderboard first, then the gang asked for on 18 Dec, then anyone
+  const GANG = ['Thilina','BOSS','Sanjula','Chamod','Anurudda','Varuna','Thusitha','Eranga','Duka','Dineth','Deshika','Prasan','Suraj','Lawan','Manjula','Thilanka'];
+  const rest = chars.filter(c=>!top.includes(c.name) && c.name !== 'Aunty' && c.name !== me?.name).sort((a, b)=>(GANG.includes(b.name) - GANG.includes(a.name)) || Math.random() - .5);
+  const pick = [...top.slice(0, 6).map(n=>chars.find(c=>c.name === n)).filter(Boolean), ...rest].slice(0, 16);
+  pick.forEach(async (c, i)=>{
+    const row = i % 2, k = Math.floor(i / 2), x = dc.x - .3 + row*1.1, z = dc.z - 2.6 + k*.95 + row*.45;
+    const p = await copyOf(c, 'idle'); if(screen.g !== g) return;
+    p.g.position.set(x, 0, z); p.g.rotation.y = Math.atan2(-(screen.cam.x - x), -(screen.cam.z - z)); p.g.visible = true; g.add(p.g); p.until = 0; screen.crowd.push(p);
+  });
+}
+const esc = s => String(s).replace(/[<>&"]/g, c=>({ '<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;' })[c]);
+async function screenBoard(){
+  const d = await Board.refresh(), list = screen.ui.querySelector('.sb-list'), tick = screen.ui.querySelector('.sb-tick'); if(!d) return;
+  if(Quiz.isClosed()){ list.innerHTML = '<p class="sb-hide">🤫 ලකුණු හංගලා!<br><small>Winners ලා podium එකේදී 🏆</small></p>'; screen.rows.clear(); return; }
+  const top = (d.top || []).slice(0, 10), prev = screen.prev || {}, seen = new Set();
+  top.forEach((r, i)=>{
+    let row = screen.rows.get(r.name);
+    if(!row){ row = document.createElement('div'); row.className = 'sb-row new'; row.innerHTML = '<b></b><span></span><em></em><i></i>'; list.append(row); screen.rows.set(r.name, row); setTimeout(()=>row.classList.remove('new'), 50); }
+    seen.add(r.name); row.style.top = (i*5.9) + 'vh'; row.className = 'sb-row' + (i < 3 ? ' t' + (i+1) : '');
+    row.children[0].textContent = ['🥇','🥈','🥉'][i] || '#' + r.rank; row.children[1].textContent = r.name; row.children[2].textContent = r.pts + ' pts';
+    const was = prev[r.name];
+    if(was && was.pts !== r.pts){ const up = r.pts - was.pts, mv = was.rank - r.rank;
+      row.children[3].textContent = mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : ''; row.children[3].className = mv > 0 ? 'up' : 'down';
+      row.classList.add('hit'); setTimeout(()=>{ row.classList.remove('hit'); row.children[3].textContent = ''; }, 5000);
+      tick.textContent = `🎉 ${r.name} +${up}${mv > 0 ? ` · #${r.rank} ට ආවා!` : ''}`; cheer(r.name, up); }
+  });
+  for(const [n, row] of screen.rows) if(!seen.has(n)){ row.classList.add('gone'); setTimeout(()=>row.remove(), 800); screen.rows.delete(n); }
+  screen.prev = Object.fromEntries((d.top || []).map(r=>[r.name, { pts:r.pts, rank:r.rank }]));
+}
+function cheer(name, up){   // someone scored: they dance (if they are in the crowd), the others clap along
+  const t = clock.elapsedTime;
+  for(const p of screen.crowd){ if(!p.real) continue;
+    if(p.name === name){ realPlay(p, 'dance', .3); p.until = t + 6;
+      const tag = document.createElement('div'); tag.className = 'screen-pop'; tag.textContent = '+' + up; const o = new CSS2DObject(tag); o.position.set(0, 2.1, 0); p.g.add(o); setTimeout(()=>p.g.remove(o), 3500); }
+    else if(Math.random() < .5){ realPlay(p, 'talk', .3); p.until = t + 3 + Math.random()*2; } }
+  sfx('right');
+}
+function screenClock(){
+  const ms = Date.parse(Quiz.config()?.closes || '2026-12-18T22:00:00+05:30') - Quiz.now(), s = Math.max(0, Math.floor(ms/1000));
+  screen.ui.querySelector('.sb-time').textContent = s ? `⏳ Game එක ඉවර වෙන්න තව ${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}` : '🏁 Game එක ඉවරයි';
+  // ⚡ the flash questions come by themselves (CFG.flash: 8 PM, then every gap s): an hour before, a big countdown + the QR code
+  const fp = flashPlan(), now = Quiz.now(), last = fp.at + (fp.n - 1)*fp.gap, pod = podium.step > 0 || podium.busy;
+  const big = !pod && !screen.flash && now >= fp.at - 3600e3 && now < fp.at, sq = screen.ui.querySelector('.sq');
+  sq.hidden = !big; screen.ui.querySelector('.sqr').hidden = big || pod || !!screen.flash || Quiz.isClosed();
+  if(big){ const r = Math.ceil((fp.at - now)/1000); sq.querySelector('.sq-time').textContent = `${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`; }
+  const nx = now < fp.at ? 0 : fp.at + Math.ceil((now - fp.at)/fp.gap)*fp.gap;
+  screen.ui.querySelector('.sb-next').textContent = nx && nx <= last && !screen.flash && !Quiz.isClosed() ? `⚡ ඊළඟ flash එක තව ${Math.floor((nx - now)/60000)}:${String(Math.ceil((nx - now)/1000)%60).padStart(2,'0')}` : '';
+  if(!screen.flash && !screen.polling && now >= fp.at - 1500 && now <= last + fp.gap && !Quiz.isClosed()){ screen.polling = true;
+    fetch('api/flash?host=' + encodeURIComponent(Board.host)).then(r=>r.json()).then(f=>{ if(f.id && !screen.seen.has(f.id) && f.now < f.ends) flashShow(f); }).catch(()=>{}).finally(()=>screen.polling = false); }
+}
+function flashPlan(){ const c = Quiz.config()?.flash || {}; return { at:Date.parse(c.at || '2026-12-18T20:00:00+05:30'), gap:(c.gap || 120)*1000, n:5 }; }
+// the QR code on the big screen: the site's address (map section), so people scan it and come in (qrcode-generator, MIT, from jsDelivr)
+async function screenQR(){
+  try {
+    const { default:qrcode } = await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm');
+    const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname.replace(/[^/]*$/, '') + '#map'); q.make();
+    const svg = q.createSvgTag({ cellSize:8, margin:2, scalable:true });
+    screen.ui.querySelectorAll('.sq-qr, .sqr > div').forEach(d=>d.innerHTML = svg);
+  } catch(e){ screen.ui.querySelectorAll('.sq-qr, .sqr > div').forEach(d=>d.textContent = location.host); }
+}
+// ⚡ a flash question is on (it started by itself): 7 s on the screen and on every phone, then the answer and the first five
+async function flashShow(f){
+  screen.seen.add(f.id); screen.flash = f; sfx('ding'); const sf = screen.ui.querySelector('.sf'), H = encodeURIComponent(Board.host);
+  screen.ui.querySelector('.sq').hidden = true; screen.ui.querySelector('.sqr').hidden = true;
+  sf.hidden = false; sf.innerHTML = `<p class="sf-top">⚡ FLASH ${f.n}/${f.of} · Phone එකේ උත්තර දෙන්න!</p><h2>${esc(f.q)}</h2><ol>${f.options.map(o=>`<li>${esc(o)}</li>`).join('')}</ol><p class="sf-count"></p>`;
+  const count = sf.querySelector('.sf-count'), end = Date.now() + (f.ends - f.now);
+  await new Promise(res=>{ const iv = setInterval(()=>{ const s = Math.ceil((end - Date.now())/1000); count.textContent = s > 0 ? s : '⏰'; if(s <= 0){ clearInterval(iv); res(); } }, 200); });
+  await new Promise(res=>setTimeout(res, 3500));
+  const r = await (await fetch('api/flash?host=' + H)).json();
+  sf.querySelectorAll('li')[r.answer]?.classList.add('right'); sfx('fanfare');
+  count.innerHTML = r.winners.length ? r.winners.map((w, i)=>`<span>${['🥇','🥈','🥉','4','5'][i]} ${esc(w.name)} +${w.pts}</span>`).join('') : 'කවුරුත් හරියට කළේ නෑ 😅';
+  screenBoard();
+  setTimeout(()=>{ sf.hidden = true; screen.flash = null; }, 12000);
+}
+function screenFrame(dt){
+  if(SCREEN && !screen.on && entered && !intro && mode === 'walk') screenStart();
+  if(!screen.on) return;
+  const t = clock.elapsedTime;
+  for(const p of screen.crowd){ if(!p.real) continue; if(p.until && t > p.until){ p.until = 0; realPlay(p, 'idle', .4); }
+    else if(!p.until && Math.random() < dt*.04){ realPlay(p, 'talk', .4); p.until = t + 2 + Math.random()*2; } p.real.mix.update(dt); }
+  const dc = screen.g && zoneBox(PLAN.find(p=>p.id==='dance')).c;
+  if(dc) for(const ch of chars) if(!ch.hidden && Math.hypot(ch.b.g.position.x - dc.x, ch.b.g.position.z - dc.z) < 6) goneFor(ch);
+  if(screen.cam){ camera.position.copy(screen.cam); camera.lookAt(screen.look); }
+}
+function podiumUpdate(dt){ if(podium.g) for(const ch of chars) if(!ch.hidden && ch.b.g.position.distanceTo(podium.g.position) < 6) goneFor(ch);   // the dance floor stays clear
+  for(const p of podium.people) if(p.real){ p.real.mix.update(dt); } }
 function setView(v3, save){
   view3 = v3; cam3D = CAM3.dist;
   viewBtn.innerHTML = v3 ? '👁 <span class="t">First person</span>' : '👁 <span class="t">Third person</span>';
@@ -1508,7 +1692,7 @@ renderer.domElement.addEventListener('pointermove', e=>{
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
   const ex = edgeFrom(e);
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() || posterHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() || posterHit() || tabHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -1526,6 +1710,7 @@ renderer.domElement.addEventListener('pointerup', e=>{
   setRay(e);
   if(fpHit()){ if(convo) closeTalk(); fpOpen(); return; }
   if(posterHit()){ if(convo) closeTalk(); walkTo = null; keys.clear(); joy.reset(); Quiz.news(); return; }
+  if(tabHit()){ if(convo) closeTalk(); walkTo = null; keys.clear(); joy.reset(); Quiz.wall(); return; }
   const river = riverHit(), who = charHit(river ? .04 : .16);   // someone in front of the painting: only a tap right on them counts
   if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
@@ -2774,7 +2959,7 @@ async function youReal(){
 }
 function youUpdate(t, dt){
   const g = you.g; if(!g) return;
-  const walking = mode === 'walk', show = entered && !intro && (walking ? (view3 ? cam3D > .75 : !!meet && meet.k > .3) : mode === 'map');
+  const walking = mode === 'walk', show = entered && !intro && !podium.g && !screen.on && (walking ? (view3 ? cam3D > .75 : !!meet && meet.k > .3) : mode === 'map');
   if(g.visible !== show) g.visible = show;
   const v = dt > 0 ? Math.hypot(player.pos.x - you.last.x, player.pos.z - you.last.z) / dt : 0; you.last.copy(player.pos);
   you.speed += (Math.min(v, 9) - you.speed)*Math.min(1, dt*8);
@@ -3181,12 +3366,13 @@ function drawBoard(){
   if(!open && !Quiz.isClosed()){
     const soon = nr && Quiz.opensText(nr).includes('හෙට');
     mid('🧠 IT Quiz Hunt', 210, 52, '#fff'); mid(soon ? 'Game එක හෙට open වෙනවා!' : nr ? `Opens ${Quiz.day(nr)}` : 'Coming soon', 320, 66, '#39FF88'); mid('ප්‍රශ්න 15යි · කට්ටිය එක්ක කතා කරලා ලෑස්ති වෙන්න', 420, 36, '#D8CFE6', '');
-  } else if(!d || !d.top.length) mid(Quiz.isOnline() ? 'තාම ලකුණු නෑ. පළවෙනියා වෙන්න! 🚀' : 'Scores show on the live site', 310, 48, '#fff');
+  } else if(d && (d.hidden || (SCREEN && Quiz.isClosed()))){ mid('🤫 ලකුණු හංගලා!', 230, 60, '#FFC857', '900'); mid('Winners ලා කියන්නේ party එකේදී 🏆', 330, 44, '#fff'); }
+  else if(!d || !d.top.length) mid(Quiz.isOnline() ? 'තාම ලකුණු නෑ. පළවෙනියා වෙන්න! 🚀' : 'Scores show on the live site', 310, 48, '#fff');
   else (d.me && !d.top.slice(0, 8).some(r=>r.me) ? [...d.top.slice(0, 7), { ...d.me, name:'ඔයා', me:true }] : d.top.slice(0, 8)).forEach((r, i)=>{   // not in the top 8: your own place is the last row
     const y = 150 + i*48; if(r.me){ x.fillStyle = 'rgba(255,200,87,.22)'; x.fillRect(50, y - 36, w - 100, 46); }
     x.font = F(34, 'bold'); x.fillStyle = r.me ? '#FFC857' : '#fff'; x.textAlign = 'left'; x.fillText(['🥇','🥈','🥉'][r.rank-1] || '#' + r.rank, 70, y); x.fillText(r.name, 160, y, 560);
     x.textAlign = 'right'; x.fillStyle = '#39FF88'; x.fillText(r.pts + ' pts', w - 70, y); });
-  if(open || Quiz.isClosed()) mid(Quiz.isClosed() ? 'Final scores 🏁' : nr ? Quiz.opensText(nr) : 'ඉවර වෙන්නේ සිකුරාදා 5:00 PM ට ⏰', 552, 28, '#D8CFE6', '');
+  if(open || Quiz.isClosed()) mid(d && (d.hidden || SCREEN) && Quiz.isClosed() ? 'Podium එකේදී බලමු 🎉' : Quiz.isClosed() ? 'Final scores 🏁' : nr ? Quiz.opensText(nr) : 'ඉවර වෙන්නේ අද රෑ 10:00 ට ⏰', 552, 28, '#D8CFE6', '');
   boardTV.tex.needsUpdate = true;
 }
 {
@@ -3530,7 +3716,7 @@ function animate(){
   buddiesUpdate(t, dt);
   charsUpdate(t, dt);
   talkUpdate(t, dt); doorUpdate(dt);
-  realUpdate(t, dt); extrasRealUpdate(t, dt); youUpdate(t, dt);
+  realUpdate(t, dt); extrasRealUpdate(t, dt); youUpdate(t, dt); podiumUpdate(dt);
   quizMarkers.forEach(m=>{ if(m.gold){ if(m.g.visible) m.top.emissiveIntensity = .9 + .7*Math.abs(Math.sin(t*3)); } else if(m.g.visible) m.top.emissiveIntensity = .45 + .9*Math.pow(Math.max(0, Math.sin(t*1.6 + m.phase)), 12); });   // now and then a card glints
   if(mode==='walk') walkUpdate(dt); else if(mode==='intro') introUpdate(dt); else mapUpdate(dt);
   if(frameN % (mode==='intro' ? 2 : 5) === 0){ updateLabels(); charLabels(); }
@@ -3540,6 +3726,7 @@ function animate(){
   if(fpsWatch && !manualQuality){ fpsWatch.t += dt; if(fpsWatch.t > 0) fpsWatch.n++;
     if(fpsWatch.t > 4){ const fps = fpsWatch.n/fpsWatch.t; fpsWatch = null;
       if(fps < (isTouch ? 24 : 40) && quality==='high'){ setQuality('low'); toast('Switched to Low graphics for a smoother party 🎄'); } } }   // phones: a lower bar, they run fine at 30
+  screenFrame(dt);
   renderer.render(scene,camera);
   labelRenderer.render(scene,camera);
 }

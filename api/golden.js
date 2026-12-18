@@ -2,7 +2,7 @@
    The golden notes (18 Dec, in _secret.js): a code to find in the map. Only from its time; 3 tries, a minute between them.
    The first three right ones get 200 / 100 / 50, everyone else who gets it 25. g2's code is another one for every player
    (goldDigits in _lib.js: the newspaper, the DJ board and T-Aunty show its three digits). */
-const { SECRET, goldCode, hasRedis, redis, isClosed, isPreview, validPlayer, send, handler, body } = require('./_lib.js');
+const { geo, SECRET, goldCode, hasRedis, redis, isClosed, isPreview, validPlayer, send, handler, body } = require('./_lib.js');
 const PTS = [200, 100, 50], LATE = 25, TRIES = 3, WAIT = 60000;
 
 module.exports = handler('POST', async (req, res) => {
@@ -13,6 +13,7 @@ module.exports = handler('POST', async (req, res) => {
   if(preview) return send(res, 200, right ? { ok: true, pts: PTS[0], rank: 1, at: now } : { ok: false, tries: 1, wait: 0 });
   if(now < Date.parse(g.at) || isClosed(now)) return send(res, 403, { error: 'closed' });
   if(!hasRedis) return send(res, 503, { error: 'storage' });
+  await geo(req, b.player);
   const [name, before, st] = await redis(['HGET', 'owner', b.player], ['HGET', 'ans:' + b.player, g.id], ['HGET', 'gold:' + b.player, g.id]);
   if(!name) return send(res, 401, { error: 'login' });
   if(before) return send(res, 200, { ...JSON.parse(before), again: true });

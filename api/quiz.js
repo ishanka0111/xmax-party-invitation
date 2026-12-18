@@ -17,7 +17,7 @@ module.exports = handler('GET', async (req, res) => {
   }
   const spots = validPlayer(pid) ? spotsFor(pid) : {};   // round 2: places mixed per player
   const questions = QS.map(q => {
-    const out = { id: q.id, round: q.round, spot: spots[q.id] || q.spot, level: q.level, topic: q.topic };
+    const out = { id: q.id, round: q.round, spot: spots[q.id] || q.spot, level: q.level, topic: q.topic, opens: q.opens };
     if(q.q && (isOpen(q, now, preview) || mine[q.id])){ out.q = q.q; out.options = q.options; }
     if(opened[q.id]) out.bet = opened[q.id];   // 2 = bet on (x2), 1 = opened without
     if(mine[q.id]) out.result = { ...mine[q.id], answer: q.answer, note: q.note };
@@ -33,6 +33,7 @@ module.exports = handler('GET', async (req, res) => {
       return { id: g.id, at: g.at, title: g.title, text: g.text, len: g.code ? g.code.length : 3, place: goldPlace(g, pid), digits: g.salt ? goldDigits(g, pid) : undefined,
         tries: s.n, wait: Math.max(0, s.next - now), result: mine[g.id] };
     }),
+    flashes: Object.fromEntries(Object.entries(mine).filter(([k]) => /^f\d+$/.test(k))),   // flash answers (api/flash.js), for the total
     puzzles: validPlayer(pid) ? PUZZLES.map(p => preview || now >= opensAt(p) ? { id: p.id, opens: p.opens, img: p.img, pts: p.pts, order: shuffle(p.id, pid), result: mine[p.id] } : { id: p.id, opens: p.opens, pts: p.pts })   // no img = not open yet
       : []
   });

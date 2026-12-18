@@ -3,7 +3,7 @@
    and only for rounds that are open) and every answer is checked by /api/answer. vercel.json blocks direct
    downloads of this file. Local testing without the API (tools/serve.ps1): the page loads this file itself and
    plays offline (scores stay in that browser).
-   The hunt runs on two days only: round 1 on Thu 17 Dec, round 2 on Fri 18 Dec (party day, until 5 PM).
+   The hunt runs on two days only: round 1 on Thu 17 Dec, round 2 on Fri 18 Dec (party day, until 10 PM: moved from 5 PM on 18 Dec).
    Each question is a yellow "?" sticky note stuck on something in the 3D map. spot = where (hideAt() in map/map.js):
    laptops: vip1-laptop..vip5-laptop (on the screen), dj-laptop, bar-laptop, sitting-laptop1..2 (on the lid);
    vip1-tv; pictures: vip2-art..vip5-art, buffet-wreath, buffet-art1..2, bar-art, hall-art1..3, resting-art1..3;
@@ -23,7 +23,8 @@ globalThis.QUIZ_CONFIG = {
     { n:1, opens:'2026-12-17', closes:'2026-12-18T00:00:00+05:30', name:'Thursday' },   // closes = its notes leave the map (asked 18 Dec), the points stay
     { n:2, opens:'2026-12-18', name:'Party day', points:150, double:5 }   // points = the same for every question of the round (else by level, below; the level is never shown). double = how many questions a player may bet on (x2 when right, minus the points when wrong)
   ],
-  closes: '2026-12-18T17:00:00+05:30',      // leaderboard closes, winners announced at the party
+  closes: '2026-12-18T22:00:00+05:30',      // leaderboard closes, winners announced at the party
+  flash: { at:'2026-12-18T20:00:00+05:30', gap:120 },   // ⚡ flash questions start by themselves: f1 at 8 PM, the next every gap seconds (api/flash.js)
   points: { easy:100, medium:200, hard:300 },
   speedBonus: 50                            // extra points for answering fast (full bonus under 5 s, none after 30 s)
 };
@@ -106,7 +107,17 @@ globalThis.QUIZ_QUESTIONS = [
   { id:'r6q2', round:2, spot:'bar-art', level:'easy', topic:'අභිරහස' },
   { id:'r6q3', round:2, spot:'resting-art3', level:'hard', topic:'කවුද කිව්වේ?' },
   { id:'r6q4', round:2, spot:'washM-mirror2', level:'medium', topic:'අභිරහස' },
-  { id:'r6q5', round:2, spot:'washF-mirror1', level:'easy', topic:'Dress code' }
+  { id:'r6q5', round:2, spot:'washF-mirror1', level:'easy', topic:'Dress code' },
+  { id:'r7q1', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r7q2', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r7q3', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r7q4', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r7q5', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r8q1', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r8q2', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r8q3', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r8q4', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' },
+  { id:'r8q5', round:2, opens:'2026-12-18T16:30:00+05:30', spot:'late', level:'medium', topic:'IT 😂' }   // 10 more at 4:30 PM on the 18th (asked that day): `opens` = per question
 ];
 
 // Photo puzzles (17 Dec): 12 pieces, 3 across and 4 down, to swap back into place (api/puzzle.js, map.js `puzBoard`)
@@ -124,8 +135,13 @@ globalThis.seededOrder = (n, seed, cyc) => {
 globalThis.quizShuffle = (id, player) => seededOrder(12, id + player, true);
 
 // round 2: the same 15 places, but another question in each for every player (so "it is on the bar laptop" is no help to a friend)
-globalThis.quizSpots = player => { const qs = QUIZ_QUESTIONS.filter(q=>q.round === 2), o = seededOrder(qs.length, 'spots' + player);
-  return Object.fromEntries(qs.map((q, i)=>[q.id, qs[o[i]].spot])); };
+globalThis.quizSpots = player => { const qs = QUIZ_QUESTIONS.filter(q=>q.round === 2 && !q.opens), o = seededOrder(qs.length, 'spots' + player);
+  const m = Object.fromEntries(qs.map((q, i)=>[q.id, qs[o[i]].spot]));
+  // the 4:30 PM ones go on round 1's old spots, but not where this player's golden notes are (_lib.js goldPlace)
+  const r1 = QUIZ_QUESTIONS.filter(q=>q.round === 1).map(q=>q.spot), gold = ['g1', 'g2'].map(g=>r1[seededOrder(r1.length, g + player)[0]]),
+    free = r1.filter(s=>!gold.includes(s)), o2 = seededOrder(free.length, 'late' + player);
+  QUIZ_QUESTIONS.filter(q=>q.opens).forEach((q, i)=>{ m[q.id] = free[o2[i % free.length]]; });
+  return m; };
 
 // the API (Node) reads it with require(); the page (offline mode) loads it as a plain script
 if(typeof module !== "undefined") module.exports = { config: globalThis.QUIZ_CONFIG, questions: globalThis.QUIZ_QUESTIONS, puzzles: globalThis.QUIZ_PUZZLES, shuffle: globalThis.quizShuffle, spotsFor: globalThis.quizSpots };

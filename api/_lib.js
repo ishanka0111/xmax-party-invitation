@@ -11,6 +11,9 @@
      owner         hash        player id -> name (only these ids may answer)
      try:<name>    number      wrong PINs in the last 10 minutes
      gold:<player> hash        golden note id -> JSON { n, next } (wrong tries, when the next one is allowed)
+     flags         hash        player id -> JSON { name, n:{ kind: count }, first, last, detail, strong } (anti-cheat, flag.js)
+     flaglog:<player> list     the proof: JSON { kind, at, detail, country, city, ua } per sign, the last 30
+     flashwin:<id> list        who got a flash question right, in order; flashn = hash id -> how many answered
      goldwin:<id>  list        who got a golden note right, in order (200 / 100 / 50, then 25)
 
    Env (set by the Upstash integration in Vercel): UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
@@ -22,7 +25,7 @@ const { config: CFG, questions: QS, puzzles: PUZZLES, shuffle, spotsFor } = requ
 // the secret part (round 2's questions and answers, golden notes): locked in _secret.js by tools/secret.ps1, opened once with
 // QUIZ_SECRET_KEY. Without the right key everything else still works, round 2 just has no questions (`locked` in /api/quiz).
 const { webcrypto } = require('crypto');
-const SECRET = { open: false, golden: [] };
+const SECRET = { open: false, golden: [], flash: [], host: '' };
 let opening = null;
 const unlock = () => opening = opening || (async () => {
   const key = (process.env.QUIZ_SECRET_KEY || '').trim(); if(!key) return console.error('QUIZ_SECRET_KEY is not set');
@@ -33,7 +36,7 @@ const unlock = () => opening = opening || (async () => {
     if(!await S.verify('HMAC', mk, tag, signed)) throw new Error('wrong key');
     const ek = await S.importKey('raw', await part('|enc'), 'AES-CBC', false, ['decrypt']);
     const d = JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-CBC', iv }, ek, ct)));
-    QS.forEach(q => Object.assign(q, d.questions[q.id])); SECRET.golden = d.golden || []; SECRET.open = true;
+    QS.forEach(q => Object.assign(q, d.questions[q.id])); SECRET.golden = d.golden || []; SECRET.host = d.host || ''; SECRET.flash = d.flash || []; SECRET.open = true;
   } catch(e){ console.error('quiz secret: ' + e.message); }
 })();
 
@@ -55,7 +58,7 @@ const closesAt = Date.parse(CFG.closes);
 const roundOf = q => CFG.rounds.find(r => r.n === q.round);
 const isClosed = now => now >= closesAt;
 const ended = (r, now) => !!r.closes && now >= Date.parse(r.closes);
-const isOpen = (q, now, preview) => preview || (now >= opensAt(roundOf(q)) && !ended(roundOf(q), now) && !isClosed(now));
+const isOpen = (q, now, preview) => preview || (now >= opensAt(roundOf(q)) && (!q.opens || now >= Date.parse(q.opens)) && !ended(roundOf(q), now) && !isClosed(now));
 
 function isPreview(req){
   if(req.query.preview !== '1') return false;
@@ -82,15 +85,32 @@ const goldPlace = (g, player) => GOLD_SPOTS[seededOrder(GOLD_SPOTS.length, g.id 
 const openRec = v => v == null ? null : { at: parseInt(v, 10), bet: String(v).endsWith('|2') ? 2 : 1 };   // a value of open:<player>
 
 function send(res, code, body){
-  res.setHeader('Cache-Control', 'no-store');
+  if(!(res.getHeader && res.getHeader('Cache-Control'))) res.setHeader('Cache-Control', 'no-store');
   res.status(code).json(body);
 }
 // GET only / POST only, and a friendly 500 instead of a crash
 const handler = (method, fn) => async (req, res) => {
-  if(req.method !== method) return send(res, 405, { error: 'method' });
+  if(![].concat(method).includes(req.method)) return send(res, 405, { error: 'method' });
   try { await unlock(); await fn(req, res); }
   catch(e){ console.error(e); send(res, 500, { error: 'server' }); }
 };
 const body = req => (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) || {};
 
-module.exports = { SECRET, goldDigits, goldCode, goldPlace, CFG, QS, PUZZLES, shuffle, spotsFor, roundOf, opensAt, ptsOf, openRec, hasRedis, redis, isOpen, isClosed, closesAt, isPreview, validPlayer, cleanName, score, send, handler, body };
+// 🚩 anti-cheat (18 Dec): someone playing through an AI browser agent. Strong signs (the AI
+// trap on the quiz card, a bot browser, an answer from outside Sri Lanka) put the name on the tablet in BOSS's room (VIP 1)
+// and take them off the leaderboard; weak ones (copying the question) are only logged for the host. Undo: HDEL flags <player id>
+const STRONG = ['trap', 'bot', 'country'];
+// each sign is kept as proof (flaglog:<player>, the last 30): what, when, which question, the country and the browser
+async function flag(player, kind, detail, req){
+  const h = (req && req.headers) || {}, ev = { kind, at: Date.now(), detail: String(detail || '').slice(0, 80), country: h['x-vercel-ip-country'] || '', city: h['x-vercel-ip-city'] ? decodeURIComponent(h['x-vercel-ip-city']) : '', ua: String(h['user-agent'] || '').slice(0, 200) };
+  await redis(['RPUSH', 'flaglog:' + player, JSON.stringify(ev)], ['LTRIM', 'flaglog:' + player, '-30', '-1']);
+  const [v, name] = await redis(['HGET', 'flags', player], ['HGET', 'owner', player]);
+  const f = v ? JSON.parse(v) : { n: {}, first: Date.now() };
+  f.name = name || f.name || ''; f.n[kind] = (f.n[kind] || 0) + 1; f.last = Date.now(); if(detail) f.detail = String(detail).slice(0, 80);
+  f.strong = !!f.strong || STRONG.includes(kind);
+  await redis(['HSET', 'flags', player, JSON.stringify(f)]); return f;
+}
+// the guests are all in Sri Lanka; an AI agent's cloud browser is not (Vercel tells the country of each request)
+async function geo(req, player){ const c = req.headers && req.headers['x-vercel-ip-country']; if(c && c !== 'LK' && validPlayer(player) && hasRedis) await flag(player, 'country', c, req); }
+
+module.exports = { flag, geo, STRONG, SECRET, goldDigits, goldCode, goldPlace, CFG, QS, PUZZLES, shuffle, spotsFor, roundOf, opensAt, ptsOf, openRec, hasRedis, redis, isOpen, isClosed, closesAt, isPreview, validPlayer, cleanName, score, send, handler, body };

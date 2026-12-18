@@ -43,6 +43,8 @@ const SOUNDS = {
   step(t, k){ hiss(t, 420*rnd(.85, 1.15), 160, .09, .34*k, .004, 'lowpass'); tone(t, 95*rnd(.9, 1.1), 55, .08, .22*k); },
   pop(t){ tone(t, 320, 920, .09, .4); },
   scan(t){ hiss(t, 900, 2600, .8, .1, .3); [0, .28, .56].forEach(d => tone(t + d, 1480, 1480, .07, .12, 'square', .004)); tone(t + .95, 1760, 1760, .12, .2, 'triangle'); tone(t + 1.08, 2349, 2349, .4, .22, 'triangle'); hiss(t + 1.5, 500, 180, .7, .25, .15); },   // the fingerprint machine says yes, the door opens
+  drum(t){ for(let i = 0; i < 44; i++) hiss(t + i*.05, 260, 140, .06, .1 + i*.006, .002, 'lowpass'); hiss(t + 2.25, 3000, 7000, 1.4, .45, .004, 'highpass'); tone(t + 2.25, 110, 40, .6, .7); },   // the podium: a drum roll + a crash
+  fanfare(t){ [523, 659, 784].forEach((f, i) => tone(t + i*.16, f, f, .18, .22, 'triangle')); [523, 659, 784, 1047].forEach(f => tone(t + .5, f, f, 1.6, .14, 'triangle')); sparkle(t + .6, .08); },
   ding(t){ tone(t, 1175, 1175, .9, .2, 'sine', .005); tone(t + .3, 932, 932, 1.2, .18, 'sine', .005); },   // the lift arrives (your double leaves)
   // the quiz
   paper(t){ [0, .07, .16].forEach(d => hiss(t + d, rnd(2500, 4500), rnd(4500, 7000), .1, .3, .02, 'highpass', .5)); },
