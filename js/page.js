@@ -617,7 +617,7 @@ const Quiz = (()=>{
     api('flag', { player:me.id, kind, detail:detail || '' }).then(j=>{ if(j.caught) caughtScreen(); }).catch(()=>{});
   }
   // the proof of one sign (api/flag.js keeps it: flaglog), in words, for the red screen and the host
-  const KIND = { trap:'මිනිස්සුන්ට නොපේන "AI assistant" button එක click කළා', bot:'Browser එක automation / bot browser එකක් (navigator.webdriver)', country:'Request එක ආවේ ලංකාවෙන් පිට', copy:'ප්‍රශ්නේ copy කළා', away:'ප්‍රශ්නේ මැද app එකෙන් එළියට ගියා' };
+  const KIND = { js:'Answer එක click කළේ script එකකින් (mouse / finger නෙවෙයි)', trap:'මිනිස්සුන්ට නොපේන "AI assistant" button එක click කළා', bot:'Browser එක automation / bot browser එකක් (navigator.webdriver)', country:'Request එක ආවේ ලංකාවෙන් පිට', copy:'ප්‍රශ්නේ copy කළා', away:'ප්‍රශ්නේ මැද app එකෙන් එළියට ගියා' };
   const browserOf = ua => { const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? (/Headless/.test(ua) ? 'Headless Chrome' : 'Chrome') : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'browser';
     const o = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : ''; return b + (o ? ' · ' + o : ''); };
   function proofRow(e){
@@ -639,10 +639,11 @@ const Quiz = (()=>{
   // the tablet in BOSS's room, tapped: the wall of shame
   async function wall(){
     const host = new URLSearchParams(location.search).get('podium');
-    if(host){   // the host (?podium=<key>): everyone flagged, strong or not, with the proof of each sign
-      let all = []; try { all = (await api('flag?host=' + encodeURIComponent(host))).all || []; } catch(e){}
+    let all = null; if(host || me.name === 'Ishanka') try { all = (await api('flag?all=1' + (host ? '&host=' + encodeURIComponent(host) : ''))).all || null; } catch(e){}
+    if(all){   // the host (?podium=<key>): everyone flagged, strong or not, with the proof of each sign
+      all = all.filter(r=>r.name || Object.keys(r.n).some(k=>k !== 'bot'));   // no name + only 'bot' = Vercel's own deploy check (headless Chrome), not a player
       view = 'wall'; cur = null; card.replaceChildren(closeBtn());
-      card.append(el('div','eyebrow','Host · proof'), el('h3','q-title','🚩 Flags'), el('p','q-sub', all.length ? '🚫 = leaderboard එකෙන් අයින් · 👀 = log විතරයි' : 'තාම කිසිම flag එකක් නෑ'));
+      card.append(el('div','eyebrow',host ? 'Host · proof' : 'Admin · proof'), el('h3','q-title','🚩 Flags'), el('p','q-sub', all.length ? '🚫 = leaderboard එකෙන් අයින් · 👀 = log විතරයි' : 'තාම කිසිම flag එකක් නෑ'));
       all.sort((a, b)=>b.strong - a.strong || a.first - b.first).forEach(r=>{ const box = el('div','proof-who'); box.append(el('h4',null,(r.strong ? '🚫 ' : '👀 ') + (r.name || '(නමක් නෑ)')), ...(r.log || []).map(proofRow)); card.append(box); });
       return show();
     }
@@ -652,12 +653,14 @@ const Quiz = (()=>{
     list.forEach(r=>{ const row = el('div','news-row'), d = el('div'); d.append(el('b',null,'🤖 ' + r.name), el('p',null,r.why)); row.append(el('span','news-t','🚫'), d); card.append(row); });
     show();
   }
+  // a click made by a script (element.click() from an agent / extension), not a finger or a mouse: logged only (keys 1-4 go through chooseAt, no click)
+  document.addEventListener('click', e=>{ if(!e.isTrusted && !modal.hidden && (view === 'q' || view === 'flash') && e.target.closest && e.target.closest('.q-opt, .opt, button') && !e.target.closest('.ai-trap')) report('js', cur && (cur.q || cur.f) && (cur.q || cur.f).id); }, true);
   document.addEventListener('copy', ()=>{ if(!modal.hidden && (view === 'q' || view === 'flash')) report('copy', cur && (cur.q || cur.f) && (cur.q || cur.f).id); });
   let loaded = false;
   renderSection();
   const ready = load().then(()=>{ loaded = true; changed();
     if(!online || !me.id) return;
-    if(navigator.webdriver || /Headless/i.test(navigator.userAgent)) report('bot', navigator.userAgent);
+    if(me.name && (navigator.webdriver || /Headless/i.test(navigator.userAgent))) report('bot', navigator.userAgent);   // only a player (Vercel opens every deploy in a headless Chrome)
     wallList().then(l=>{ if(me.name && l.some(r=>r.name === me.name)) caughtScreen(); });
   });
   // a new round unlocks while the page is open: fetch its questions (online) and show the new cards

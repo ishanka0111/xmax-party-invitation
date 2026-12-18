@@ -3368,7 +3368,7 @@ function drawBoard(){
     mid('🧠 IT Quiz Hunt', 210, 52, '#fff'); mid(soon ? 'Game එක හෙට open වෙනවා!' : nr ? `Opens ${Quiz.day(nr)}` : 'Coming soon', 320, 66, '#39FF88'); mid('ප්‍රශ්න 15යි · කට්ටිය එක්ක කතා කරලා ලෑස්ති වෙන්න', 420, 36, '#D8CFE6', '');
   } else if(d && (d.hidden || (SCREEN && Quiz.isClosed()))){ mid('🤫 ලකුණු හංගලා!', 230, 60, '#FFC857', '900'); mid('Winners ලා කියන්නේ party එකේදී 🏆', 330, 44, '#fff'); }
   else if(!d || !d.top.length) mid(Quiz.isOnline() ? 'තාම ලකුණු නෑ. පළවෙනියා වෙන්න! 🚀' : 'Scores show on the live site', 310, 48, '#fff');
-  else (d.me && !d.top.slice(0, 8).some(r=>r.me) ? [...d.top.slice(0, 7), { ...d.me, name:'ඔයා', me:true }] : d.top.slice(0, 8)).forEach((r, i)=>{   // not in the top 8: your own place is the last row
+  else (!SCREEN && d.me && !d.top.slice(0, 8).some(r=>r.me) ? [...d.top.slice(0, 7), { ...d.me, name:'ඔයා', me:true }] : d.top.slice(0, 8)).forEach((r, i)=>{   // not in the top 8: your own place is the last row
     const y = 150 + i*48; if(r.me){ x.fillStyle = 'rgba(255,200,87,.22)'; x.fillRect(50, y - 36, w - 100, 46); }
     x.font = F(34, 'bold'); x.fillStyle = r.me ? '#FFC857' : '#fff'; x.textAlign = 'left'; x.fillText(['🥇','🥈','🥉'][r.rank-1] || '#' + r.rank, 70, y); x.fillText(r.name, 160, y, 560);
     x.textAlign = 'right'; x.fillStyle = '#39FF88'; x.fillText(r.pts + ' pts', w - 70, y); });
@@ -3523,7 +3523,7 @@ const nameLabel = n => ({ GayanC:'Gayan C', ChamodH:'Chamodh (hoda)', Aunty:'T-A
 const PEOPLE = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(c => c.guest !== false).map(c => ({ name:c.name, gender:c.gender || 'm', label:nameLabel(c.name), alias:ALIAS[c.name] || '' }))
   .sort((a, b) => a.label.localeCompare(b.label));
 let me = null;
-try { const s = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); if(s && PEOPLE.some(p => p.name === s.name)) me = PEOPLE.find(p => p.name === s.name); } catch(e){}
+try { const s = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); if(s && !SCREEN && PEOPLE.some(p => p.name === s.name)) me = PEOPLE.find(p => p.name === s.name); } catch(e){}
 const startWalkBtn = document.getElementById('start-walk');
 const meBox = document.createElement('div'); meBox.className = 'me-pick';
 meBox.innerHTML = '<style>'
@@ -3550,7 +3550,8 @@ function meRender(){
   meAsk.hidden = !!me; meHi.hidden = !me;
   if(me){ meHi.innerHTML = ''; meHi.append(`Hi ${me.label} 👋`); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'not you?';
     b.addEventListener('click', e=>{ e.stopPropagation(); me = null; try { localStorage.removeItem(ME_KEY); } catch(_){} meRender(); meInput.value = ''; meInput.focus(); }); meHi.append(b); }
-  startWalkBtn.setAttribute('aria-disabled', me ? 'false' : 'true');
+  startWalkBtn.setAttribute('aria-disabled', me || SCREEN ? 'false' : 'true');
+  if(SCREEN){ meBox.hidden = true; return; }   // the big screen is everyone's: no name, no player, no PIN
   if(me && Quiz) Quiz.setName(me.label);
 }
 function meSuggest(){
@@ -3593,7 +3594,7 @@ function noGo(x, z){
 }
 
 startWalkBtn.addEventListener('click', e=>{
-  if(!me){ e.stopImmediatePropagation(); startEl.classList.remove('hide'); askName(); }   // pick your name first
+  if(!me && !SCREEN){ e.stopImmediatePropagation(); startEl.classList.remove('hide'); askName(); }   // pick your name first (not on the big screen)
 }, true);
 document.getElementById('start-walk').addEventListener('click', ()=>{
   startEl.classList.add('hide');
