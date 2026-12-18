@@ -1276,7 +1276,7 @@ async function copyOf(c, clip){
    dance floor with a crowd of party people looking at you (= at the screen), the leaderboard on the left (top 10, rows slide
    when places change, ▲▼, who just scored), and the host's buttons: ⚡ flash questions (api/flash.js) and 🏆 the podium. */
 const SCREEN = !!Board.host && new URLSearchParams(location.search).has('screen');
-const SCREEN_CAM = { back:-3.9, y:1.7, lookY:2.15 };   // where the big screen's camera stands: from the TV along x (- = the tree side, looking at the VIP rooms), eye height, look height
+const SCREEN_CAM = { back:-3.9, y:1.7, lookY:2.5 };   // where the big screen's camera stands: from the TV along x (- = the tree side, looking at the VIP rooms), eye height, look height
 const screen = { on:false, cam:null, look:null, crowd:[], g:null, rows:new Map(), prev:null, ui:null, next:0, flash:null };
 function screenStart(){
   screen.on = true; mapFrame.classList.add('screen');
@@ -1291,7 +1291,37 @@ function screenStart(){
     <div class="sqr" hidden><div></div><span>📱 Scan කරලා join වෙන්න</span></div><div class="sb-host"></div>`;
   mapFrame.append(ui); ui.querySelector('.sb-host').append(podBtn); podBtn.classList.remove('screen-hide');
   screen.seen = new Set(); screenQR();
-  screenBoard(); setInterval(screenBoard, 8000); setInterval(screenClock, 1000);
+  ceilingSlides(); screenBoard(); setInterval(screenBoard, 8000); setInterval(screenClock, 1000);
+}
+// memories of last year (asked 18 Dec): two photos projected on the ceiling like old slides, left and right of the TV, with a faint beam
+// from the floor. Each lies flat on the ceiling, its length along the line of sight (az = angle from the middle, d = metres from the camera).
+const SLIDES = [
+  { img:'assets/opt/memory/sleepy.webp', crop:[30, 125, 994, 899], text:'ගිය අවුරුද්දේ මතක', az:.53 },
+  { img:'assets/opt/memory/tinsel.webp', crop:[30, 420, 994, 604], text:'Christmas 2025', az:-.53 },
+];
+const SLIDE = { w:3, len:5, d:8.9, turn:.25, op:.85 };   // turn: how much of az the slide itself is turned by (1 = all, 0 = square to the room)
+function ceilingSlides(){
+  screen.slides = SLIDES.map(s=>{
+    const dir = a=>new THREE.Vector3(-Math.cos(a), 0, Math.sin(a)), f = dir(s.az*SLIDE.turn), right = new THREE.Vector3(-f.z, 0, f.x), at = screen.cam.clone().addScaledVector(dir(s.az), SLIDE.d).setY(CEIL - .06);
+    const tex = canvasTex(1024, 1024, ()=>{}); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(SLIDE.w, SLIDE.len), new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:0, toneMapped:false, fog:false, depthWrite:false }));
+    m.matrixAutoUpdate = false; m.matrix.makeBasis(right, f.clone().negate(), new THREE.Vector3(0, -1, 0)).setPosition(at); walkOnly.add(m);   // the top of the photo is the end near you
+    const a = at.clone().addScaledVector(f, -1.5).setY(.6), c = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u, v])=>at.clone().addScaledVector(right, u*SLIDE.w*.47).addScaledVector(f, v*SLIDE.len*.47)), pos = [], col = [];
+    c.forEach((p, i)=>{ const q = c[(i + 1) % 4]; pos.push(...a.toArray(), ...p.toArray(), ...q.toArray()); col.push(1, .85, .55, 0, 0, 0, 0, 0, 0); });
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors:true, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, toneMapped:false, fog:false })); walkOnly.add(beam);
+    const o = { m, beam, on:false, k:0 };
+    new THREE.ImageLoader().load(s.img, img=>{ const x = tex.image.getContext('2d'); x.clearRect(0, 0, 1024, 1024);
+      // only the person: no frame, no background (asked 18 Dec). The edges where the photo itself is cut fade out into the ceiling
+      const [cx, cy, cw, ch] = s.crop, k = Math.min(1000/cw, 820/ch), w = cw*k, h = ch*k, r = s.az < 0, left = r ? 1024 - w : 512 - w/2;
+      x.drawImage(img, cx, cy, cw, ch, left, 1024 - h, w, h);
+      x.globalCompositeOperation = 'destination-in';
+      const fade = (x0, y0, x1, y1)=>{ const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024); };
+      fade(0, 860, 0, 1020); if(r) fade(860, 0, 1020, 0);
+      x.globalCompositeOperation = 'source-over';
+      x.fillStyle = '#FFE3A8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "800 92px system-ui, 'Nirmala UI', 'Noto Sans Sinhala', sans-serif"; x.fillText(s.text, 512, r ? 300 : 110, 940);
+      tex.needsUpdate = true; o.on = true; });
+    return o; });
 }
 async function screenCrowd(on){
   if(!on){ if(screen.g){ scene.remove(screen.g); screen.g = null; screen.crowd = []; } screen.cam = null; return; }
@@ -1379,6 +1409,7 @@ function screenFrame(dt){
     else if(!p.until && Math.random() < dt*.04){ realPlay(p, 'talk', .4); p.until = t + 2 + Math.random()*2; } p.real.mix.update(dt); }
   const dc = screen.g && zoneBox(PLAN.find(p=>p.id==='dance')).c;
   if(dc) for(const ch of chars) if(!ch.hidden && Math.hypot(ch.b.g.position.x - dc.x, ch.b.g.position.z - dc.z) < 6) goneFor(ch);
+  for(const s of screen.slides || []) if(s.on){ s.k = Math.min(1, s.k + dt/2); const f = s.k*(.95 + Math.sin(t*9)*.015 + Math.sin(t*23)*.01); s.m.material.opacity = f*SLIDE.op; s.beam.material.opacity = f*.07; }   // fade in, then flicker like an old projector
   if(screen.cam){ camera.position.copy(screen.cam); camera.lookAt(screen.look); }
 }
 function podiumUpdate(dt){ if(podium.g) for(const ch of chars) if(!ch.hidden && ch.b.g.position.distanceTo(podium.g.position) < 6) goneFor(ch);   // the dance floor stays clear

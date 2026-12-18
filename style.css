@@ -464,7 +464,7 @@ html.map-open .music-btn{display:none}
 .map-frame.touch .talk-box{top:auto;bottom:14px;left:auto;right:14px;transform:none;width:min(520px,calc(100% - 170px));padding:12px 14px}
 .quiz-card > .eyebrow:first-of-type{padding-right:46px}   /* keep the top line clear of the ✕ button */
 /* the big screen in the TV view: the leaderboard is the TV in the scene, the panel keeps only the ticker and the clock */
-.screen-ui.tv .sb{top:auto;bottom:20px;width:auto;max-width:46%;padding:12px 20px}
+.screen-ui.tv .sb{top:auto;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:40%;padding:12px 20px;text-align:center}
 .screen-ui.tv .sb h2,.screen-ui.tv .sb-list{display:none}
 .screen-ui.tv .sb-tick,.screen-ui.tv .sb-time{position:static}
 .screen-ui.tv .sb-tick:empty{display:none}
@@ -476,7 +476,7 @@ html.map-open .music-btn{display:none}
 .sq-qr{width:30vh;height:30vh;margin:0 auto;padding:1.2vh;background:#fff;border-radius:16px}
 .sq-qr svg,.sqr svg{display:block;width:100%;height:100%}
 .sq-hint{margin:2vh 0 0;font-size:2.6vh;color:#fff}
-.screen-ui .sqr{position:absolute;right:20px;top:20px;width:18vh;padding:1vh;border-radius:14px;background:#fff;text-align:center;color:#0B0710;font:700 1.6vh 'Geist',system-ui}
+.screen-ui .sqr{position:absolute;left:20px;bottom:20px;width:18vh;padding:1vh;border-radius:14px;background:#fff;text-align:center;color:#0B0710;font:700 1.6vh 'Geist',system-ui}
 .sqr > div{width:16vh;height:16vh}
 .sb-next{margin:0;font-size:20px;color:var(--cyan)}
 .sb-next:empty{display:none}
