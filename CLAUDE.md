@@ -255,5 +255,14 @@ move them with the rooms. Each `type` has a builder in `builders` (vip, dining, 
 Camera presets are in `VIEWS`.
 To move or resize an area: edit its numbers in PLAN, then check ROUTES, SPOTS, PARTITION_GAPS and the hall decor block.
 
+## The morning after (19 Dec, the party is over)
+- One switch: `AFTER_PARTY` in `people/after-party.js` (who is where, and their lines). `true` = no quiz at all (`Quiz` is null in page.js,
+  `.quiz-part` hidden in style.css, no PIN door, notes, golden notes, puzzle, newspaper, lobby poster, scores TV, BOSS's tablet);
+  `false` = the party night with the quiz again. The API and the scores are untouched. (The hero / map copy in index.html was changed by hand.)
+- `out` = asleep on the floor (`afterParty`, `outPose`: posed once, limbs by direction, same for cartoon + real; `shutEyes`; a taken spot
+  moves to the nearest free one and never blocks a passage; "Wake up" = a sleepy line). `woozy` = a hangover (hands on the head, swaying:
+  `woozyPose`, `woozyReal`). Everyone else doesn't drink: awake (all the ladies, Prabash, Prasan, Duka, Shamendra, T-Aunty).
+  `puke` = the anonymous man from the gents, bent over a bucket in the hall (`pukeUpdate`, `sfx puke`). The DJ set is silent.
+
 ## Later
 - See PLAN.md: hosting on Azure Static Web Apps, IT quiz hunt game + leaderboard, music, directions link.

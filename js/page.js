@@ -163,7 +163,7 @@ document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); t
    Offline (no API, e.g. tools/serve.ps1 or file://): the page loads api/_quiz.js itself and keeps scores in
    this browser, so questions can be tested locally. Add ?quiz=preview to the URL to play every round now
    (preview answers are never stored on the leaderboard; on the live site it also needs &key=...). */
-const Quiz = (()=>{
+const Quiz = typeof AFTER_PARTY !== 'undefined' && AFTER_PARTY ? null : (()=>{   // the party is over (people/after-party.js): no quiz at all, the map skips it too
   const params = new URLSearchParams(location.search);
   let preview = params.get('quiz') === 'preview';   // online: the server decides (a wrong key plays normally)
   const askPreview = preview, pkey = params.get('key') || '';
@@ -687,11 +687,11 @@ const Quiz = (()=>{
    Not on the page or in the quiz pop-up on purpose: only on the TV over the sitting area in the 3D map (map.js:
    boardTV, through onChange / last). */
 const Board = (()=>{
-  const HOST = new URLSearchParams(location.search).get('podium') || '';   // the podium screen at the party (map.js)
+  const HOST = Quiz && new URLSearchParams(location.search).get('podium') || '';   // the podium screen at the party (map.js)
   const listeners = [];
   let last = null, busy = null;
   function refresh(){
-    if(!Quiz.isOnline()) return Promise.resolve(null);
+    if(!Quiz || !Quiz.isOnline()) return Promise.resolve(null);
     if(busy) return busy;
     busy = Quiz.api('leaderboard' + (HOST ? '?host=' + encodeURIComponent(HOST) : '')).then(d=>{ last = d; busy = null; if(d.caught) Quiz.caught();
       listeners.forEach(f=>f());

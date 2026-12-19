@@ -45,7 +45,7 @@
       <nav id="site-nav">
         <a href="#details">The deets</a>
         <a href="#map" class="nav-map">🗺 3D Map</a>
-        <a href="#quiz">🧠 Quiz hunt</a>
+        <a href="#quiz" class="quiz-part">🧠 Quiz hunt</a>
         <a href="#whats-on">Perks</a>
         <a href="#legends">Legends</a>
         <a href="#dress">Fit check</a>
@@ -58,10 +58,10 @@
       <h1>Christmas<br>Party</h1>
       <div class="date">FRI 18 DEC · FROM 6:30 PM<br>NUGEGODA IT PREMISES</div>
       <div class="hero-actions">
-        <a class="cta cta-map" href="#map" data-enter-map>🗺 Pull up to the 3D party</a>
+        <a class="cta cta-map" href="#map" data-enter-map>😵 See who survived (3D)</a>
         <a class="ghost" href="#details">The deets ↓</a>
       </div>
-      <p class="hero-hint">✨ No cap, the 3D map is the main character. Walk in, find the quiz notes, meet the squad.</p>
+      <p class="hero-hint">✨ The party's over and the squad is NOT okay. Walk into the 3D map and find out who's still standing.</p>
     </div>
     <div class="sticker-badge">It's a<br>Friday night!</div>
   </div>
@@ -84,12 +84,12 @@
       <div class="cd"><b id="cd-m">00</b><span>Mins</span></div>
       <div class="cd"><b id="cd-s">00</b><span>Secs</span></div>
     </div>
-    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🗺</span><span><b>Can't wait?</b> Scope out the venue in 3D before you pull up</span><span class="mn-go">→</span></a>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🗺</span><span><b>The morning after:</b> see what's left of the squad in 3D</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
 <!-- ================= IT QUIZ HUNT ================= -->
-<section id="quiz">
+<section id="quiz" class="quiz-part">
   <div class="wrap reveal">
     <div class="eyebrow">IT Quiz Hunt · win gifts</div>
     <h2>Find the questions. <em>Win</em> the gifts.</h2>
@@ -109,8 +109,8 @@
 <section id="map">
   <div class="wrap">
     <div class="eyebrow">3D party map · the main character</div>
-    <h2>Walk the <em>party</em>.</h2>
-    <p class="lead">Lowkey the best part of this invite. Walk in like a game from the entrance, talk to the squad, find yourself, hunt the quiz notes. It's giving open-world office.</p>
+    <h2>The morning <em>after</em>.</h2>
+    <p class="lead">It was a night, fr fr. Walk in from the entrance, step over the fallen, wake them up, find yourself. Only the ones who don't drink are still standing.</p>
   </div>
   <div class="map-frame" id="map-frame">
     <div id="scene" aria-label="3D map of the office party floor"></div>
@@ -129,7 +129,7 @@
         <button class="cta" id="start-walk">▶ Enter the party</button>
       </div>
     </div>
-    <button class="zone-btn quiz-hud" id="quiz-hud" hidden>🧠 Quiz</button>
+    <button class="zone-btn quiz-hud quiz-part" id="quiz-hud" hidden>🧠 Quiz</button>
     <button class="talk-prompt" id="talk-prompt" type="button" hidden>💬 <span class="n">Talk</span> <kbd>T</kbd></button>
     <div class="talk-box" id="talk-box" hidden role="dialog" aria-live="polite"><div class="talk-name"></div><div class="talk-text"></div><div class="talk-opts" hidden></div></div>
     <div class="quiz-modal" id="quiz-modal" hidden><div class="quiz-card" id="quiz-card" role="dialog" aria-modal="true" aria-label="Quiz question"></div></div>
@@ -166,7 +166,7 @@
         <h3>Gifts for winners</h3><p>Win a game, take home a prize. Losers get memes. It is what it is.</p>
       </div>
     </div>
-    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🍸</span><span><b>Peep it before you pull up:</b> the bar, the buffet and the dance floor are already built in 3D</span><span class="mn-go">→</span></a>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🍸</span><span><b>Who's on the floor?</b> Check the bar, the buffet and the dance floor in 3D</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -280,7 +280,7 @@
     </div>
     <button class="hype" id="hype-btn">🎉 I'm so in</button>
     <p class="small">Lock it in: the calendar invite works with Outlook, Teams, iPhone and Android.</p>
-    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">👀</span><span><b>Been to the 3D party yet?</b> The squad is already there, waiting for you</span><span class="mn-go">→</span></a>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">👀</span><span><b>Find yourself in the 3D map.</b> Hopefully not on the floor</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -298,6 +298,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="people/characters.js"></script>
+<script src="people/after-party.js"></script>
 <!-- Page script: a plain script, so the whole page (countdown, menu, jokes, calendar) works
      even when the 3D map below can't load (blocked CDN, no WebGL). Its globals (FACES, LINES,
      rand, toast, toastEl) are shared with the 3D map module. -->

@@ -41,6 +41,10 @@ const SOUNDS = {
   title(t){ const hit = t + .5; hiss(t, 250, 3200, .92, .9, .5); tone(hit, 120, 42, .5, .7); sparkle(hit + .15); },
   // walking and talking
   step(t, k){ hiss(t, 420*rnd(.85, 1.15), 160, .09, .34*k, .004, 'lowpass'); tone(t, 95*rnd(.9, 1.1), 55, .08, .22*k); },
+  // the morning after: someone being sick (cartoon gurgle, then a splash) and a sleepy groan
+  puke(t, k){ const o = tone(t, 150, 78, .75, .34*k, 'sawtooth', .12), l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = 17; d.gain.value = 38; l.connect(d); d.connect(o.frequency); l.start(t); l.stop(t + .8);
+    hiss(t + .1, 500, 900, .7, .3*k, .15); hiss(t + .75, 1400, 380, .6, .4*k, .02); },
+  groan(t, k){ tone(t, 128, 92, .9, .2*k, 'triangle', .2); tone(t + .05, 190, 140, .8, .08*k, 'triangle', .2); },
   pop(t){ tone(t, 320, 920, .09, .4); },
   scan(t){ hiss(t, 900, 2600, .8, .1, .3); [0, .28, .56].forEach(d => tone(t + d, 1480, 1480, .07, .12, 'square', .004)); tone(t + .95, 1760, 1760, .12, .2, 'triangle'); tone(t + 1.08, 2349, 2349, .4, .22, 'triangle'); hiss(t + 1.5, 500, 180, .7, .25, .15); },   // the fingerprint machine says yes, the door opens
   drum(t){ for(let i = 0; i < 44; i++) hiss(t + i*.05, 260, 140, .06, .1 + i*.006, .002, 'lowpass'); hiss(t + 2.25, 3000, 7000, 1.4, .45, .004, 'highpass'); tone(t + 2.25, 110, 40, .6, .7); },   // the podium: a drum roll + a crash

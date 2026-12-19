@@ -319,6 +319,8 @@ h2 em{font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;let
 .news-row p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
 .news-t{flex:none;width:76px;color:var(--gold);font-weight:700;font-size:14px}
 .news-row.past{opacity:.45}
+/* the party is over (people/after-party.js): everything about the quiz is hidden */
+html.after-party .quiz-part{display:none!important}
 .say-bubble{max-width:230px;padding:9px 13px;border-radius:16px 16px 16px 4px;background:#FFF6E0;color:#2A1520;font:600 13.5px/1.4 'Geist',sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:none}
 .fp-ico{float:left;width:44px;margin:2px 14px 0 0;color:var(--cyan);filter:drop-shadow(0 0 8px rgba(34,211,238,.6))}
 .fp-scan{position:relative;width:110px;margin:10px auto 14px;color:var(--green);filter:drop-shadow(0 0 14px rgba(57,255,136,.55))}

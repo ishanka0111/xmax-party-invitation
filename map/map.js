@@ -6,6 +6,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfx, sfxReady, playVoice, stopVoice, voiceBusy } from './sfx.js';
 
+const AFTERP = typeof AFTER_PARTY !== 'undefined' && AFTER_PARTY ? AFTER : null;   // the morning after (people/after-party.js): no quiz, sleepers everywhere
+
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
 const mapFrame = document.getElementById('map-frame');
@@ -653,7 +655,7 @@ const builders = {
     hideAt(r.id+'-chair', ch, 0, .545, -.04);
     if(tvRoom){
       // the tablet on a little stand on BOSS's desk, screen to the room (TAB, above)
-      const tg = new THREE.Group(); tg.position.set(.2, .775, -.55); tg.rotation.y = Math.PI/2; desk.add(tg);
+      const tg = new THREE.Group(); tg.position.set(.2, .775, -.55); tg.rotation.y = Math.PI/2; desk.add(tg); tg.visible = !!Quiz;
       box(.08, .1, .05, dark, 0, .05, -.03, tg);
       TAB.tex = canvasTex(512, 360, ()=>{});
       const tb = box(.4, .29, .014, mat(0x0A0A0C, { metalness:.5, roughness:.3 }), 0, .15, 0, tg); tb.rotation.x = -.3; tb.position.y = .17;
@@ -1111,7 +1113,7 @@ function fpOpen(then){
 function doorUpdate(dt){
   const shut = entered && mode !== 'intro' && doorShut(), k = FP.k + Math.sign((shut ? 0 : 1) - FP.k)*Math.min(dt/.9, Math.abs((shut ? 0 : 1) - FP.k));
   if(POSTER.m && performance.now() > POSTER.next){ POSTER.next = performance.now() + 20000; posterPaint(); }
-  if(TAB.m && entered && performance.now() > TAB.next){ TAB.next = performance.now() + 60000; tabRefresh(); }
+  if(Quiz && TAB.m && entered && performance.now() > TAB.next){ TAB.next = performance.now() + 60000; tabRefresh(); }
   fpPaint(entered && mode !== 'intro' && !shut ? 'ok' + me?.name : 'lock');
   if(k !== FP.k){ FP.k = k; const e = k*k*(3 - 2*k); entLeaves.forEach(({ leaf, s })=>{ leaf.rotation.y = s*1.2*e; }); }
 }
@@ -1132,7 +1134,7 @@ function posterPaint(){
   x.fillText(n ? `ඊළඟ එකට තව ${m >= 60 ? `පැය ${Math.floor(m/60)}යි ` : ''}විනාඩි ${m%60}යි` : 'අද රෑ 10:00 ට scores වැහෙනවා', 256, 656, 450); x.font = '600 24px ' + F; x.fillStyle = '#C9B7C4'; x.fillText('කියවන්න tap කරන්න', 256, 696, 450);
   POSTER.tex.needsUpdate = true;
 }
-const tabHit = () => { const h = mode === 'walk' && TAB.m && ray.intersectObject(TAB.m, false)[0]; return !!h && h.distance < 4; };
+const tabHit = () => { const h = Quiz && mode === 'walk' && TAB.m && ray.intersectObject(TAB.m, false)[0]; return !!h && h.distance < 4; };
 const posterHit = () => { const h = mode === 'walk' && POSTER.m && ray.intersectObject(POSTER.m, false)[0]; return !!h && h.distance < 7 && player.pos.x < ent.position.x + .8; };
 const lobbySpot = () => new THREE.Vector3(ent.position.x - LOBBY.d*.43, 0, ent.position.z);   // where the fly-through ends
 const fpHint = () => setTimeout(()=>{ if(mode === 'walk' && doorShut() && !Quiz.isOpen()) toast('🔒 දොරේ වම් පැත්තෙන් PIN එක දීලා ඇතුලට එන්න', 4000); }, 900);
@@ -1758,9 +1760,10 @@ const _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _onRay = new THREE.V
 function charHit(near = .16){
   let best = null, bestD = 30;
   for(const c of chars){
-    if(c.hidden || c.leaving || !c.b.g.visible || c.lieK > 0) continue;   // let sleepers sleep
+    if(c.hidden || c.leaving || !c.b.g.visible || (c.lieK > 0 && !c.out)) continue;   // let sleepers sleep
     const p = c.b.g.position, h = 1.75 * c.b.g.scale.y;
     _s0.set(p.x, p.y + .15, p.z); _s1.set(p.x, p.y + h, p.z);
+    if(c.out){ _s0.y = .15; _s1.set(p.x + c.out.dir.x*h, .15, p.z + c.out.dir.z*h); }   // flat on the floor
     if(ray.ray.distanceSqToSegment(_s0, _s1, _onRay) > near) continue;
     const d = _onRay.distanceTo(ray.ray.origin); if(d < bestD){ bestD = d; best = c; }
   }
@@ -2315,6 +2318,7 @@ function buddiesUpdate(t, dt){
   speakerUpdate(t); trioUpdate(t, dt);
   for(const b of buddies){
     if(!b.g.visible || b.char) continue;   // party characters: charsUpdate
+    if(b.kind === 'puke'){ pukeUpdate(b, t, dt); continue; }
     if(b.kind === 'sleep'){
       b.up.scale.set(1, 1, 1 + Math.sin(t*1.6 + b.ph)*.05);   // breathing
       pose(b, { hip:[.1, .3], knee:[.2, .6], arm:[.15, -.1], out:[.35, .3], elbow:[.6, .4] });
@@ -2578,7 +2582,7 @@ function tripFor(c){
   }
   // characters.js goes:[...] = the only places this person goes ('dance', 'buffet', 'bar', 'tree', 'vip', 'wash', 'hello',
   // or one VIP room: 'vip2'..'vip5' = over to that room for a while, then back)
-  const only = c.def.goes, opts = [], add = (w, f, k) => { if(!only || only.includes(k)) opts.push([w, f]); };
+  const only = c.goes || c.def.goes, opts = [], add = (w, f, k) => { if(!only || only.includes(k)) opts.push([w, f]); };
   if(only) only.filter(k=>/^vip[2-5]$/.test(k)).forEach(v=>add(1, ()=>{ const z = zb(v), desk = HOME_SLOTS[v][0].pos;
     const pos = z.c.clone().add(new THREE.Vector3(-.2, 0, rnd(-.2,.3))).setY(0); return { pos, yaw:faceYaw(pos, desk), act:'chat', dur:rnd(14,24), where:'vip' }; }, v));
   const wash = c.def.gender === 'f' ? 'washF' : 'washM';
@@ -2763,6 +2767,7 @@ function shrinkTex(t){
 }
 function extraFile(b){
   if(b.char || !b.kind) return null;
+  if(b.kind === 'puke') return 'extra-washm';
   if(b.kind === 'wash') return b.woman ? 'extra-washf' : 'extra-washm';
   if(b.kind === 'trio') return 'extra-trio' + (b.k + 1);
   return null;
@@ -2807,7 +2812,7 @@ function realMixer(m, clips, k){
 }
 function extrasRealUpdate(t, dt){
   for(const b of buddies){
-    const R = b.real; if(!R || !b.g.visible || b.kind === 'trio') continue;   // the trio: trioUpdate (one clock for all three)
+    const R = b.real; if(!R || !b.g.visible || b.kind === 'trio' || b.kind === 'puke') continue;   // puke: pukeUpdate   // the trio: trioUpdate (one clock for all three)
     let key = 'idle';
     if(b.kind === 'wash') key = b.seated ? (b.shy ? 'sitTalk' : 'sit') : b.shy ? 'talk' : 'idle';
     realPlay(b, key); R.mix.update(dt);
@@ -2931,7 +2936,7 @@ function singArm(c, t){
 const MIC_AT = { fwd:.1, up:-.055 };   // where the mic's head goes, from the head bone (metres): at the mouth, the face still shows
 function realUpdate(t, dt){
   for(const c of chars){
-    const R = c.real; if(!R || c.hidden) continue;
+    const R = c.real; if(!R || c.hidden || c.out) continue;   // out cold: outUpdate
     const at = c.state === 'home' ? c.home : (c.at || c.home), talking = c.talkUntil > t || c.withPlayer;
     let key = 'idle';
     const stopped = c.state === 'walk' && (c.withPlayer || c === nearChar || comingFor(c));   // stopped on the way for you
@@ -2944,7 +2949,9 @@ function realUpdate(t, dt){
     R.mix.timeScale = asleep(c) ? .35 : 1;   // asleep: lying still, just breathing
     if(c.sitK > 0) c.b.g.position.y = 0;   // the sitting clip already lowers the hips
     c.laptop.visible = false;              // the cartoon laptop does not sit on a real lap
+    if(c.woozy) unbend(R);
     R.mix.update(dt);
+    if(c.woozy) keepPose(R);
     if(at.desk && c.sitK > .5 && !talking) deskArms(c, t);
     const onLap = R.lap && at.act === 'laptop' && !at.desk && c.state === 'home' && c.sitK > .5;   // working on the sofa
     if(R.lap){ R.lap.visible = onLap; if(onLap && !talking){ R.lap.position.set(0, LAP_AT.y, LAP_AT.z); deskArms(c, t, LAP_ARM.up, LAP_ARM.fore); } }
@@ -2952,9 +2959,199 @@ function realUpdate(t, dt){
     if(R.mic) R.mic.visible = sing;
     if(sing) singArm(c, t);
     if(at.act === 'dj' && key === 'dance') djArm(R, c.b.g, t);
+    if(c.woozy && c.state !== 'walk') woozyReal(c, t);
     if(c.tray) trayArms(c);
   }
 }
+/* ================= THE MORNING AFTER (people/after-party.js: who, where, what they say) =================
+   out   = asleep on the floor. Posed once (cartoon and again when the real model is in), then only a little breathing: no
+           clip runs, so a floor full of people costs less than the party did.
+   woozy = a hangover: hands on the head, swaying. The others don't drink: wide awake.
+   One pose works for both kinds of body: it is a direction for each limb, seen from the person (DIR: out to the side, up
+   toward the head, out of the chest); the cartoon joints and the real bones (aimBone) are pointed that way. */
+const DIR = (out, up, front) => [out, up, front];
+const _od = new THREE.Vector3(), _oq = new THREE.Quaternion(), _down1 = new THREE.Vector3(0, -1, 0), _ov = new THREE.Vector3();
+const OUT_POSE = {   // [left, right]: ua / fa = upper arm / forearm, th / sh = thigh / shin; tilt 1 = on the back, -1 = on the belly; roll = onto the side
+  star:  { tilt:1,  ua:[DIR(1,.35,0), DIR(1,.75,0)],   fa:[DIR(.8,.8,0), DIR(.35,1,0)],     th:[DIR(.5,-1,0), DIR(.35,-1,0)],  sh:[DIR(.2,-1,0), DIR(.45,-1,0)], head:.6 },
+  hand:  { tilt:1,  ua:[DIR(.45,-1,.05), DIR(.8,.9,0)], fa:[DIR(-.85,.15,.55), DIR(-.45,.95,0)], th:[DIR(.12,-.75,.65), DIR(.2,-1,0)], sh:[DIR(.12,-.75,-.6), DIR(.08,-1,0)], head:-.5 },
+  flat:  { tilt:-1, ua:[DIR(.3,-1,0), DIR(.35,-1,0)],  fa:[DIR(.15,-1,0), DIR(.3,-1,0)],    th:[DIR(.12,-1,0), DIR(.2,-1,0)],  sh:[DIR(.05,-1,0), DIR(.25,-1,0)], head:1.1 },
+  belly: { tilt:-1, ua:[DIR(1,.5,0), DIR(.6,-.9,0)],   fa:[DIR(.15,1,0), DIR(.2,-1,0)],     th:[DIR(.2,-1,0), DIR(1,-.5,0)],   sh:[DIR(.1,-1,0), DIR(.05,-1,0)], head:-1.1 },
+  side:  { tilt:1, roll:Math.PI/2, ua:[DIR(0,-.35,.95), DIR(0,.1,1)], fa:[DIR(0,.75,.6), DIR(0,.95,.2)], th:[DIR(0,-.6,.8), DIR(0,-.3,.95)], sh:[DIR(0,-.75,-.65), DIR(0,-.85,-.5)], head:0 }
+};
+const limbDir = (d, s, out) => out.set(s*d[0], d[1], -d[2]).normalize();
+function aimCartoon(up, low, a, b, s){   // the two parts of a cartoon arm / leg point down at rest
+  up.quaternion.setFromUnitVectors(_down1, limbDir(a, s, _od));
+  low.quaternion.setFromUnitVectors(_down1, limbDir(b, s, _od).applyQuaternion(_oq.copy(up.quaternion).invert()));
+}
+function lowestY(root){   // the lowest point of what is drawn (real models: with their bones), from every 3rd point
+  let y = Infinity; root.updateMatrixWorld(true);
+  root.traverseVisible(o=>{ if(!o.isMesh) return; const n = o.geometry.attributes.position.count;
+    for(let i = 0; i < n; i += 3){ o.getVertexPosition(i, _ov).applyMatrix4(o.matrixWorld); if(_ov.y < y) y = _ov.y; } });
+  return y;
+}
+function shutEyes(m){   // the models have no eyelids that move: the eyeballs get the colour of the skin, so they look closed
+  let body, eyes; m.traverse(o=>{ if(!o.isMesh) return; if(/\.body\./.test(o.material.name)) body = o; else if(/low-poly/.test(o.material.name)) eyes = o; });
+  if(!eyes || !body || !body.material.map) return;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16; const x = cv.getContext('2d'); x.drawImage(body.material.map.image, 0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data, a = [0, 0, 0]; for(let i = 0; i < d.length; i += 4) for(let k = 0; k < 3; k++) a[k] += d[i + k]/256;
+  const col = new THREE.Color().setRGB(a[0]/255*.85, a[1]/255*.85, a[2]/255*.85, THREE.SRGBColorSpace);
+  eyes.material = new THREE.MeshStandardMaterial({ color:col, emissive:col, emissiveIntensity:.38, roughness:.8 });
+}
+function outPose(c){
+  const b = c.b, g = b.g, P0 = OUT_POSE[c.out.pose] || OUT_POSE.star, R = c.real;
+  [c.glass, c.plate, c.phone, c.laptop, c.mic].forEach(p=>{ p.visible = false; });
+  if(c.real){ b.up.visible = false; b.legs.forEach(l=>l.visible = false); }
+  g.quaternion.copy(c.out.q); g.position.copy(c.out.feet); g.updateMatrixWorld(true);
+  [-1, 1].forEach((s, k)=>{ aimCartoon(b.arms[k], b.elbows[k], P0.ua[k], P0.fa[k], s); aimCartoon(b.legs[k], b.knees[k], P0.th[k], P0.sh[k], s); });
+  b.up.position.y = HIP_Y; b.up.rotation.set(0, 0, 0); b.head.rotation.set(0, P0.head, 0);
+  if(R){
+    const m = R.m; shutEyes(m); realPlay(c, 'idle', 0); R.acts.idle.time = 0; R.mix.update(.001); if(R.mic) R.mic.visible = false; if(R.lap) R.lap.visible = false;
+    const aim = (n, d, s)=>{ const o = m.getObjectByName(n); if(!o) return; aimBone(o, limbDir(d, s, new THREE.Vector3()).applyQuaternion(g.quaternion)); o.updateMatrixWorld(true); };
+    m.updateMatrixWorld(true);
+    [-1, 1].forEach((s, k)=>{ const e = k ? '_r' : '_l'; aim('upperarm' + e, P0.ua[k], s); aim('lowerarm' + e, P0.fa[k], s); aim('thigh' + e, P0.th[k], s); aim('calf' + e, P0.sh[k], s);
+      if(P0.tilt < 0) aim('foot' + e, DIR(.2, -1, 0), s); });   // on the belly: toes stretched, not standing on them
+    const ax = _od.set(0, 1, 0).applyQuaternion(g.quaternion).clone();   // turn the head round the neck
+    ['neck_01', 'head'].forEach(n=>{ const o = m.getObjectByName(n); if(o){ deskTilt(o, ax, P0.head/2); o.updateMatrixWorld(true); } });
+  }
+  g.position.y -= lowestY(R ? R.m : g) + .015 - tileTop(c.out.head.x, c.out.head.z);
+  c.out.posed = R ? 'real' : 'cartoon';
+}
+function outUpdate(c, t){
+  if(c.out.posed !== (c.real ? 'real' : 'cartoon')) outPose(c);
+  const br = 1 + Math.sin(t*1.6 + c.ph)*.018;   // breathing
+  if(c.real) c.real.m.scale.z = br; else c.b.up.scale.z = 1 + (br - 1)*2;
+  const z = c.out.zzz, k = (t*.35 + c.ph) % 1;   // 💤 floats up from the head
+  z.position.set(c.out.head.x + Math.sin(k*6)*.08, .4 + k*.75, c.out.head.z); z.scale.setScalar(.14 + k*.16); z.material.opacity = Math.sin(k*Math.PI)*.95;
+}
+// Bending bones on top of a clip: the mixer writes a bone only when the clip's value changes, so on a still bone the bend of
+// the last frame would stay and add up (people folded in two). unbend puts the clip's own pose back before each mixer update.
+const BENT = ['spine_01', 'spine_02', 'neck_01', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r'];
+function unbend(R){ if(R.clean) for(const [o, q] of R.clean) o.quaternion.copy(q); }
+function keepPose(R){ R.clean ||= BENT.map(n=>R.m.getObjectByName(n)).filter(Boolean).map(o=>[o, new THREE.Quaternion()]); for(const [o, q] of R.clean) q.copy(o.quaternion); }
+// a hangover: sitting = both hands on the head, standing = one hand, and the whole body sways
+function woozyPose(c, t){
+  const b = c.b, g = b.g, sit = c.sitK > .5, s = Math.sin(t*.9 + c.ph);
+  c.glass.visible = c.plate.visible = c.phone.visible = c.laptop.visible = c.mic.visible = false;
+  g.rotation.z = sit ? 0 : s*.07;
+  if(c.real) return;   // woozyReal
+  b.up.rotation.x = sit ? -.4 + s*.04 : -.1; b.head.rotation.set(-.3 + s*.05, s*.15, 0);
+  for(const k of sit ? [0, 1] : [1]) aimCartoon(b.arms[k], b.elbows[k], DIR(.55, .3, .8), DIR(-.62, .68, -.3), k ? 1 : -1);
+}
+function woozyReal(c, t){
+  const m = c.real.m, yaw = c.b.g.rotation.y, sit = c.sitK > .5, s = Math.sin(t*.9 + c.ph), bone = n => m.getObjectByName(n);
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = -Math.sin(yaw), fz = -Math.cos(yaw), ax = new THREE.Vector3(rx, 0, rz);
+  const sp = bone('spine_01'), nk = bone('neck_01'), hd = bone('head'); if(!sp || !nk || !hd) return;
+  m.updateMatrixWorld(true); deskTilt(sp, ax, (sit ? -.42 : -.12) + s*.03); sp.updateMatrixWorld(true); deskTilt(nk, ax, -.3 + s*.05); nk.updateMatrixWorld(true);
+  hd.getWorldPosition(_sM);
+  for(const q of sit ? [-1, 1] : [1]){ const e = q < 0 ? '_l' : '_r';
+    _sW.set(_sM.x + fx*.1 + rx*q*.13, _sM.y + .03, _sM.z + fz*.1 + rz*q*.13);   // the wrist beside the cheek, fingers up to the temple
+    twoBone(bone('upperarm' + e), bone('lowerarm' + e), bone('hand' + e), _sW, new THREE.Vector3(rx*q*.6 + fx*.5, -1, rz*q*.6 + fz*.5));
+    const h = bone('hand' + e); h.updateMatrixWorld(true); aimBone(h, _ad.set(-rx*q*.35 - fx*.1, 1, -rz*q*.35 - fz*.1).normalize()); }
+}
+// 🤮 the man from the gents (nobody by name), bent over a bucket in the hall; kept cartoony: a few green blobs
+const puke = { blobs:null, mouth:new THREE.Vector3(), no:-1, at:[] };
+const PUKE_T = 5.5;   // one round every 5.5 s
+function pukeInit(){
+  const b = buddies.find(b=>b.kind === 'wash' && !b.woman), p = AFTERP.puke; if(!b) return;
+  b.kind = 'puke'; b.g.position.copy(toW(...p.at)).setY(0); b.g.rotation.y = p.yaw*Math.PI/180;
+  b.bubble.element.textContent = p.bubble; b.bubble.position.set(0, 1.75, -.3); b.bubble.visible = false;
+  const G = new THREE.Group(); G.position.copy(b.g.position); G.rotation.y = b.g.rotation.y; scene.add(G);
+  const green = new THREE.MeshStandardMaterial({ color:0x9CB83A, emissive:0x3A4A10, emissiveIntensity:.6, roughness:.3 });
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(.19, .14, .3, 20, 1, true), mat(0x2E7BFF, { roughness:.4, side:THREE.DoubleSide })); bucket.position.set(0, .15, -.62); G.add(bucket);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(.165, 20), green); top.rotation.x = -Math.PI/2; top.position.set(0, .16, -.62); G.add(top);
+  [[.28,-.5,.15],[.2,-.82,.1],[-.3,-.7,.08]].forEach(([x, z, r])=>{ const s = new THREE.Mesh(new THREE.CircleGeometry(r, 18), green); s.rotation.x = -Math.PI/2; s.position.set(x, .012, z); G.add(s); });   // he missed a little
+  puke.blobs = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), green, 22); puke.blobs.frustumCulled = false; scene.add(puke.blobs);
+  puke.at = Array.from({ length:22 }, ()=>[Math.random(), (Math.random() - .5)*.12, Math.random()*.1]);
+  puke.to = G.localToWorld(new THREE.Vector3(0, .18, -.62));
+}
+function pukeUpdate(b, t, dt){
+  const u = t % PUKE_T, h = u < 1.8 ? Math.sin(u/1.8*Math.PI) : 0, R = b.real, g = b.g, n = Math.floor(t/PUKE_T), shake = h*Math.sin(t*22)*.02;
+  const near = mode === 'walk' && entered && Math.hypot(player.pos.x - g.position.x, player.pos.z - g.position.z);
+  if(n !== puke.no && u < 1){ puke.no = n; if(near !== false && near < 8) sfx('puke', 1 - near/9); }
+  b.bubble.visible = near !== false && near < 6 && h > 0;
+  b.cheeks.visible = false;
+  if(R){
+    const m = R.m, bone = n => m.getObjectByName(n), yaw = g.rotation.y, ax = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    realPlay(b, 'idle', 0); unbend(R); R.mix.update(dt); keepPose(R); m.updateMatrixWorld(true);
+    for(const [k, a] of [['spine_01', .6 + h*.12], ['spine_02', .3 + h*.08 + shake], ['neck_01', .15 + h*.15]]){ const o = bone(k); deskTilt(o, ax, -a); o.updateMatrixWorld(true); }
+    for(const s of [-1, 1]){ const e = s < 0 ? '_l' : '_r';   // hands on the knees
+      g.localToWorld(_tw.set(s*.17, .6, -.12)); _tp.set(s, .1, .3).applyQuaternion(g.quaternion); twoBone(bone('upperarm' + e), bone('lowerarm' + e), bone('hand' + e), _tw, _tp); }
+    bone('head').getWorldPosition(puke.mouth); g.localToWorld(_tw.set(0, 0, -.11)).sub(g.position); puke.mouth.add(_tw); puke.mouth.y -= .02;
+  } else {
+    b.up.position.y = HIP_Y; b.up.rotation.set(-.95 - h*.2 + shake, 0, 0); b.head.rotation.set(-.15 - h*.15, 0, 0);
+    pose(b, { hip:[.12, .12], knee:[.25, .25], arm:[1.1, 1.1], out:[.05, .05], elbow:[.15, .15] });
+    b.head.updateWorldMatrix(true, false); b.head.localToWorld(puke.mouth.set(0, -.05, -.12));
+  }
+  puke.blobs.visible = h > 0; if(!puke.blobs.visible) return;
+  puke.at.forEach(([ph, x, y], i)=>{ const k = (t*1.9 + ph) % 1, p = _ip.copy(puke.mouth).lerp(puke.to, k); p.y = puke.mouth.y + (puke.to.y - puke.mouth.y)*k*k; p.x += x*k; p.z += x*(i % 2 ? 1 : -1)*k;
+    puke.blobs.setMatrixAt(i, _pm.compose(p, _iq.identity(), _is.setScalar((.6 + y*8)*Math.min(1, h*3)))); });
+  puke.blobs.instanceMatrix.needsUpdate = true;
+}
+// the TV over the sitting area: no more scores
+function afterBoard(){
+  const cv = boardTV.tex.image, x = cv.getContext('2d'), w = cv.width, F = (s, b) => `${b} ${s}px system-ui, 'Nirmala UI', 'Noto Sans Sinhala', sans-serif`;
+  x.fillStyle = '#0B3FA8'; x.fillRect(0, 0, w, cv.height); x.textAlign = 'center';
+  [['😵', 150, 120, '#fff', ''], ['Party.exe has stopped working', 250, 52, '#fff', '900'], ['පාටිය ඉවරයි. කට්ටියම shut down 💤', 340, 44, '#FFC857', 'bold'],
+    ['Hangover update එක install වෙනවා… 3%', 430, 36, '#D6E4FF', ''], ['ලුණු දාපු දෙහි වතුර ටිකක් බීලා restart වෙන්න 🍋', 500, 32, '#D6E4FF', '']].forEach(([s, y, z, c, b])=>{ x.font = F(z, b); x.fillStyle = c; x.fillText(s, w/2, y, w - 80); });
+  boardTV.tex.needsUpdate = true;
+}
+const tileTop = (x, z) => { const d = zb('dance'); return Math.abs(x - d.c.x) < d.sx/2 && Math.abs(z - d.c.z) < d.sz/2 ? .05 : 0; };   // the dance floor's tiles stand up a little
+// everybody to their place: called once, after buildColliders (the floor spots are checked against the walk grid)
+function afterParty(){
+  if(!AFTERP) return;
+  buildNav();
+  const { S, nx, nz, solid } = nav, taken = solid.slice(), cell = (x, z) => navIx(x) + navIz(z)*nx;
+  const around = (x, z, r, f) => { for(let a = -r; a <= r; a += S/2) for(let b = -r; b <= r; b += S/2) if(a*a + b*b <= r*r) f(cell(x + a, z + b)); };
+  const reach = () => { const seen = new Uint8Array(nx*nz), q = [cell(START.x, START.z)]; let n = 0; seen[q[0]] = 1;   // how much floor can be walked to
+    while(q.length){ const k = q.pop(); n++; for(const d of [1, -1, nx, -nx]) if(!solid[k + d] && !seen[k + d]){ seen[k + d] = 1; q.push(k + d); } } return n; };
+  const body = (x, z, dir, f) => { for(let a = -.85; a <= .86; a += .17) f(x + dir.x*a, z + dir.z*a); };
+  // the awake ones first: their places stay free
+  for(const c of chars){
+    const w = AFTERP.woozy[c.name];
+    if(AFTERP.out[c.name]) continue;
+    c.woozy = !!w; c.lines = w ? AFTERP.lines.woozy : AFTERP.own.includes(c.name) ? null : AFTERP.lines.sober;
+    if(c.def.does === 'tea') continue;
+    if(w || ['dance', 'sing', 'drink', 'sleep'].includes(c.home.act)) if(!(w && c.home.lie)) c.home.act = w ? 'chat' : 'look';
+    c.goes = w ? ['wash', 'buffet'] : ['tree', 'buffet', 'hello', 'vip', 'wash'];
+    if(w) c.nextTrip = w.walks ? rnd(5, 25) : Infinity;
+    if(c.name === 'Shanada'){ c.nextTrip = Infinity; continue; }                                                // still asleep on his bean bag
+    if(c.home.lie){ c.home.lie = false; c.lieK = 0; c.home.act = 'look'; c.b.g.rotation.x = 0; }                // Sanduni doesn't drink: up and about
+    around(c.home.pos.x, c.home.pos.z, .45, k=>{ taken[k] = 1; });
+  }
+  around(START.x, START.z, 1.1, k=>{ taken[k] = 1; }); { const p = toW(...AFTERP.puke.at); around(p.x, p.z, .9, k=>{ taken[k] = 1; }); }
+  const zt = canvasTex(96, 96, x=>{ x.font = '72px system-ui, "Segoe UI Emoji", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('💤', 48, 52); }), bottles = [];
+  for(const c of chars){
+    const o = AFTERP.out[c.name]; if(!o) continue;
+    const at = toW(...o.at), dir = new THREE.Vector3(); let spot = null;
+    const before = reach();
+    search: for(let r = 0; r < 4; r += .2) for(let a = 0; a < (r ? 12 : 1); a++) for(const turn of [0, 30, -30, 60, -60, 90]){
+      const x = at.x + Math.cos(a*Math.PI/6)*r, z = at.z + Math.sin(a*Math.PI/6)*r, h = (o.head + turn)*Math.PI/180; dir.set(Math.sin(h), 0, Math.cos(h));
+      let ok = true; body(x, z, dir, (bx, bz)=>{ if(ok) for(const s of [-.3, 0, .3]) if(taken[cell(bx + dir.z*s, bz - dir.x*s)]) ok = false; });
+      if(!ok) continue;
+      const was = solid.slice(); body(x, z, dir, (bx, bz)=>around(bx, bz, .28, k=>{ solid[k] = 1; }));
+      if(before - reach() > 75){ solid.set(was); continue; }   // would block a door or a passage
+      spot = { x, z, h }; break search;
+    }
+    if(!spot){ console.warn('after-party: no room for', c.name); spot = { x:at.x, z:at.z, h:o.head*Math.PI/180 }; dir.set(Math.sin(spot.h), 0, Math.cos(spot.h)); }
+    const P0 = OUT_POSE[o.pose] || OUT_POSE.star, Y = new THREE.Vector3(0, 1, 0), tall = 1.75*c.b.g.scale.y;
+    const q = new THREE.Quaternion().setFromAxisAngle(Y, P0.tilt > 0 ? spot.h : spot.h + Math.PI)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), P0.tilt*Math.PI/2)).multiply(new THREE.Quaternion().setFromAxisAngle(Y, P0.roll || 0));
+    const feet = new THREE.Vector3(spot.x - dir.x*tall/2, 0, spot.z - dir.z*tall/2);
+    const zzz = new THREE.Sprite(new THREE.SpriteMaterial({ map:zt, transparent:true, depthWrite:false, toneMapped:false })); scene.add(zzz);
+    c.out = { pose:o.pose, q, feet, dir:dir.clone(), head:new THREE.Vector3(spot.x + dir.x*tall*.45, 0, spot.z + dir.z*tall*.45), zzz, posed:null };
+    c.lines = AFTERP.lines.out; c.state = 'home'; c.sitK = 0; c.lieK = 1; c.nextTrip = Infinity;
+    c.home = { pos:feet, yaw:spot.h, sit:false, desk:false, lie:true, y:0, act:'sleep' }; c.at = c.home;
+    body(spot.x, spot.z, dir, (bx, bz)=>{ around(bx, bz, .5, k=>{ taken[k] = 1; }); colliders.push({ x0:bx-.27, x1:bx+.27, z0:bz-.27, z1:bz+.27 }); });   // you walk round them, not through them
+    for(const s of [-1, 1]){ const a = rnd(-.2, .7), l = s*rnd(.55, .75), x = spot.x + dir.x*a + dir.z*l, z = spot.z + dir.z*a - dir.x*l; if(!solid[cell(x, z)]) bottles.push([x, z, Math.random() < .25]); }
+  }
+  // empty bottles next to them, most of them fallen over
+  const bg = new THREE.LatheGeometry([[0,0],[.036,0],[.038,.02],[.038,.16],[.03,.2],[.014,.235],[.013,.29],[.016,.295],[0,.3]].map(([x, y])=>new THREE.Vector2(x, y)), 12);
+  const im = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ roughness:.15, metalness:.1 }), Math.max(1, bottles.length)), col = [0x2E7D4F, 0x7A4318, 0x1E5B3A, 0xB5762B];
+  bottles.forEach(([x, z, up], i)=>{ im.setMatrixAt(i, _pm.compose(_ip.set(x, tileTop(x, z) + (up ? 0 : .04), z), _iq.setFromEuler(_ie.set(up ? 0 : Math.PI/2, rnd(0, 6.28), 0, 'YXZ')), _is.setScalar(1))); _ie.order = 'XYZ'; im.setColorAt(i, new THREE.Color(col[i % 4])); });
+  if(!bottles.length) im.count = 0; im.castShadow = true; im.computeBoundingSphere(); scene.add(im);
+  pukeInit();
+}
+
 /* --- you (third person, since 17 Dec): your own body, the person you picked on the start card. A copy of that person:
    the cartoon on Low, their real model on High (loaded like the others). Not one of the party people: it just follows
    the player (position, facing) and walks / stands / talks by how fast you move.
@@ -2974,7 +3171,7 @@ function youBuild(){
   const b = makeBuddy(c.i, { ch:c.def }); buddies.splice(buddies.indexOf(b), 1);   // not a party person (setQuality, buddiesUpdate)
   you.b = b; you.g = b.g; b.g.visible = false; you.last.copy(player.pos);
   let met = false; try { met = sessionStorage.getItem(MEET_KEY) === me.name; } catch(e){}
-  if(met) goneFor(c);   // already met this visit: your double has left
+  if(met && !c.out) goneFor(c);   // already met this visit: your double has left
   youReal();
 }
 function goneFor(c){ c.leaving = false; c.gone = c.hidden = true; c.b.g.visible = false; c.withPlayer = false; if(c.trip && c.trip.wash) stallBusy[c.trip.wash + c.trip.s] = null; c.trip = null; }
@@ -3081,6 +3278,7 @@ function charsUpdate(t, dt){
   let trips = chars.filter(c=>(c.state==='walk' || c.state==='act') && c.def.does !== 'tea').length;
   for(const c of chars){
     const b = c.b, g = b.g;
+    if(c.out){ outUpdate(c, t); continue; }                // asleep on the floor
     if(c.gone) continue;                                   // your double, gone in the lift
     if(c.leaving){ leaveUpdate(c, t, dt); continue; }      // ... on the way out
     if(c.talkUntil && t > c.talkUntil) endSay(c);
@@ -3103,12 +3301,13 @@ function charsUpdate(t, dt){
       // you're in front of them (the talk prompt is up) or talking with them: they stop on the way and turn to you
       if(c.withPlayer || c === nearChar || comingFor(c)){ g.rotation.y += angDiff(g.rotation.y, faceYaw(g.position, player.pos)) * Math.min(1, dt*6);
         g.position.y = 0; c.glass.visible = c.plate.visible = c.laptop.visible = false; poseAct(c, 'chat', t, c.talkUntil > t); continue; }
-      const tgt = c.path[c.pi]; _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*1.25;
+      const tgt = c.path[c.pi]; _cv.subVectors(tgt, g.position).setY(0); const d = _cv.length(), stepL = dt*(c.woozy ? .7 : 1.25);
       if(d <= stepL){ g.position.x = tgt.x; g.position.z = tgt.z; c.pi++;
         if(c.pi >= c.path.length){ const was = c.then; c.state = 'arrived'; c.at = c.dest; if(was === 'home'){ c.at = c.home; } arrive(c, t); } }
       else { g.position.addScaledVector(_cv, stepL/d); g.rotation.y += angDiff(g.rotation.y, Math.atan2(-_cv.x, -_cv.z)) * Math.min(1, dt*8); }
       g.position.y = 0; c.glass.visible = c.plate.visible = c.phone.visible = c.laptop.visible = false;
       if(c.state === 'walk') poseWalk(c, dt);
+      if(c.woozy) g.rotation.z = Math.sin(t*2.2 + c.ph)*.1;
       continue;
     }
     if(c.hidden){ if(c.state === 'act' && t > c.until) leave(c, t); continue; }
@@ -3122,6 +3321,7 @@ function charsUpdate(t, dt){
     if(at.act !== 'dance' || c.faceTo || c.facePlayer > t) g.rotation.y += angDiff(g.rotation.y, yawT) * Math.min(1, dt*5);
     poseAct(c, at.act === 'visit' || (c.withPlayer && (at.act === 'dance' || at.act === 'sing' || at.act === 'dj')) ? 'chat' : at.act, t, c.talkUntil > t);   // talking with you: they stop dancing / singing
     if(c.sitK > 0) g.position.y = (.52 - HIP_Y*g.scale.y)*c.sitK;
+    if(c.woozy) woozyPose(c, t);
     if(c.sitK && (c.faceTo || c.facePlayer > t)){ const tp = c.faceTo ? c.faceTo.b.g.position : player.pos; b.head.rotation.y = Math.max(-1, Math.min(1, angDiff(g.rotation.y, faceYaw(g.position, tp)))); }
     if(c.state === 'act' && t > c.until && !c.withPlayer && !comingFor(c)) leave(c, t);
   }
@@ -3184,14 +3384,15 @@ function talkMenu(){   // what you can say back
 const TALK_REPLIES = false, TALK_LINGER = 2;   // the box goes 2 s after the line
 let talkAgain = 0;   // the prompt waits a moment after a line, so it doesn't pop straight back up
 function openTalk(c){
-  convo = { c, end:false, doneAt:0 }; c.withPlayer = true; c.faceTo = null;
+  convo = { c, end:false, doneAt:0 }; c.withPlayer = !c.out; c.faceTo = null;
   talkBox.hidden = false; talkPrompt.hidden = true; sfx('pop');
   if(c.tray){ teaScene(c, clock.elapsedTime);   // golden note 2: she knows the last digit of your code
     const g = Quiz && Quiz.golden().find(g=>g.digits && Quiz.goldLeft(g)); if(g){ talkSay(`ශ්ශ්... මගේ ලක්කි නම්බර් එක ${g.digits[2]} ළමයෝ! කාටවත් කියන්න එපා 🤫`, []); return; } }
-  if(isDouble(c)){   // you found yourself: the line, in a man's or a woman's voice
+  if(c.out || c.woozy) sfx('groan');
+  if(isDouble(c) && !c.out){   // you found yourself: the line, in a man's or a woman's voice
     const line = CH_LINES.meetYou || MEET_LINE; meetStart(c); convo.linger = 4; talkSay(line, []);
     voicePlay({ name:MEET_VOICE[me.gender === 'f' ? 'f' : 'm'] }, line); return; }
-  talkSay(pickOne(c.home.lie ? c.def.lines.filter(l=>!l.startsWith('Zzz')) : c.def.lines), TALK_REPLIES ? talkMenu() : []);   // sleepers talk only when they are up: no Zzz then
+  talkSay(pickOne(c.lines || (c.home.lie ? c.def.lines.filter(l=>!l.startsWith('Zzz')) : c.def.lines)), TALK_REPLIES ? talkMenu() : []);   // sleepers talk only when they are up: no Zzz then
 }
 function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); const c = convo.c; c.withPlayer = false; c.facePlayer = 0; convo = null; talkBox.hidden = true;
   if(meet && meet.on && meet.c === c) meetLeave(); }   // your double: off to the lift
@@ -3228,13 +3429,13 @@ function talkUpdate(t, dt){
   nearChar = null;
   let best = 2.4;
   if(walking){
-    for(const c of chars){ if(c.hidden || c.leaving || (c.state === 'walk' && c.sitK > 0) || c.lieK > 0 || (isDJ(c) && behindDJWall())) continue;   // walking people too: they stop for you (not the sleepers)
+    for(const c of chars){ if(c.hidden || c.leaving || (c.state === 'walk' && c.sitK > 0) || (c.lieK > 0 && !c.out) || (isDJ(c) && behindDJWall())) continue;   // walking people too: they stop for you (not the sleepers)
       const dx = c.b.g.position.x-player.pos.x, dz = c.b.g.position.z-player.pos.z, d = Math.hypot(dx, dz);
       if(d < best && Math.abs(angDiff(player.yaw, Math.atan2(-dx, -dz))) < 1.1){ best = d; nearChar = c; } }
   }
   if(nearChar && nearNote && (nearNote.puz || nearNoteD < best)) nearChar = null;   // the note wins (the puzzle / newspaper always: people sit right behind them)
   if(nearDeck || nearFP) nearChar = null;
-  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? nearNote.gold ? '🌟 Golden note' : nearNote.q.id === 'paper' ? '📰 Read the paper' : nearNote.puz ? '🧩 Solve the puzzle' : '📝 Read the note' : null;
+  const lbl = nearFP ? '🔐 Door PIN' : nearDeck ? '🎛 DJ console' : nearChar && nearChar.out ? '👉 Wake up' : nearChar ? (SHOW_NAMES ? `💬 Talk to ${tagName(nearChar)}` : "💬 Talk") : walking && nearNote ? nearNote.gold ? '🌟 Golden note' : nearNote.q.id === 'paper' ? '📰 Read the paper' : nearNote.puz ? '🧩 Solve the puzzle' : '📝 Read the note' : null;
   if(lbl && talkPrompt.dataset.n !== lbl){ talkPrompt.dataset.n = lbl; talkPrompt.firstChild.nodeValue = lbl.slice(0, 2) + ' '; talkPrompt.querySelector('.n').textContent = lbl.slice(3); }
   if(talkPrompt.hidden !== !lbl) talkPrompt.hidden = !lbl;
 }
@@ -3409,15 +3610,15 @@ function drawBoard(){
 {
   const c = zoneBox(PLAN.find(p=>p.id==='sitting')).c, tv = new THREE.Group(); tv.position.set(c.x, 2.95, c.z); walkOnly.add(tv);
   const dark = mat(0x0A0A0C, { metalness:.6, roughness:.3 });
-  boardTV.tex = canvasTex(1024, 576, ()=>{});
+  boardTV.tex = canvasTex(1024, 576, ()=>{});   // (the morning after: no scores, afterBoard)
   box(.12, 1.56, 2.72, dark, 0, 0, 0, tv);
   const scr = new THREE.MeshBasicMaterial({ map:boardTV.tex, toneMapped:false });
   [-1, 1].forEach(s=>{ const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.4625), scr); p.position.x = s*.064; p.rotation.y = s*Math.PI/2; tv.add(p); });
   [-.9, .9].forEach(z=>box(.05, CEIL - 2.95 - .78, .05, dark, 0, .78 + (CEIL - 2.95 - .78)/2, z, tv));
-  drawBoard(); Board.onChange(drawBoard);
+  if(Quiz){ drawBoard(); Board.onChange(drawBoard); } else afterBoard();
 }
 // fresh scores once a minute while you're in the map
-function boardUpdate(t){ if(t - boardTV.t < 60) return; boardTV.t = t; if(Quiz.isOnline()) Board.refresh(); else drawBoard(); }
+function boardUpdate(t){ if(!Quiz || t - boardTV.t < 60) return; boardTV.t = t; if(Quiz.isOnline()) Board.refresh(); else drawBoard(); }
 function refreshQuiz(){
   if(boardTV.tex) drawBoard();
   if(quizMarkers.length && spotsNow !== spotsKey()) placeNotes();
@@ -3537,11 +3738,11 @@ fullBtn.addEventListener('click', ()=>setFull(!isFull()));
 let entered = false;
 function setStartCard(again){
   document.getElementById('start-eyebrow').textContent = again ? '3D party map' : "You're at the entrance";
-  document.getElementById('start-title').textContent = again ? 'Back to the party?' : 'Walk into the party';
+  document.getElementById('start-title').textContent = again ? 'Back to the party?' : AFTERP ? 'The morning after' : 'Walk into the party';
   document.getElementById('start-help').innerHTML = isTouch
     ? 'Joystick = walk · swipe = look around<br>Tap a spot to walk there · tap someone to talk'
     : '↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click someone to talk';
-  document.getElementById('start-walk').textContent = again ? '▶ Open the map' : '▶ Enter the party';
+  document.getElementById('start-walk').textContent = again ? '▶ Open the map' : AFTERP ? '▶ See who survived' : '▶ Enter the party';
 }
 setStartCard(false);
 
@@ -3696,6 +3897,7 @@ function resize(){
 new ResizeObserver(resize).observe(host);
 
 buildColliders();
+afterParty();
 if(Quiz) Quiz.ready.then(buildQuizMarkers);   // questions come from the API (or api/_quiz.js offline)
 player.pos.copy(START);
 setQuality(quality);
@@ -3709,7 +3911,7 @@ new IntersectionObserver(([e])=>{ mapVisible = window.mapOnScreen = e.isIntersec
 const DJ_AREA = (()=>{ const a = PLAN.find(p=>p.id==='dance'), d = PLAN.find(p=>p.id==='dj');
   return { x0:Math.min(a.x,d.x), x1:Math.max(a.x+a.w,d.x+d.w), y0:Math.min(a.y,d.y), y1:Math.max(a.y+a.h,d.y+d.h) }; })();
 function djFeed(){
-  if(!window.Music) return;
+  if(!window.Music || AFTERP) return;   // the morning after: the DJ is asleep too
   let lv = 0;
   if(mapVisible && mode === 'walk' && startEl.classList.contains('hide')){
     const px = player.pos.x/K + PW/2, py = player.pos.z/K + PH/2;
