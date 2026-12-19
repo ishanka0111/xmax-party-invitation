@@ -40,7 +40,7 @@ const AFTER = {
     BOSS: {}, Lakshan: {}, Chamith: { walks:true }, Thisara: { walks:true },
     Gayan: {}, GayanC: {}, Lawan: {}, Thilanka: {}, Janak: {}, Janith: {}, Sampath: {}, Thiwanka: {},
   },
-  puke: { at:[216, 480], yaw:180, bubble:'ඕඑඑක්… 🤮' },   // nobody by name: the man from the gents, bent over a bucket
+  puke: { toilet:-1, bubble:'ඕඑඑක්… 🤮' },   // nobody by name: the man in the gents, on his knees at the left (-1) or right (1) toilet
   own: ['Prabash', 'Prasan', 'Duka', 'Aunty'],              // they keep their own lines (they already say they don't drink)
   lines: {
     out:   ['Zzz… තව එකයි… Zzz 😴', 'ම්ම්… මාව නැගිට්ටන්න එපා බන්… 😵', 'ලයිට් එක නිවපන්කෝ… 💡', 'මේක මගේ ඇඳ නෙවෙයිද? 🛏️', 'අම්මේ… තව විනාඩි 5යි… 😴',

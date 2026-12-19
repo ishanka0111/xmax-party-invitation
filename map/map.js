@@ -3025,7 +3025,8 @@ function outUpdate(c, t){
 }
 // Bending bones on top of a clip: the mixer writes a bone only when the clip's value changes, so on a still bone the bend of
 // the last frame would stay and add up (people folded in two). unbend puts the clip's own pose back before each mixer update.
-const BENT = ['spine_01', 'spine_02', 'neck_01', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r'];
+const BENT = ['spine_01', 'spine_02', 'neck_01', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r',
+  'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
 function unbend(R){ if(R.clean) for(const [o, q] of R.clean) o.quaternion.copy(q); }
 function keepPose(R){ R.clean ||= BENT.map(n=>R.m.getObjectByName(n)).filter(Boolean).map(o=>[o, new THREE.Quaternion()]); for(const [o, q] of R.clean) q.copy(o.quaternion); }
 // a hangover: sitting = both hands on the head, standing = one hand, and the whole body sways
@@ -3048,40 +3049,45 @@ function woozyReal(c, t){
     twoBone(bone('upperarm' + e), bone('lowerarm' + e), bone('hand' + e), _sW, new THREE.Vector3(rx*q*.6 + fx*.5, -1, rz*q*.6 + fz*.5));
     const h = bone('hand' + e); h.updateMatrixWorld(true); aimBone(h, _ad.set(-rx*q*.35 - fx*.1, 1, -rz*q*.35 - fz*.1).normalize()); }
 }
-// 🤮 the man from the gents (nobody by name), bent over a bucket in the hall; kept cartoony: a few green blobs
-const puke = { blobs:null, mouth:new THREE.Vector3(), no:-1, at:[] };
+// 🤮 the man in the gents (nobody by name), on his knees in front of a toilet; kept cartoony: a few green blobs
+const puke = { blobs:null, based:null, mouth:new THREE.Vector3(), no:-1, at:[] };
 const PUKE_T = 5.5;   // one round every 5.5 s
 function pukeInit(){
   const b = buddies.find(b=>b.kind === 'wash' && !b.woman), p = AFTERP.puke; if(!b) return;
-  b.kind = 'puke'; b.g.position.copy(toW(...p.at)).setY(0); b.g.rotation.y = p.yaw*Math.PI/180;
-  b.bubble.element.textContent = p.bubble; b.bubble.position.set(0, 1.75, -.3); b.bubble.visible = false;
-  const G = new THREE.Group(); G.position.copy(b.g.position); G.rotation.y = b.g.rotation.y; scene.add(G);
+  const z = zb('washM'), bowl = new THREE.Vector3(z.c.x + p.toilet*(z.sx/2 - .55), 0, z.c.z + z.sz/2 - .61);   // as in builders.wash
+  b.kind = 'puke'; b.g.position.set(bowl.x, 0, bowl.z - .52); b.g.rotation.y = Math.PI;   // his knees just in front of the bowl
+  stallBusy['washM' + p.toilet] = b;   // taken all night: the others use the other one
+  colliders.push({ x0:bowl.x - .5, x1:bowl.x + .5, z0:bowl.z - 1.15, z1:bowl.z });
+  b.bubble.element.textContent = p.bubble; b.bubble.position.set(0, 1.85, 0); b.bubble.visible = false;
   const green = new THREE.MeshStandardMaterial({ color:0x9CB83A, emissive:0x3A4A10, emissiveIntensity:.6, roughness:.3 });
-  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(.19, .14, .3, 20, 1, true), mat(0x2E7BFF, { roughness:.4, side:THREE.DoubleSide })); bucket.position.set(0, .15, -.62); G.add(bucket);
-  const top = new THREE.Mesh(new THREE.CircleGeometry(.165, 20), green); top.rotation.x = -Math.PI/2; top.position.set(0, .16, -.62); G.add(top);
-  [[.28,-.5,.15],[.2,-.82,.1],[-.3,-.7,.08]].forEach(([x, z, r])=>{ const s = new THREE.Mesh(new THREE.CircleGeometry(r, 18), green); s.rotation.x = -Math.PI/2; s.position.set(x, .012, z); G.add(s); });   // he missed a little
-  puke.blobs = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), green, 22); puke.blobs.frustumCulled = false; scene.add(puke.blobs);
-  puke.at = Array.from({ length:22 }, ()=>[Math.random(), (Math.random() - .5)*.12, Math.random()*.1]);
-  puke.to = G.localToWorld(new THREE.Vector3(0, .18, -.62));
+  const disc = (r, x, y, z, sy = 1)=>{ const s = new THREE.Mesh(new THREE.CircleGeometry(r, 20), green); s.rotation.x = -Math.PI/2; s.scale.y = sy; s.position.set(x, y, z); scene.add(s); };
+  disc(.155, bowl.x, .478, bowl.z, 1.3); disc(.09, bowl.x - p.toilet*.33, .03, bowl.z - .3); disc(.05, bowl.x - p.toilet*.36, .03, bowl.z - .5);   // in the bowl, and he missed a little
+  puke.blobs = new THREE.InstancedMesh(new THREE.SphereGeometry(.02, 8, 6), green, 22); puke.blobs.frustumCulled = false; scene.add(puke.blobs);
+  puke.at = Array.from({ length:22 }, ()=>[Math.random(), (Math.random() - .5)*.1, Math.random()*.1]);
+  puke.to = bowl.clone().setY(.48);
 }
 function pukeUpdate(b, t, dt){
   const u = t % PUKE_T, h = u < 1.8 ? Math.sin(u/1.8*Math.PI) : 0, R = b.real, g = b.g, n = Math.floor(t/PUKE_T), shake = h*Math.sin(t*22)*.02;
   const near = mode === 'walk' && entered && Math.hypot(player.pos.x - g.position.x, player.pos.z - g.position.z);
   if(n !== puke.no && u < 1){ puke.no = n; if(near !== false && near < 8) sfx('puke', 1 - near/9); }
-  b.bubble.visible = near !== false && near < 6 && h > 0;
+  b.bubble.visible = near !== false && near < 5 && h > 0 && clearSight(player.pos, g.position, [1.4]);
   b.cheeks.visible = false;
   if(R){
     const m = R.m, bone = n => m.getObjectByName(n), yaw = g.rotation.y, ax = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     realPlay(b, 'idle', 0); unbend(R); R.mix.update(dt); keepPose(R); m.updateMatrixWorld(true);
-    for(const [k, a] of [['spine_01', .6 + h*.12], ['spine_02', .3 + h*.08 + shake], ['neck_01', .15 + h*.15]]){ const o = bone(k); deskTilt(o, ax, -a); o.updateMatrixWorld(true); }
-    for(const s of [-1, 1]){ const e = s < 0 ? '_l' : '_r';   // hands on the knees
-      g.localToWorld(_tw.set(s*.17, .6, -.12)); _tp.set(s, .1, .3).applyQuaternion(g.quaternion); twoBone(bone('upperarm' + e), bone('lowerarm' + e), bone('hand' + e), _tw, _tp); }
-    bone('head').getWorldPosition(puke.mouth); g.localToWorld(_tw.set(0, 0, -.11)).sub(g.position); puke.mouth.add(_tw); puke.mouth.y -= .02;
+    for(const [k, a] of [['spine_01', .5 + h*.12], ['spine_02', .25 + h*.08 + shake], ['neck_01', .2 + h*.15]]){ const o = bone(k); deskTilt(o, ax, -a); o.updateMatrixWorld(true); }
+    for(const s of [-1, 1]){ const e = s < 0 ? '_l' : '_r';
+      for(const [n, d] of [['thigh', DIR(.12, -1, .08)], ['calf', DIR(.02, -.04, -1)], ['foot', DIR(0, -.15, -1)]]){ const o = bone(n + e); aimBone(o, limbDir(d, s, _tp).applyQuaternion(g.quaternion)); o.updateMatrixWorld(true); }   // on his knees
+      g.localToWorld(_tw.set(s*.21, 0, -.4)).setY(.56); _tp.set(s, -.2, .5).applyQuaternion(g.quaternion); twoBone(bone('upperarm' + e), bone('lowerarm' + e), bone('hand' + e), _tw, _tp); }   // hands on the seat
+    bone('head').getWorldPosition(puke.mouth); puke.mouth.z += .1; puke.mouth.y -= .02;
   } else {
-    b.up.position.y = HIP_Y; b.up.rotation.set(-.95 - h*.2 + shake, 0, 0); b.head.rotation.set(-.15 - h*.15, 0, 0);
-    pose(b, { hip:[.12, .12], knee:[.25, .25], arm:[1.1, 1.1], out:[.05, .05], elbow:[.15, .15] });
+    b.up.position.y = HIP_Y; b.up.rotation.set(-.85 - h*.2 + shake, 0, 0); b.head.rotation.set(-.2 - h*.15, 0, 0);
+    pose(b, { hip:[.06, .06], knee:[1.6, 1.6], arm:[0, 0], elbow:[0, 0] });
+    _oq.copy(b.up.quaternion).invert(); const turn = d => { const v = new THREE.Vector3(d[0], d[1], -d[2]).applyQuaternion(_oq); return DIR(v.x, v.y, -v.z); };
+    const ua = turn(DIR(.45, -.8, .1)), fa = turn(DIR(-.15, -.35, .9)); [-1, 1].forEach((s, k)=>aimCartoon(b.arms[k], b.elbows[k], ua, fa, s));
     b.head.updateWorldMatrix(true, false); b.head.localToWorld(puke.mouth.set(0, -.05, -.12));
   }
+  const body = R ? 'real' : 'cartoon'; if(puke.based !== body){ puke.based = body; g.position.y -= lowestY(R ? R.m : g) + (R ? -.03 : .15); }   // knees on the tiles (the cartoon's stiff toes go into the floor)
   puke.blobs.visible = h > 0; if(!puke.blobs.visible) return;
   puke.at.forEach(([ph, x, y], i)=>{ const k = (t*1.9 + ph) % 1, p = _ip.copy(puke.mouth).lerp(puke.to, k); p.y = puke.mouth.y + (puke.to.y - puke.mouth.y)*k*k; p.x += x*k; p.z += x*(i % 2 ? 1 : -1)*k;
     puke.blobs.setMatrixAt(i, _pm.compose(p, _iq.identity(), _is.setScalar((.6 + y*8)*Math.min(1, h*3)))); });
@@ -3118,7 +3124,7 @@ function afterParty(){
     if(c.home.lie){ c.home.lie = false; c.lieK = 0; c.home.act = 'look'; c.b.g.rotation.x = 0; }                // Sanduni doesn't drink: up and about
     around(c.home.pos.x, c.home.pos.z, .45, k=>{ taken[k] = 1; });
   }
-  around(START.x, START.z, 1.1, k=>{ taken[k] = 1; }); { const p = toW(...AFTERP.puke.at); around(p.x, p.z, .9, k=>{ taken[k] = 1; }); }
+  around(START.x, START.z, 1.1, k=>{ taken[k] = 1; }); 
   const zt = canvasTex(96, 96, x=>{ x.font = '72px system-ui, "Segoe UI Emoji", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('💤', 48, 52); }), bottles = [];
   for(const c of chars){
     const o = AFTERP.out[c.name]; if(!o) continue;

@@ -262,7 +262,7 @@ To move or resize an area: edit its numbers in PLAN, then check ROUTES, SPOTS, P
 - `out` = asleep on the floor (`afterParty`, `outPose`: posed once, limbs by direction, same for cartoon + real; `shutEyes`; a taken spot
   moves to the nearest free one and never blocks a passage; "Wake up" = a sleepy line). `woozy` = a hangover (hands on the head, swaying:
   `woozyPose`, `woozyReal`). Everyone else doesn't drink: awake (all the ladies, Prabash, Prasan, Duka, Shamendra, T-Aunty).
-  `puke` = the anonymous man from the gents, bent over a bucket in the hall (`pukeUpdate`, `sfx puke`). The DJ set is silent.
+  `puke` = the anonymous man in the gents, on his knees at a toilet (`pukeUpdate`, `sfx puke`). The DJ set is silent.
 
 ## Later
 - See PLAN.md: hosting on Azure Static Web Apps, IT quiz hunt game + leaderboard, music, directions link.
