@@ -25,7 +25,7 @@ const { config: CFG, questions: QS, puzzles: PUZZLES, shuffle, spotsFor, gold3 }
 // the secret part (round 2's questions and answers, golden notes): locked in _secret.js by tools/secret.ps1, opened once with
 // QUIZ_SECRET_KEY. Without the right key everything else still works, round 2 just has no questions (`locked` in /api/quiz).
 const { webcrypto } = require('crypto');
-const SECRET = { open: false, golden: [], flash: [], host: '' };
+const SECRET = { open: false, golden: [], flash: [], host: '', lines: {} };
 let opening = null;
 const unlock = () => opening = opening || (async () => {
   const key = (process.env.QUIZ_SECRET_KEY || '').trim(); if(!key) return console.error('QUIZ_SECRET_KEY is not set');
@@ -36,7 +36,7 @@ const unlock = () => opening = opening || (async () => {
     if(!await S.verify('HMAC', mk, tag, signed)) throw new Error('wrong key');
     const ek = await S.importKey('raw', await part('|enc'), 'AES-CBC', false, ['decrypt']);
     const d = JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-CBC', iv }, ek, ct)));
-    QS.forEach(q => Object.assign(q, d.questions[q.id])); SECRET.golden = d.golden || []; SECRET.host = d.host || ''; SECRET.flash = d.flash || []; SECRET.open = true;
+    QS.forEach(q => Object.assign(q, d.questions[q.id])); SECRET.golden = d.golden || []; SECRET.host = d.host || ''; SECRET.flash = d.flash || []; SECRET.lines = d.lines || {}; SECRET.open = true;
   } catch(e){ console.error('quiz secret: ' + e.message); }
 })();
 

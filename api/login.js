@@ -2,13 +2,13 @@
    4-digit PIN for their name; on any other phone or browser the same name + PIN gives the same player back.
      without pin  ->  { exists }                  (is there a PIN for this name already?)
      with pin     ->  { ok:true, player, name }   (the id to play with; the browser keeps it)
-     wrong PIN    ->  403 { error:'pin' }, after 8 wrong ones in 10 minutes 429 { error:'tries' }
+     wrong PIN    ->  403 { error:'pin' };  no PIN for this name after the quiz closed -> 403 { error:'nopin' }, after 8 wrong ones in 10 minutes 429 { error:'tries' }
    The player id is the key to the score, so it never goes to anyone else (the leaderboard only shows names).
    First time: everything already played under this name (from any browser) is joined: the earliest answer to each question counts.
    Somebody forgot their PIN, or took a wrong name: in the Upstash console  HDEL acct "<name in small letters>"
    and they can pick a new PIN; the score stays. */
 const { webcrypto } = require('crypto');
-const { hasRedis, redis, validPlayer, cleanName, send, handler, body } = require('./_lib.js');
+const { hasRedis, redis, isClosed, validPlayer, cleanName, send, handler, body } = require('./_lib.js');
 
 const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
 async function hashPin(pin, salt){
@@ -39,6 +39,8 @@ module.exports = handler('POST', async (req, res) => {
   if(b.pin == null) return send(res, 200, { exists: !!acct });
   if(typeof b.pin !== 'string' || !/^\d{4}$/.test(b.pin)) return send(res, 400, { error: 'bad' });
 
+  // after the party (the quiz is closed) no new PINs: a name nobody has a PIN for could be taken by anyone, and with it their Wrapped
+  if(!acct && isClosed(Date.now())) return send(res, 403, { error: 'nopin' });
   if(!acct){   // first time: this PIN is theirs from now on
     const [names, owners] = (await redis(['HGETALL', 'names'], ['HGETALL', 'owner'])).map(pairs);
     const mine = p => owners[p] ? owners[p].toLowerCase() === key : (names[p] || '').toLowerCase() === key;

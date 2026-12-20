@@ -6,7 +6,7 @@
            free one), head = where the head points in degrees (0 = front wall, 90 = right), pose = star | belly | hand | side | flat
    woozy   up, but with a hangover: holding the head, swaying; they stay near their home place (walks:true = slow walks too)
    sober   don't drink: wide awake, as before. Everyone who is not in out or woozy is sober (all the ladies, T-Aunty too) */
-const AFTER_PARTY = true;
+const AFTER_PARTY = false;   // 20 Dec: the museum (people/museum.js) came after the morning after; true brings the sleepers back (set MUSEUM = false then)
 const AFTER = {
   out: {
     // the dance floor and round it

@@ -4,3 +4,5 @@ node_modules/
 # the quiz secrets in clear (tools/secret.ps1 locks them into api/_secret.js)
 tools/quiz-secret.json
 tools/quiz-draft.md
+# a copy of the live quiz data (tools/redis-snapshot.ps1): people's scores, never commit
+tools/redis-snapshot.json

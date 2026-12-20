@@ -46,6 +46,7 @@
         <a href="#details">The deets</a>
         <a href="#map" class="nav-map">🗺 3D Map</a>
         <a href="#quiz" class="quiz-part">🧠 Quiz hunt</a>
+        <a href="#wrapped" class="museum-part">🎟️ Wrapped</a>
         <a href="#whats-on">Perks</a>
         <a href="#legends">Legends</a>
         <a href="#dress">Fit check</a>
@@ -58,10 +59,10 @@
       <h1>Christmas<br>Party</h1>
       <div class="date">FRI 18 DEC · FROM 6:30 PM<br>NUGEGODA IT PREMISES</div>
       <div class="hero-actions">
-        <a class="cta cta-map" href="#map" data-enter-map>😵 See who survived (3D)</a>
+        <a class="cta cta-map" href="#map" data-enter-map>✉️ Get your Party Wrapped (3D)</a>
         <a class="ghost" href="#details">The deets ↓</a>
       </div>
-      <p class="hero-hint">✨ The party's over and the squad is NOT okay. Walk into the 3D map and find out who's still standing.</p>
+      <p class="hero-hint">✨ The party's over, the memories aren't. Walk back into Sihina Villa: BOSS has an envelope with your name on it.</p>
     </div>
     <div class="sticker-badge">It's a<br>Friday night!</div>
   </div>
@@ -84,7 +85,17 @@
       <div class="cd"><b id="cd-m">00</b><span>Mins</span></div>
       <div class="cd"><b id="cd-s">00</b><span>Secs</span></div>
     </div>
-    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🗺</span><span><b>The morning after:</b> see what's left of the squad in 3D</span><span class="mn-go">→</span></a>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🗺</span><span><b>Party Wrapped 2026:</b> walk through the party's best moments in 3D</span><span class="mn-go">→</span></a>
+  </div>
+</section>
+
+<!-- ================= PARTY WRAPPED (after the party: people/museum.js, Wrapped in js/page.js) ================= -->
+<section id="wrapped" class="museum-part">
+  <div class="wrap reveal">
+    <div class="eyebrow">Party Wrapped · 2026</div>
+    <h2>Your night, <em>wrapped</em>.</h2>
+    <p class="lead">Your rank, your fastest answer, your X2 bets, the flash questions you caught and the golden notes you cracked, in a few slides and one picture to flex in the group chat. BOSS hands it to you in an envelope. Walk in, give the PIN at the door once, then find him in VIP 1.</p>
+    <div class="wrapped-bar"><a class="cta" href="#map" data-enter-map>✉️ Ask BOSS for my envelope</a></div>
   </div>
 </section>
 
@@ -109,8 +120,8 @@
 <section id="map">
   <div class="wrap">
     <div class="eyebrow">3D party map · the main character</div>
-    <h2>The morning <em>after</em>.</h2>
-    <p class="lead">It was a night, fr fr. Walk in from the entrance, step over the fallen, wake them up, find yourself. Only the ones who don't drink are still standing.</p>
+    <h2>Party <em>Wrapped</em>.</h2>
+    <p class="lead">Sihina Villa, two days later. The flash questions, the golden notes, the puzzles and the quiz facts are on the walls, the top 3 are gold statues on the dance floor, and BOSS has your envelope. The squad is back for a look too.</p>
   </div>
   <div class="map-frame" id="map-frame">
     <div id="scene" aria-label="3D map of the office party floor"></div>
@@ -166,7 +177,7 @@
         <h3>Gifts for winners</h3><p>Win a game, take home a prize. Losers get memes. It is what it is.</p>
       </div>
     </div>
-    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🍸</span><span><b>Who's on the floor?</b> Check the bar, the buffet and the dance floor in 3D</span><span class="mn-go">→</span></a>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">🍸</span><span><b>Who made the Hall of Fame?</b> The top 3 are statues on the dance floor now</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -280,7 +291,7 @@
     </div>
     <button class="hype" id="hype-btn">🎉 I'm so in</button>
     <p class="small">Lock it in: the calendar invite works with Outlook, Teams, iPhone and Android.</p>
-    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">👀</span><span><b>Find yourself in the 3D map.</b> Hopefully not on the floor</span><span class="mn-go">→</span></a>
+    <a class="map-nudge" href="#map" data-enter-map><span class="mn-ico">👀</span><span><b>BOSS has your envelope.</b> Find him in VIP 1</span><span class="mn-go">→</span></a>
   </div>
 </section>
 
@@ -299,6 +310,7 @@
 
 <script src="people/characters.js"></script>
 <script src="people/after-party.js"></script>
+<script src="people/museum.js"></script>
 <!-- Page script: a plain script, so the whole page (countdown, menu, jokes, calendar) works
      even when the 3D map below can't load (blocked CDN, no WebGL). Its globals (FACES, LINES,
      rand, toast, toastEl) are shared with the 3D map module. -->

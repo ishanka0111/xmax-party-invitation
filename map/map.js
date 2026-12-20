@@ -6,7 +6,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfx, sfxReady, playVoice, stopVoice, voiceBusy } from './sfx.js';
 
-const AFTERP = typeof AFTER_PARTY !== 'undefined' && AFTER_PARTY ? AFTER : null;   // the morning after (people/after-party.js): no quiz, sleepers everywhere
+const AFTERP = typeof AFTER_PARTY !== 'undefined' && AFTER_PARTY ? AFTER : null;
+const MUS = typeof MUSEUM !== 'undefined' && MUSEUM, WR = typeof Wrapped !== 'undefined' ? Wrapped : null;   // the museum of the night (people/museum.js, 20 Dec): exhibits, statues, visitors (museum() below)   // the morning after (people/after-party.js): no quiz, sleepers everywhere
 
 /* ---------------- 3D scene ---------------- */
 const host = document.getElementById('scene');
@@ -1083,7 +1084,8 @@ function step(dx,dz){
    to the machine (T / tap) and give the PIN (Quiz.pinAtDoor, js/page.js; no real fingerprint is read), then it opens.
    The door is open for everyone else: PIN already known here, offline, the quiz over, or the server not answering (`pass`). --- */
 const FP = { g:new THREE.Group(), x:1.655, z:-.11, k:1, pass:false, state:'', next:0 };   // x, z = lobby place (ent local); k = how open the door is
-const doorShut = () => !!(Quiz && me && !FP.pass && Quiz.needPin() && !(meet && !meet.on));   // open while your double leaves
+const GATE = Quiz || WR;   // who asks the PIN at the door: the quiz (party night) or the Wrapped (after the party: Wrapped.pinAtDoor)
+const doorShut = () => !!(GATE && me && !FP.pass && GATE.needPin() && !(meet && !meet.on));   // open while your double leaves
 const doorBand = (x, z) => doorShut() && Math.abs(x - ent.position.x) < .5 && Math.abs(z - ent.position.z) < 2;
 { const g = FP.g, dark = mat(0x14121A, { roughness:.4 });
   g.position.set(FP.x, 0, FP.z); g.rotation.y = -Math.PI/2; const at = new THREE.Group(); at.position.copy(ent.position); at.rotation.y = ent.rotation.y; at.add(g); walkOnly.add(at);
@@ -1108,11 +1110,11 @@ const fpNear = () => fpDist() < 2.5 && player.pos.x < ent.position.x + .3 && doo
 const fpHit = () => { const h = mode === 'walk' && doorShut() && ray.intersectObject(FP.g, true)[0]; return !!h && h.distance < 7; };   // under the finger / mouse (setRay first)
 function fpOpen(then){
   walkTo = null; keys.clear(); joy.reset();
-  Quiz.pinAtDoor().then(r=>{ if(r === 'fail'){ FP.pass = true; toast('Machine එක අද නිවාඩු 😅 ඇතුලට යන්න!'); } if(r !== 'closed' && then) then(); mapFrame.focus({ preventScroll:true }); });
+  GATE.pinAtDoor().then(r=>{ if(r === 'fail'){ FP.pass = true; toast('Machine එක අද නිවාඩු 😅 ඇතුලට යන්න!'); } if(r !== 'closed' && then) then(); mapFrame.focus({ preventScroll:true }); });
 }
 function doorUpdate(dt){
   const shut = entered && mode !== 'intro' && doorShut(), k = FP.k + Math.sign((shut ? 0 : 1) - FP.k)*Math.min(dt/.9, Math.abs((shut ? 0 : 1) - FP.k));
-  if(POSTER.m && performance.now() > POSTER.next){ POSTER.next = performance.now() + 20000; posterPaint(); }
+  if(Quiz && POSTER.m && performance.now() > POSTER.next){ POSTER.next = performance.now() + 20000; posterPaint(); }
   if(Quiz && TAB.m && entered && performance.now() > TAB.next){ TAB.next = performance.now() + 60000; tabRefresh(); }
   fpPaint(entered && mode !== 'intro' && !shut ? 'ok' + me?.name : 'lock');
   if(k !== FP.k){ FP.k = k; const e = k*k*(3 - 2*k); entLeaves.forEach(({ leaf, s })=>{ leaf.rotation.y = s*1.2*e; }); }
@@ -1120,7 +1122,7 @@ function doorUpdate(dt){
 /* --- the "tomorrow / today" poster on the left wall of the lift lobby (17 Dec): the specials of the party day with a countdown
    (Quiz.specials in js/page.js); tap / click it = the same list to read in a card (Quiz.news) --- */
 const POSTER = { m:null, tex:canvasTex(512, 736, ()=>{}), next:0 };
-if(Quiz){ const at = new THREE.Group(); at.position.copy(ent.position); at.rotation.y = ent.rotation.y; walkOnly.add(at);
+if(Quiz || MUS){ const at = new THREE.Group(); at.position.copy(ent.position); at.rotation.y = ent.rotation.y; walkOnly.add(at);
   const fr = box(.04, 1.21, .86, mat(0xC79A3B, { metalness:.5, roughness:.4 }), LOBBY.w/2 - .07, 1.62, -.8, at); fr.castShadow = false;
   POSTER.m = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.15), new THREE.MeshBasicMaterial({ map:POSTER.tex, toneMapped:false })); POSTER.m.position.set(LOBBY.w/2 - .092, 1.62, -.8); POSTER.m.rotation.y = -Math.PI/2; at.add(POSTER.m); }
 function posterPaint(){
@@ -1135,9 +1137,9 @@ function posterPaint(){
   POSTER.tex.needsUpdate = true;
 }
 const tabHit = () => { const h = Quiz && mode === 'walk' && TAB.m && ray.intersectObject(TAB.m, false)[0]; return !!h && h.distance < 4; };
-const posterHit = () => { const h = mode === 'walk' && POSTER.m && ray.intersectObject(POSTER.m, false)[0]; return !!h && h.distance < 7 && player.pos.x < ent.position.x + .8; };
+const posterHit = () => { const h = !MUS && mode === 'walk' && POSTER.m && ray.intersectObject(POSTER.m, false)[0]; return !!h && h.distance < 7 && player.pos.x < ent.position.x + .8; };
 const lobbySpot = () => new THREE.Vector3(ent.position.x - LOBBY.d*.43, 0, ent.position.z);   // where the fly-through ends
-const fpHint = () => setTimeout(()=>{ if(mode === 'walk' && doorShut() && !Quiz.isOpen()) toast('🔒 දොරේ වම් පැත්තෙන් PIN එක දීලා ඇතුලට එන්න', 4000); }, 900);
+const fpHint = () => setTimeout(()=>{ if(mode === 'walk' && doorShut() && !GATE.isOpen()) toast('🔒 දොරේ වම් පැත්තෙන් PIN එක දීලා ඇතුලට එන්න', 4000); }, 900);
 const yawTo = (from, to) => Math.atan2(-(to.x-from.x), -(to.z-from.z));
 const angDiff = (a,b) => { let d=b-a; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2; return d; };
 
@@ -1725,7 +1727,7 @@ renderer.domElement.addEventListener('pointermove', e=>{
     down.lx = e.clientX; down.ly = e.clientY; return;
   }
   const ex = edgeFrom(e);
-  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() || posterHit() || tabHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
+  if(e.pointerType==='mouse') renderer.domElement.style.cursor = mode==='walk' ? (ex ? (ex < 0 ? 'w-resize' : 'e-resize') : pick(e) || riverHit() || fpHit() || posterHit() || tabHit() || exhibitHit() ? 'pointer' : 'crosshair') : (pick(e) ? 'pointer' : 'grab');
 });
 const endDown = e=>{ if(down && e.pointerId===down.id) down = null; };
 renderer.domElement.addEventListener('pointercancel', endDown);
@@ -1746,6 +1748,7 @@ renderer.domElement.addEventListener('pointerup', e=>{
   if(tabHit()){ if(convo) closeTalk(); walkTo = null; keys.clear(); joy.reset(); Quiz.wall(); return; }
   const river = riverHit(), who = charHit(river ? .04 : .16);   // someone in front of the painting: only a tap right on them counts
   if(who){ if(convo) closeTalk(); walkPlayerTo(who.b.g.position, who); return; }
+  const exh = exhibitHit(); if(exh){ if(convo) closeTalk(); walkTo = null; keys.clear(); joy.reset(); WR.exhibit(exh); return; }   // the museum
   const d = ray.ray.direction, want = Math.atan2(-d.x, -d.z);
   if(river){ if(convo) closeTalk(); walkTo = null; turnTo = want; toast(RIVER.text, 12000); voicePlay({ name:'painting' }, RIVER.text, .5); return; }
   if(ray.ray.intersectPlane(floorPlane, _hit) && Math.abs(_hit.x) < FLOOR_W/2 && Math.abs(_hit.z) < FLOOR_D/2){
@@ -2574,6 +2577,7 @@ function lieUpdate(c, t){
 const MAX_TRIPS = 7;   // at most this many out and about at once (31 people now)
 let stallBusy = {};
 function tripFor(c){
+  if(c.museum) return museumTrip(c);   // the museum: from exhibit to exhibit
   if(c.def.does === 'tea'){   // the next one to bring tea to: somebody in another spot, she stops in front of them
     const who = chars.filter(f=>f !== c && f !== c.served && !f.hidden && !f.leaving && !f.home.lie && f.state !== 'walk' && f.home.act !== 'dj' && f.b.g.position.distanceTo(c.b.g.position) > 2.5);
     const f = pickOne(who); if(!f) return null; c.served = f;
@@ -2740,7 +2744,7 @@ async function loadRealPeople(){
     const load = name => loader.loadAsync(`people/models/${name.toLowerCase()}.glb`).catch(()=>null);
     const anim = await load('clips'); if(!anim || !anim.animations.length) return;
     const clips = anim.animations, bossHip = restHip(anim.scene);   // the hip height of the skeleton the clips were made on
-    realKit = { load, clips, bossHip }; youReal();   // your own body (third person) gets its real model too
+    realKit = { load, clips, bossHip }; youReal(); if(MUS) EXH.st.forEach(statueReal);   // your own body (third person) gets its real model too
     // the rest: 4 downloads at a time (one by one was slow on mobile data: ~21 MB in all); each person changes from
     // cartoon to real as soon as their model is in. The people first, then the extras: DJ, sleepers (named: <name>.glb),
     // washroom people, the Trio (people/blender/extras.py, chanaka.py)
@@ -3395,9 +3399,15 @@ function openTalk(c){
   if(c.tray){ teaScene(c, clock.elapsedTime);   // golden note 2: she knows the last digit of your code
     const g = Quiz && Quiz.golden().find(g=>g.digits && Quiz.goldLeft(g)); if(g){ talkSay(`ශ්ශ්... මගේ ලක්කි නම්බර් එක ${g.digits[2]} ළමයෝ! කාටවත් කියන්න එපා 🤫`, []); return; } }
   if(c.out || c.woozy) sfx('groan');
+  if(MUS && WR && !isDouble(c) && (c.name === 'BOSS' || (me && me.name === 'BOSS' && c.tray))){   // Party Wrapped: BOSS hands you your envelope (you are BOSS: T-Aunty brings it)
+    const ok = WR.hasTicket(); convo.linger = 1;
+    talkSay(ok ? (c.tray ? 'Sir, ඔයාගේ envelope එක මෙන්න ✉️' : `මෙන්න ${me ? me.label : ''}, ඔයාගේ envelope එක ✉️ අරින්න!`) : (WR.needPin() ? 'ඔයාගේ envelope එක දෙන්න කලින් දොරේ fingerprint එකට PIN එක දීලා එන්න 😉' : 'සොරි, ඔයාගේ නමට envelope එකක් හොයාගන්න බැරි වුණා 😅 PIN එක නැතුව ආවා නේද?'), []);
+    if(ok) setTimeout(()=>{ if(convo && convo.c === c) closeTalk(true); WR.envelope(); }, 1800);
+    return; }
   if(isDouble(c) && !c.out){   // you found yourself: the line, in a man's or a woman's voice
     const line = CH_LINES.meetYou || MEET_LINE; meetStart(c); convo.linger = 4; talkSay(line, []);
     voicePlay({ name:MEET_VOICE[me.gender === 'f' ? 'f' : 'm'] }, line); return; }
+  if(c.lineAt != null && c.lines){ talkSay(c.lines[c.lineAt++ % c.lines.length], []); return; }   // Party Wrapped: their own lines, in turn
   talkSay(pickOne(c.lines || (c.home.lie ? c.def.lines.filter(l=>!l.startsWith('Zzz')) : c.def.lines)), TALK_REPLIES ? talkMenu() : []);   // sleepers talk only when they are up: no Zzz then
 }
 function closeTalk(keepVoice){ if(!convo) return; if(!keepVoice) stopVoice(); const c = convo.c; c.withPlayer = false; c.facePlayer = 0; convo = null; talkBox.hidden = true;
@@ -3595,7 +3605,7 @@ function placeNotes(){
 }
 // the leaderboard: a TV hanging from the ceiling over the middle of the sitting area, the same picture on both sides
 // (walk mode only). It is nowhere on the page: you have to come in to see it.
-const boardTV = { tex:null, t:-99 };
+const boardTV = { tex:null, t:-99, g:null };
 function drawBoard(){
   const cv = boardTV.tex.image, x = cv.getContext('2d'), w = cv.width, h = cv.height, F = (s, b = '') => `${b} ${s}px system-ui, 'Nirmala UI', 'Noto Sans Sinhala', sans-serif`;
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1B0F2E'); g.addColorStop(1, '#0B0710'); x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -3614,14 +3624,14 @@ function drawBoard(){
   boardTV.tex.needsUpdate = true;
 }
 {
-  const c = zoneBox(PLAN.find(p=>p.id==='sitting')).c, tv = new THREE.Group(); tv.position.set(c.x, 2.95, c.z); walkOnly.add(tv);
+  const c = zoneBox(PLAN.find(p=>p.id==='sitting')).c, tv = new THREE.Group(); tv.position.set(c.x, 2.95, c.z); walkOnly.add(tv); boardTV.g = tv;
   const dark = mat(0x0A0A0C, { metalness:.6, roughness:.3 });
   boardTV.tex = canvasTex(1024, 576, ()=>{});   // (the morning after: no scores, afterBoard)
   box(.12, 1.56, 2.72, dark, 0, 0, 0, tv);
   const scr = new THREE.MeshBasicMaterial({ map:boardTV.tex, toneMapped:false });
   [-1, 1].forEach(s=>{ const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.4625), scr); p.position.x = s*.064; p.rotation.y = s*Math.PI/2; tv.add(p); });
   [-.9, .9].forEach(z=>box(.05, CEIL - 2.95 - .78, .05, dark, 0, .78 + (CEIL - 2.95 - .78)/2, z, tv));
-  if(Quiz){ drawBoard(); Board.onChange(drawBoard); } else afterBoard();
+  if(Quiz){ drawBoard(); Board.onChange(drawBoard); } else if(!MUS) afterBoard();   // the museum paints it (museumPaint)
 }
 // fresh scores once a minute while you're in the map
 function boardUpdate(t){ if(!Quiz || t - boardTV.t < 60) return; boardTV.t = t; if(Quiz.isOnline()) Board.refresh(); else drawBoard(); }
@@ -3744,11 +3754,11 @@ fullBtn.addEventListener('click', ()=>setFull(!isFull()));
 let entered = false;
 function setStartCard(again){
   document.getElementById('start-eyebrow').textContent = again ? '3D party map' : "You're at the entrance";
-  document.getElementById('start-title').textContent = again ? 'Back to the party?' : AFTERP ? 'The morning after' : 'Walk into the party';
+  document.getElementById('start-title').textContent = again ? 'Back to the party?' : MUS ? 'Party Wrapped 2026' : AFTERP ? 'The morning after' : 'Walk into the party';
   document.getElementById('start-help').innerHTML = isTouch
     ? 'Joystick = walk · swipe = look around<br>Tap a spot to walk there · tap someone to talk'
     : '↑ / W walk · ← → turn · A / D step sideways · Shift run<br>Drag the mouse to look around · click the floor to walk there · click someone to talk';
-  document.getElementById('start-walk').textContent = again ? '▶ Open the map' : AFTERP ? '▶ See who survived' : '▶ Enter the party';
+  document.getElementById('start-walk').textContent = again ? '▶ Open the map' : MUS ? '▶ Walk in' : AFTERP ? '▶ See who survived' : '▶ Enter the party';
 }
 setStartCard(false);
 
@@ -3902,8 +3912,175 @@ function resize(){
 }
 new ResizeObserver(resize).observe(host);
 
+/* ================= THE MUSEUM OF THE NIGHT (people/museum.js, 20 Dec) =================
+   After the party the office is a museum of the night: an exhibit in every VIP room (VIP 1 = its TV: the flash questions,
+   VIP 2 golden notes, VIP 3 the photo puzzles, VIP 4 the quiz facts, VIP 5 = your own room: your Wrapped), the Hall of Fame
+   on the dance floor (the top 3 as gold statues), the final leaderboard on the sitting area's TV, the lobby poster = the museum
+   guide and the fingerprint machine = the ticket machine (your Wrapped). Tap / click an exhibit = its card (Wrapped.exhibit in
+   page.js). The data: Wrapped.museum() (api/museum.js). The party people are visitors: they walk from exhibit to exhibit and
+   look (tripFor -> museumTrip). */
+const EXH = { list:[], stands:[], statues:null, data:null, st:[] };
+const exFont = "system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Sinhala', sans-serif";
+function exWrap(x, s, maxW){ const out = []; let line = ''; for(const w of String(s).split(' ')){ const t = line ? line + ' ' + w : w; if(x.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; } if(line) out.push(line); return out; }
+// one exhibit painting: a dark card with a gold rule, a big title and rows (each row [text, size, colour, weight])
+function exPaint(tex, icon, title, rows, foot){
+  const cv = tex.image, x = cv.getContext('2d'), w = cv.width, h = cv.height, g = x.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#24103A'); g.addColorStop(1, '#0B0710'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#FFC857'; x.lineWidth = Math.max(4, w/200); x.strokeRect(w*.02, w*.02, w*.96, h - w*.04);
+  const pad = w*.06; let y = h*.16; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.font = `900 ${Math.round(w*.058)}px ${exFont}`; x.fillStyle = '#FFC857'; x.fillText(`${icon} ${title}`, pad, y, w - pad*2);
+  x.fillStyle = '#FF3B4E'; x.fillRect(pad, y + w*.018, w*.22, Math.max(3, w/260)); y += w*.075;
+  for(const [s, size, col, b] of rows){ x.font = `${b || 600} ${Math.round(w*size)}px ${exFont}`; x.fillStyle = col || '#fff';
+    for(const l of exWrap(x, s, w - pad*2)){ if(y > h - w*.08) break; x.fillText(l, pad, y); y += w*size*1.3; } y += w*size*.25; }
+  if(foot){ x.font = `600 ${Math.round(w*.028)}px ${exFont}`; x.fillStyle = '#C9B7C4'; x.textAlign = 'center'; x.fillText(foot, w/2, h - w*.04, w - pad*2); }
+  tex.needsUpdate = true;
+}
+const TAP = 'Tap කරලා විස්තරේ බලන්න 👆';
+const PUZ_IMG = MUS ? ['assets/opt/puzzle-1.jpg', 'assets/opt/puzzle-2.jpg'].map(src=>{ const i = new Image(); i.src = src; return i; }) : [];
+function museumPaint(){
+  const d = EXH.data, wait = [[EXH.off ? '📡 මේවා live site එකේ පේනවා' : '⏳ Load වෙනවා…', .045, '#fff']];
+  const medal = i => ['🥇','🥈','🥉','4.','5.'][i];
+  for(const e of EXH.list){
+    if(e.id === 'gold') exPaint(e.tex, '🌟', 'GOLDEN NOTES', !d ? wait : d.golden.flatMap(g=>[[`${g.title.replace(/^🌟\s*/, '')}  ·  🔑 ${g.code || 'හැමෝටම වෙනස්'}`, .031, '#FFC857', 800],
+      [`විසඳුවේ ${g.solved}යි:  ${g.top.map((n, i)=>`${medal(i)} ${n}`).join('  ') || '–'}`, .027, '#fff']]), TAP);
+    if(e.id === 'puzzle'){   // the two photos side by side, who solved them under each
+      exPaint(e.tex, '🧩', 'PHOTO PUZZLES', [], TAP);
+      const x = e.tex.image.getContext('2d'), W = 1024;
+      (d ? d.puzzles : []).forEach((p, i)=>{ const x0 = 60 + i*472, im = PUZ_IMG[i];
+        if(im && im.complete && im.naturalWidth){ const h = 300, w = Math.min(430, h*im.naturalWidth/im.naturalHeight); x.drawImage(im, x0 + (430 - w)/2, 150, w, h); }
+        else if(im) im.onload = museumPaint;
+        x.textAlign = 'center'; x.fillStyle = '#FFC857'; x.font = `800 30px ${exFont}`; x.fillText(`හැදුවේ ${p.solved} දෙනයි`, x0 + 215, 490, 430);
+        x.fillStyle = '#fff'; x.font = `600 24px ${exFont}`; x.fillText(`මුලින්ම: ${p.first.join(', ') || '–'}`, x0 + 215, 530, 430); });
+      e.tex.needsUpdate = true; }
+    if(e.id === 'facts'){ const f = d && d.facts;
+      exPaint(e.tex, '📊', 'QUIZ FACTS', !f ? wait : [[`උත්තර ${f.answers}යි · ${f.pctRight}%ක් හරි`, .04, '#fff', 800],
+        ...(f.hardest ? [[`😵 අමාරුම එක: හරියට කළේ ${f.hardest.pct}%යි`, .032, '#FFC857', 700], [f.hardest.q, .028, '#E9D5FF']] : []),
+        ...(f.trap ? [[`🪤 "${f.trap.wrong}" කියලා ${f.trap.count} දෙනෙක් අහුවුණා`, .03, '#FF7A8A', 700]] : []),
+        ...(f.fastest ? [[`🚀 වේගෙන්ම: ${f.fastest.name}, තත්පර ${f.fastest.secs}`, .03, '#39FF88', 700]] : [])], TAP); }
+    if(e.id === 'me'){ const w = WR && WR.got() && WR.mine();   // only after BOSS's envelope was opened
+      exPaint(e.tex, '🪪', 'ඔයාගේ කාමරේ', w && w.name ? [[`${w.title.icon} ${w.title.name}`, .05, '#FFC857', 900], [`${w.name} · #${w.rank} / ${w.players}`, .04, '#fff', 800],
+        [`ලකුණු ${w.pts} · හරි ${w.right}/${w.answered}`, .034, '#39FF88', 700], ...(w.fastest ? [[`🚀 තත්පර ${w.fastest.secs}යි`, .032, '#fff']] : [])]
+        : [['ඔයාගේ Party Wrapped එක BOSS ළඟ ✉️', .042, '#fff', 800], ['VIP 1 එකට ගිහින් BOSS ට කතා කරන්න. Envelope එක ඇරියාම මෙතනත් පේනවා.', .032, '#E9D5FF']], w && w.name ? 'Tap = slides + share 📤' : TAP); }
+  }
+  // VIP 1's TV: the flash questions
+  if(tvT) exPaint(tvT, '⚡', 'FLASH ප්‍රශ්න 5', !d ? wait : d.flash.map(f=>[`${f.n}.  ${f.winners[0] ? '🥇 ' + f.winners[0] : 'කවුරුත් හරියට කළේ නෑ'}  ·  ${f.answered} දෙනෙක් ගැහුවා`, .036, f.winners[0] ? '#fff' : '#C9B7C4', 700]), TAP);
+  // the sitting area's TV: the final leaderboard
+  if(boardTV.tex) exPaint(boardTV.tex, '🏆', 'FINAL · IT BLAST 2026', !d ? wait : d.top.slice(0, 8).map(r=>[`${['🥇','🥈','🥉'][r.rank-1] || '#' + r.rank}  ${r.name}  ·  ${r.pts} pts`, .025, r.rank <= 3 ? '#FFC857' : '#fff', r.rank <= 3 ? 800 : 600]), 'Hall of Fame: dance floor එකේ 🏆');
+  // the lobby poster: the guide
+  if(POSTER.m) exPaint(POSTER.tex, '🎄', 'PARTY WRAPPED 2026', [['✉️ VIP 1 · BOSS: ඔයාගේ envelope එක', .042, '#FFC857', 800],
+    ['⚡ VIP 1 · Flash ප්‍රශ්න', .04], ['🌟 VIP 2 · Golden notes', .04], ['🧩 VIP 3 · Puzzles', .04], ['📊 VIP 4 · Quiz facts', .04], ['🪪 VIP 5 · ඔයාගේ කාමරේ', .04],
+    ['🏆 Dance floor · Hall of Fame', .04], ['📺 Sitting area · Final scores', .04]], 'IT Blast · 18 Dec 2026');
+}
+// a stand-up board: two legs, a gold frame, the painting on the front (facing -z when ry = PI)
+function exBoard(id, x, z, ry){
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const gold = mat(0xC79A3B, { metalness:.7, roughness:.35 }), dark = mat(0x14121A, { roughness:.5 });
+  [-.85, .85].forEach(s=>box(.07, 1.0, .07, dark, s, .5, 0, g));
+  box(1.98, 1.3, .07, gold, 0, 1.55, 0, g);
+  const tex = canvasTex(1024, 640, ()=>{}), m = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.175), new THREE.MeshBasicMaterial({ map:tex, toneMapped:false }));
+  m.position.set(0, 1.55, .04); g.add(m);
+  const nrm = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+  colliders.push({ x0:x - (Math.abs(nrm.z) > .5 ? 1 : .2), x1:x + (Math.abs(nrm.z) > .5 ? 1 : .2), z0:z - (Math.abs(nrm.z) > .5 ? .2 : 1), z1:z + (Math.abs(nrm.z) > .5 ? .2 : 1) });
+  const e = { id, m, tex, at:new THREE.Vector3(x, 1.55, z), nrm }; EXH.list.push(e); return e;
+}
+const goldStatue = new THREE.MeshStandardMaterial({ color:0xE8B04A, metalness:.75, roughness:.32, emissive:0x5A3500, emissiveIntensity:.55 });
+// a gold statue of a party person: their cartoon at once, their real model (High graphics) once the models are loaded (statueReal)
+function statueOf(c){
+  const b = makeBuddy(c.i, { ch:c.def }); buddies.splice(buddies.indexOf(b), 1); scene.remove(b.g);
+  pose(b, { hip:[0, 0], knee:[0, 0], arm:[-2.6, .15], out:[.25, .1], elbow:[.3, .2] });   // cartoon: one fist up
+  b.g.traverse(o=>{ if(o.isMesh){ o.material = goldStatue; o.castShadow = true; } });
+  const e = { c, b }; EXH.st.push(e); statueReal(e); return b.g;
+}
+async function statueReal(e){
+  if(e.real || !realKit || !REAL_MODELS.has(e.c.name)) return; e.real = true;
+  const gl = await realKit.load(e.c.name); if(!gl) return;
+  const m = gl.scene, g = e.b.g; prepReal(m); for(const ch of g.children) ch.visible = false; g.scale.set(1, 1, 1); g.add(m);
+  const real = realMixer(m, realKit.clips, restHip(m) / realKit.bossHip); realPlay({ real }, 'idle', 0); real.mix.update(.7);
+  m.traverse(o=>{ if(o.isMesh){ o.material = goldStatue; o.castShadow = true; } });
+}
+async function hallOfFame(){
+  const d = EXH.data; if(!d || EXH.statues || !d.top.length) return; EXH.statues = true;
+  const c = zb('dance').c, g = new THREE.Group(); g.position.set(c.x + .6, 0, c.z); scene.add(g);
+  const marble = mat(0xEDE6DA, { roughness:.35 }), top3 = d.top.slice(0, 3);
+  [[2, -1.6, .6], [1, 0, .95], [3, 1.6, .4]].forEach(([n, z, h])=>{
+    const r = top3[n - 1]; if(!r) return;
+    box(1.2, h, 1.4, marble, 0, h/2, z, g);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .34), new THREE.MeshBasicMaterial({ toneMapped:false, map:canvasTex(512, 160, (x, w, hh)=>{
+      x.fillStyle = '#1B0A18'; x.fillRect(0, 0, w, hh); x.strokeStyle = '#FFC857'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, hh - 8); x.textAlign = 'center';
+      x.fillStyle = '#FFC857'; x.font = `900 58px ${exFont}`; x.fillText(`${['','🥇','🥈','🥉'][n]} ${r.name}`, w/2, 76, w - 30); x.fillStyle = '#fff'; x.font = `700 38px ${exFont}`; x.fillText(`${r.pts} pts`, w/2, 128); }) }));
+    f.position.set(-.601, Math.max(.2, h - .2), z); f.rotation.y = -Math.PI/2; g.add(f);
+    const who = chars.find(ch=>nameLabel(ch.name) === r.name || ch.name === r.name);
+    if(who){ const s = statueOf(who); s.position.set(0, h, z); s.rotation.y = Math.PI/2; g.add(s); if(!EXH.data.lines){ who.lines = [...MUSEUM_LINES.statue, ...MUSEUM_LINES.hint]; who.lineAt = 0; } }
+    const wp = g.localToWorld(new THREE.Vector3(0, 0, z)); colliders.push({ x0:wp.x - .65, x1:wp.x + .65, z0:wp.z - .75, z1:wp.z + .75 });
+  });
+  EXH.list.push({ id:'fame', m:g, at:new THREE.Vector3(c.x + .6, 1.4, c.z), nrm:new THREE.Vector3(-1, 0, 0), group:true });
+  buildNav(); museumStands();
+}
+// spots to stand and look at each exhibit (free floor only)
+function museumStands(){
+  EXH.stands = [];
+  const free = (x, z) => !nav.solid[navIx(x) + navIz(z)*nav.nx];
+  for(const e of EXH.list){ if(e.id === 'me') continue;
+    const side = new THREE.Vector3(e.nrm.z, 0, -e.nrm.x);
+    for(const [f, s] of [[1.5, -.7], [1.6, .6], [2.2, 0], [2.1, -1.2], [2.0, 1.2]]){
+      const p = new THREE.Vector3(e.at.x + e.nrm.x*f + side.x*s, 0, e.at.z + e.nrm.z*f + side.z*s);
+      if(free(p.x, p.z)) EXH.stands.push({ pos:p, yaw:faceYaw(p, e.at), ex:e.id }); }
+  }
+}
+function museumTrip(c){
+  const s = pickOne(EXH.stands.filter(s=>!chars.some(o=>o !== c && o.dest && o.dest.pos === s.pos))); if(!s) return null;
+  return { pos:s.pos.clone().add(new THREE.Vector3(rnd(-.15, .15), 0, rnd(-.15, .15))), yaw:s.yaw, act:'look', dur:rnd(10, 22), where:'museum' };
+}
+function museum(){
+  if(!MUS) return;
+  const v = id => zb(id);
+  // VIP 2-5: a board by the front wall, facing into the room (VIP 2's door is in the middle of its front wall: the board goes right of it)
+  for(const [id, room, dx] of [['gold', 'vip2', 1.95], ['puzzle', 'vip3', .9], ['facts', 'vip4', .9], ['me', 'vip5', .6]]){ const z = v(room); exBoard(id, z.c.x + dx, z.c.z + z.sz/2 - .5, Math.PI); }
+  { const z = v('vip1'); EXH.list.push({ id:'flash', m:null, at:new THREE.Vector3(z.c.x + .4, 1.55, z.c.z - z.sz/2 + .5), nrm:new THREE.Vector3(0, 0, 1) }); }
+  if(boardTV.g) EXH.list.push({ id:'top', m:boardTV.g, at:boardTV.g.position.clone(), nrm:new THREE.Vector3(1, 0, 0), group:true });
+  if(TAB.m) TAB.m.parent.parent.visible = false;   // BOSS's tablet (the cheaters) stays a secret
+  buildNav(); museumStands();
+  // everybody is a visitor now (T-Aunty still brings tea: the museum café)
+  for(const c of chars){
+    if(c.def.does === 'tea') continue;
+    if(c.name === 'BOSS'){   // BOSS stands inside VIP 1's door with the envelopes (openTalk), a small ✉️ over his head
+      const z = zb('vip1'), pos = new THREE.Vector3(z.c.x + 1.3, 0, z.c.z + z.sz/2 - 1.3);
+      c.home = { pos, yaw:faceYaw(pos, new THREE.Vector3(z.c.x, 0, z.c.z + z.sz/2 + 1)), sit:false, desk:false, lie:false, y:0, act:'look' }; c.at = c.home;
+      c.b.g.position.copy(pos); c.b.g.rotation.y = c.home.yaw; c.state = 'home'; c.nextTrip = Infinity; c.goes = null; c.sitK = 0;
+      const d = document.createElement('div'); d.className = 'zlabel env-tag'; d.textContent = '✉️'; const o = new CSS2DObject(d); o.position.set(0, 2.25, 0); c.b.g.add(o);
+      continue; }
+    const s = EXH.stands[c.i % Math.max(1, EXH.stands.length)];
+    c.lines = (MUSEUM_LINES.noPin || []).includes(c.name) ? MUSEUM_LINES.forgot : MUSEUM_LINES.hint; c.lineAt = 0; c.museum = true; c.goes = null;   // a hint until their own lines come (ownLines)
+    c.lieK = c.sitK = 0; c.b.g.rotation.x = 0; c.mic && (c.mic.visible = false);
+    const seat = c.def.stay && c.home.sit && c.def.home === 'sitting';   // the sitting-area regulars rest on the sofas between exhibits
+    if(!seat){ c.home = { pos:s ? s.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 0, rnd(-.3, .3))) : c.home.pos, yaw:s ? s.yaw : c.home.yaw, sit:false, desk:false, lie:false, y:0, act:'look' }; c.at = c.home;
+      c.b.g.position.copy(c.home.pos); c.b.g.rotation.y = c.home.yaw; c.state = 'home'; }
+    c.nextTrip = rnd(4, 30);
+  }
+  museumPaint();
+  WR && WR.museum().then(d=>{ EXH.data = d; EXH.off = !d; museumPaint(); hallOfFame(); ownLines(d); });
+  WR && WR.onChange(()=>{ EXH.data = WR.data(); museumPaint(); hallOfFame(); });
+}
+// their own lines (api/_wrap.js linesOf: title, flash, golden notes, fastest answer, X2…): said one by one in turn, so a second talk
+// says something new; the top 3 have a statue line in them. No data (didn't play) = the generic visitor lines.
+function ownLines(d){
+  if(!d || !d.lines) return;
+  for(const c of chars){ if(!c.museum) continue; const L = d.lines[nameLabel(c.name)]; if(!L || !L.length) continue;
+    c.lines = L; c.lineAt = 0; }   // the top 3 have their statue line in it already
+}
+// tap / click: which exhibit (or the ticket machine) is under the ray, near enough
+function exhibitHit(){
+  if(!MUS || mode !== 'walk') return null;
+  for(const e of EXH.list){ const o = e.m || (e.id === 'flash' && tvMesh()); if(!o) continue; const h = ray.intersectObject(o, true)[0]; if(h && h.distance < 8) return e.id; }
+  if(POSTER.m){ const p = ray.intersectObject(POSTER.m, false)[0]; if(p && p.distance < 7) return 'guide'; }
+  return null;
+}
+let _tvMesh = null;
+const tvMesh = () => _tvMesh ||= (()=>{ let m = null; scene.traverse(o=>{ if(!m && o.isMesh && o.material && o.material.map === tvT) m = o; }); return m; })();
+
 buildColliders();
 afterParty();
+museum();
 if(Quiz) Quiz.ready.then(buildQuizMarkers);   // questions come from the API (or api/_quiz.js offline)
 player.pos.copy(START);
 setQuality(quality);
@@ -3917,7 +4094,7 @@ new IntersectionObserver(([e])=>{ mapVisible = window.mapOnScreen = e.isIntersec
 const DJ_AREA = (()=>{ const a = PLAN.find(p=>p.id==='dance'), d = PLAN.find(p=>p.id==='dj');
   return { x0:Math.min(a.x,d.x), x1:Math.max(a.x+a.w,d.x+d.w), y0:Math.min(a.y,d.y), y1:Math.max(a.y+a.h,d.y+d.h) }; })();
 function djFeed(){
-  if(!window.Music || AFTERP) return;   // the morning after: the DJ is asleep too
+  if(!window.Music || AFTERP || MUS) return;   // the morning after: the DJ is asleep too; the museum: no DJ
   let lv = 0;
   if(mapVisible && mode === 'walk' && startEl.classList.contains('hide')){
     const px = player.pos.x/K + PW/2, py = player.pos.z/K + PH/2;

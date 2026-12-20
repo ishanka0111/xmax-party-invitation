@@ -26,16 +26,15 @@ Owner: Sanjula (software engineer, .NET / Angular / Azure).
     computer), `people/blender/looks.ps1` rebuilds the changed people in Blender (see `people/blender/README.md`).
   - `api/`: the quiz API (Vercel serverless functions, plain Node, no npm packages) + `api/_quiz.js` = questions,
     answers and schedule (also loaded by the page in offline mode). `vercel.json` blocks direct downloads of `api/_*`.
-- Team split (one owner per file, to avoid merge conflicts): Anurudda = `people/characters.js` (characters, dialogs),
-  `api/_quiz.js` (quiz questions); Sanjula = `index.html`, `style.css`, `js/page.js` (the website); Ishanka =
-  `map/map.js`, `people/models/`, `people/blender/`, the API (3D map, models, putting Anurudda's ideas into the map).
+- Team (since 20 Dec only two: Anurudda is out): Sanjula = `index.html`, `style.css`, `js/page.js` (the website); Ishanka =
+  `map/map.js`, `people/` (characters, dialogs, models, Blender), `api/` (quiz, museum), the 3D map.
   Work on a branch, merge to main by PR. README.md has the run / deploy steps.
 - Images: pages use the optimized copies in `assets/opt/` (team-900/1600.jpg, faces/*.png at 320 px,
   squad/*.webp = full-body transparent cut-outs, trimmed, 760 px long side, sources in `assets/squad/`:
   champagne, sleepy, floor, chill = the Legends cards (champagne also toasts in the #join corner),
   elf-glasses + elf-shades = the Mic Tysons card).
   `assets/og.jpg` = 1200×630 link preview, `assets/icon-180.png` = home-screen icon. Originals stay as sources.
-- Repo: https://github.com/ishanka0111/xmax-party-invitation (main = live). Collaborators: Sanjula, Anurudda.
+- Repo: https://github.com/ishanka0111/xmax-party-invitation (main = live). Collaborator: Sanjula.
 - Hosting: Vercel, https://xmax-party-invitation.vercel.app/ (static files + `api/` functions, deploys main on every
   push, a preview URL per PR) with Upstash Redis for the quiz (setup in README.md). og:image / og:url use that URL.
   The old repo Sanjula39/xmax-party-invitation (and its GitHub Pages copy) is no longer the live site.
@@ -255,7 +254,40 @@ move them with the rooms. Each `type` has a builder in `builders` (vip, dining, 
 Camera presets are in `VIEWS`.
 To move or resize an area: edit its numbers in PLAN, then check ROUTES, SPOTS, PARTITION_GAPS and the hall decor block.
 
-## The morning after (19 Dec, the party is over)
+## Party Wrapped 2026 (20 Dec; "the museum" in the code, but the word is NEVER shown to guests: asked 20 Dec)
+- One switch: `MUSEUM` in `people/museum.js` (loaded after after-party.js; adds `html.museum`; `MUSEUM_LINES` = the hints / the
+  statue line). With it `AFTER_PARTY` is false. No quiz (`Quiz` null, `.quiz-part` hidden), `.museum-part` shown (the #wrapped section, nav link).
+  The intro title stays "SIHINA VILLA / PROUDLY PRESENTS".
+- API: `api/_wrap.js` (shared: `museum()`, `wrapped(pid)`; strong-flagged players are left out everywhere, the word for the cheat is never shown),
+  `/api/museum` (public, cached 5 min: top 10, the 5 flash questions + winners, golden notes + codes + top 3, puzzles, quiz facts),
+  `/api/wrapped?player=` (one player's own night, only for an id with a PIN owner). `api/login.js` gives no new PINs after the quiz closed
+  (`nopin`), so nobody can take a name now and read its Wrapped.
+- **The PIN is typed once, only at the fingerprint machine at the entrance** (as on the party day): `GATE` in map.js = `Quiz || WR`;
+  `Wrapped.needPin` / `Wrapped.pinAtDoor` (page.js). A browser that already has the name's id gets in at once. `nopin` or "PIN එක නෑ"
+  lets them in without one (localStorage `wr-pass`); a server error = `FP.pass`. No other PIN box anywhere (asked 20 Dec).
+- **The Wrapped comes from BOSS in an envelope** (asked 20 Dec): BOSS stands inside VIP 1's door (`museum()`, a ✉️ `.env-tag` over his head,
+  no trips); talking to him (`openTalk`) → his line → `Wrapped.envelope()`: a red envelope "To: <name>" with a gold seal, tap = it opens and
+  the slides come out (no id = an empty envelope). If you play as BOSS, T-Aunty brings it. After that (`wr-got`) VIP 5's board shows your
+  stats and tapping it opens the slides again. The page's #wrapped button only takes you into the map.
+- Slides (`slides` in page.js, modal `.wr`): rank, quiz %, speed, brag, extras, where the points came from, a title (Party Champion, Flash King,
+  Golden Hunter, X2 Gambler, Speed Runner, Night Owl…) → Share = a 1080 x 1350 picture (`navigator.share`, else download).
+- Map (`museum()`, `MUS`, `WR`, `EXH`): VIP 1 TV = the flash questions (`tvT`), stand-up boards (`exBoard`) in VIP 2 golden notes, VIP 3 puzzles
+  (with the two photos), VIP 4 quiz facts, VIP 5 your own night; the sitting-area TV = final top 8; the dance floor = Hall of Fame: gold statues
+  of the top 3 on marble blocks (`hallOfFame`, `statueOf`; real models on High via `statueReal` once `realKit` is there); the lobby poster =
+  the guide; BOSS's tablet hidden; no DJ set. Tap a board = its card (`exhibitHit`, `Wrapped.exhibit`). Everyone except BOSS and T-Aunty walks
+  from board to board (`museumStands`, `tripFor` → `museumTrip`, act `look`). Offline the boards say the data is on the live site.
+- **Their lines come from Redis** (asked 20 Dec): `/api/museum` has `lines` = { label: [...] }, made by `linesOf` in api/_wrap.js from each
+  player's own night (`stats`), 3 at most: their Wrapped title, the rank (top 10 only; statue line for the top 3) and the best thing of their
+  night (flash, golden note, quiz %, fastest answer, X2, puzzles). `ownLines` in map.js gives them to the characters, said one by one in
+  turn (`c.lineAt`). No generic lines any more (asked 20 Dec): anyone without lines (didn't play, or caught: left out in `loadAll`) says
+  `MUSEUM_LINES.hint`: three "too cool for the quiz" lines ("මට ඔය සෙල්ලම තේරෙන්නේ නෑ"…); the names in
+  `MUSEUM_LINES.noPin` (played, but forgot the PIN) say `MUSEUM_LINES.forgot` instead. Text only: no voices for these.
+- **Hand-written lines** (20 Dec): `lines` in tools/quiz-secret.json = { label: [...] } for the 26 players with a Wrapped, written from a
+  copy of the live data (`tools/redis-snapshot.ps1`: read-only, needs the Windows user variables `UPSTASH_REDIS_REST_URL` +
+  `UPSTASH_RO_TOKEN`, writes the gitignored tools/redis-snapshot.json; never the PINs or the cheat proof). Locked into api/_secret.js
+  like the questions (`SECRET.lines`); they win over `linesOf`. To change one: edit the json, run `tools/secret.ps1`, commit `_secret.js`.
+
+## The morning after (19 Dec, the party is over; replaced by the museum on 20 Dec)
 - One switch: `AFTER_PARTY` in `people/after-party.js` (who is where, and their lines). `true` = no quiz at all (`Quiz` is null in page.js,
   `.quiz-part` hidden in style.css, no PIN door, notes, golden notes, puzzle, newspaper, lobby poster, scores TV, BOSS's tablet);
   `false` = the party night with the quiz again. The API and the scores are untouched. (The hero / map copy in index.html was changed by hand.)

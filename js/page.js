@@ -163,7 +163,7 @@ document.getElementById('hype-btn').addEventListener('click',()=>{ confetti(); t
    Offline (no API, e.g. tools/serve.ps1 or file://): the page loads api/_quiz.js itself and keeps scores in
    this browser, so questions can be tested locally. Add ?quiz=preview to the URL to play every round now
    (preview answers are never stored on the leaderboard; on the live site it also needs &key=...). */
-const Quiz = typeof AFTER_PARTY !== 'undefined' && AFTER_PARTY ? null : (()=>{   // the party is over (people/after-party.js): no quiz at all, the map skips it too
+const Quiz = (typeof AFTER_PARTY !== 'undefined' && AFTER_PARTY) || (typeof MUSEUM !== 'undefined' && MUSEUM) ? null : (()=>{   // the party is over (people/after-party.js, people/museum.js): no quiz at all, the map skips it too
   const params = new URLSearchParams(location.search);
   let preview = params.get('quiz') === 'preview';   // online: the server decides (a wrong key plays normally)
   const askPreview = preview, pkey = params.get('key') || '';
@@ -700,6 +700,191 @@ const Board = (()=>{
   }
   return { refresh, last: () => last, onChange: f => listeners.push(f), host: HOST };
 })();
+
+/* ================= PARTY WRAPPED (20 Dec, after the party: people/museum.js) =================
+   Wrapped = your own night in a few story slides (rank, points, fastest answer, X2, flash, golden notes, a title) and an
+   image to share. The PIN is given once, at the fingerprint machine at the entrance (pinAtDoor, like the party day; no new PINs
+   any more: api/login.js); BOSS then hands the Wrapped over in an envelope (envelope, from map.js openTalk). Nobody types the PIN twice.
+   The museum's exhibits in the 3D map (map.js) read api/museum.js through Wrapped.museum() and open their cards here
+   (Wrapped.exhibit(id)). Works without the map too: the #wrapped section's button. */
+const Wrapped = typeof MUSEUM !== 'undefined' && MUSEUM ? (()=>{
+  const LABEL = { GayanC:'Gayan C', ChamodH:'Chamodh (hoda)', Aunty:'T-Aunty' }, label = n => LABEL[n] || n;
+  const NAMES = (typeof CHARACTERS !== 'undefined' ? CHARACTERS : []).filter(c=>c.guest !== false).map(c=>label(c.name)).sort((a, b)=>a.localeCompare(b));
+  const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+  const me = ls.get('quiz-player') || {};   // the party's quiz player: { id, name, ids:{ name:id } }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+  const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c=>({ '<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;' })[c]);
+  const get = async path => { const r = await fetch('api/' + path, { cache:'no-store' }); const j = await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error || r.status), { status:r.status }); return j; };
+  const listeners = [];
+  let mus = null, musP = null, mine = null;
+
+  // the modal (its own, the quiz's is gone)
+  const modal = el('div', 'wr'); modal.hidden = true; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+  const card = el('div', 'wr-card'); modal.append(card); document.body.append(modal);
+  const close = () => { modal.hidden = true; card.replaceChildren(); document.body.classList.remove('wr-open'); };
+  const show = () => { modal.hidden = false; document.body.classList.add('wr-open'); if(document.fullscreenElement && !document.fullscreenElement.contains(modal)) document.fullscreenElement.append(modal); };
+  modal.addEventListener('click', e=>{ if(e.target === modal) close(); });
+  addEventListener('keydown', e=>{ if(!modal.hidden && e.key === 'Escape'){ e.stopPropagation(); close(); } }, true);
+  const xBtn = () => { const b = el('button', 'wr-x', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Close'); b.onclick = close; return b; };
+  ['keydown', 'keyup', 'pointerdown'].forEach(ev=>modal.addEventListener(ev, e=>e.stopPropagation()));   // keys typed here must not walk in the map
+
+  function museum(){
+    if(mus) return Promise.resolve(mus);
+    return musP ||= get('museum').then(d=>{ mus = d; listeners.forEach(f=>f()); return d; }).catch(()=>{ musP = null; return null; });
+  }
+  // your Wrapped with the id this browser already has for the name, else null (then the PIN is asked)
+  async function load(name){
+    const id = idFor(name); if(!id) return null;
+    try { mine = await get('wrapped?player=' + encodeURIComponent(id)); listeners.forEach(f=>f()); return mine; } catch(e){ return e.status === 404 ? { none:true } : null; }
+  }
+  const mapName = () => { const m = ls.get('map-me-v1'); return m && m.name ? label(m.name) : ''; };
+
+  const idFor = name => name && (me.ids && me.ids[name] || (me.name === name ? me.id : null));
+  const passKey = 'wr-pass', passed = name => (ls.get(passKey) || []).includes(name);   // let in at the door without a PIN (none made at the party / skipped)
+  // the fingerprint machine at the entrance (map.js fpOpen): the PIN once per browser, like on the party day. Never asked anywhere else.
+  const needPin = () => !!mus && !!mapName() && !idFor(mapName()) && !passed(mapName());
+  function pass(name){ ls.set(passKey, [...new Set([...(ls.get(passKey) || []), name])]); }
+  const pinAtDoor = () => new Promise(async done=>{
+    await museum(); const name = mapName(); if(!needPin()) return done('ok');
+    card.replaceChildren(xBtn()); card.className = 'wr-card wr-login';
+    card.append(el('div', 'wr-eye', '🔒 Sihina Villa · Entrance'), el('h3', null, `Hi ${name}! 👋`), el('p', 'wr-sub', 'Party එකේදී දාපු PIN එක ගහලා ඇතුලට එන්න. (එක පාරයි.)'));
+    const pin = el('input', 'wr-in wr-pin'); pin.type = 'password'; pin.inputMode = 'numeric'; pin.maxLength = 4; pin.placeholder = 'PIN • • • •'; pin.autocomplete = 'off';
+    const go = el('button', 'cta', 'ඇතුලට →'), out = el('p', 'wr-msg'), skip = el('button', 'wr-skip', 'PIN එක නෑ / අමතකයි → ඇතුලට යන්න'); out.setAttribute('role', 'status'); go.type = skip.type = 'button';
+    card.append(pin, go, out, skip); show(); pin.focus();
+    let fin = false; const end = r => { if(fin) return; fin = true; mo.disconnect(); close(); done(r); };
+    const mo = new MutationObserver(()=>{ if(modal.hidden) end('closed'); }); mo.observe(modal, { attributes:true, attributeFilter:['hidden'] });
+    skip.onclick = () => { pass(name); toast('Envelope එක නම් නෑ 😅 Party එක බලන්න!'); end('ok'); };
+    const send = async () => {
+      const p = pin.value.replace(/\D/g, ''); if(p.length !== 4) return pin.focus();
+      go.disabled = true; out.textContent = '⏳ …';
+      try {
+        const r = await fetch('api/login', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ name, pin:p, player:me.id || '' }) }), j = await r.json().catch(()=>({}));
+        if(r.status >= 500 || (!r.ok && !j.error)) return end('fail');
+        if(!r.ok) throw new Error(j.error);
+        me.ids = { ...(me.ids || {}), [j.name || name]:j.player }; me.id = j.player; me.name = j.name || name; ls.set('quiz-player', me);
+        load(me.name); toast('✅ ' + name + ', ඇතුලට එන්න!'); end('ok');
+      } catch(e){ go.disabled = false; pin.value = '';
+        if(e.message === 'nopin'){ pass(name); toast('Party එකේදී PIN එකක් හැදුවේ නෑ. ඇතුලට එන්න!'); return end('ok'); }
+        out.textContent = e.message === 'pin' ? '❌ PIN එක වැරදියි. ආයෙ try කරන්න.' : e.message === 'tries' ? '⏳ වැරදි වැඩියි. විනාඩි 10කින් ආයෙ try කරන්න.' : '📡 Server එකට යන්න බැරි වුණා.'; }
+    };
+    go.onclick = send; pin.onkeydown = e=>{ if(e.key === 'Enter') send(); };
+  });
+  // BOSS hands you the envelope (map.js openTalk): tap it, it opens, the slides come out. No id here (no PIN given) = an empty one.
+  async function envelope(){
+    const name = mapName() || me.name; card.className = 'wr-card wr-env-card'; card.replaceChildren(xBtn());
+    const env = el('button', 'wr-env'); env.type = 'button';
+    env.innerHTML = `<span class="wr-env-back"></span><span class="wr-env-letter"><b>Party Wrapped</b><i>2026</i></span><span class="wr-env-front"><em>To: ${esc(name || 'You')}</em><small>From: BOSS · IT Blast</small></span><span class="wr-env-flap"></span><span class="wr-env-seal">IT</span>`;
+    card.append(el('div', 'wr-eye', '✉️ BOSS ගෙන් ඔයාට'), env, el('p', 'wr-sub wr-c', 'Envelope එක tap කරලා අරින්න'));
+    show(); env.focus();
+    const w = idFor(name) ? (mine && mine.name === name ? mine : await load(name)) : null;
+    env.onclick = () => { if(env.classList.contains('open')) return; env.classList.add('open');
+      setTimeout(()=>{ if(w && !w.none){ ls.set('wr-got', name); listeners.forEach(f=>f()); slides(w); }
+        else { card.replaceChildren(xBtn(), el('div', 'wr-eye', '✉️ …'), el('h3', null, 'හිස් envelope එකක් 😅'),
+          el('p', 'wr-sub', idFor(name) ? 'ඔයාගේ නමට quiz එකේ ලකුණු නෑ. ලබන අවුරුද්දේ සෙල්ලම් කරන්න!' : 'දොරේ fingerprint එකට PIN එක නොදුන්න නිසා BOSS ට ඔයාව හොයාගන්න බැරි වුණා.')); } }, 1100); };
+  }
+  const hasTicket = () => !!idFor(mapName());
+  // the slides again (VIP 5's board), once BOSS gave you the envelope
+  async function open(){
+    const name = mapName() || me.name;
+    if(!idFor(name) || ls.get('wr-got') !== name) return exhibit('ask');
+    card.replaceChildren(xBtn(), el('p', 'wr-sub', '⏳ …')); card.className = 'wr-card'; show();
+    const w = await load(name); if(!w || w.none) return close(); slides(w);
+  }
+  const pts = n => Number(n || 0).toLocaleString('en-US');
+  const time = t => t ? new Date(t).toLocaleString('en-GB', { timeZone:'Asia/Colombo', weekday:'short', hour:'numeric', minute:'2-digit', hour12:true }) : '–';
+  function deck(w){
+    const flashWon = w.flash.filter(f=>f.pts), goldWon = w.gold;
+    const by = [['🧠 Quiz', w.by.quiz], ['⚡ Flash', w.by.flash], ['🌟 Golden', w.by.gold], ['🧩 Puzzle', w.by.puzzle]].filter(x=>x[1] > 0), max = Math.max(1, ...by.map(x=>x[1]));
+    return [
+      ['#5A0E1E', `<p class="wr-k">IT Blast · 2026</p><h2>${esc(w.name)}, ඔයාගේ <em>Party Wrapped</em> 🎁</h2><p>දෙසැම්බර් 17-18. ප්‍රශ්න, flash, රන් කොල… ඔයා කරපු දේවල් ඔක්කොම මෙන්න.</p>`],
+      ['#3B1470', `<p class="wr-k">අවසාන rank එක</p><div class="wr-big">#${w.rank}</div><p>${w.players} දෙනෙක් අතරින්. ලකුණු <b>${pts(w.pts)}</b>.</p><p class="wr-hi">${w.rank === 1 ? '👑 උඹ තමයි champion!' : `ඔයා ${w.beat}% කට්ටියව පැන්නා 💪`}</p>`],
+      ['#0E4A5A', `<p class="wr-k">Quiz එක</p><div class="wr-big">${w.right}<small>/${w.answered}</small></div><p>හරි උත්තර. ඒ කියන්නේ <b>${w.pct}%</b>. සෙට් එකේ සාමාන්‍යය ${w.avgPct}%.</p><p class="wr-hi">${w.pct >= w.avgPct ? '🧠 සාමාන්‍යයට වඩා උඩින්!' : '😅 ඊළඟ පාර ඔෆිස් එකේ අයට තව ටිකක් කන් දෙන්න.'}</p>`],
+      ['#4A3A0A', `<p class="wr-k">වේගය</p>${w.fastest ? `<div class="wr-big">${w.fastest.secs}<small>s</small></div><p>වේගෙන්ම දුන්න හරි උත්තරේ:<br><i>${esc(w.fastest.q)}</i></p>` : '<p>තාම වේග record එකක් නෑ.</p>'}${w.slowest ? `<p class="wr-hi">🐢 වැඩිම වෙලාව: තත්පර ${w.slowest.secs} (${esc(w.slowest.q)})</p>` : ''}${w.bonus ? `<p>⚡ Speed bonus: +${pts(w.bonus)}</p>` : ''}`],
+      ...(w.brag ? [['#0E5A3A', `<p class="wr-k">Big brain moment</p><div class="wr-big">${w.brag.pct}<small>%</small></div><p>හරියට කළේ ඒ ගානයි. ඔයා ඒ අය අතරේ:</p><p class="wr-hi"><i>${esc(w.brag.q)}</i></p>`]] : []),
+      ['#5A0E4A', `<p class="wr-k">අමතර ලකුණු</p><ul class="wr-list">
+        <li>🎲 X2 bets: <b>${w.x2.bets}</b>${w.x2.bets ? `, දිනුවේ ${w.x2.won}යි` : ''}</li>
+        <li>⚡ Flash: ${flashWon.length ? flashWon.map(f=>`#${f.rank} (+${f.pts})`).join(', ') : w.flash.length ? `${w.flash.length}කට උත්තර දුන්නා, ලකුණු නෑ 😬` : 'අල්ලගන්න බැරි වුණා'}</li>
+        <li>🌟 Golden notes: ${goldWon.length ? goldWon.map(g=>`${g.id.toUpperCase()} #${g.rank} (+${g.pts})`).join(', ') : 'එකක්වත් නෑ'}</li>
+        <li>🧩 Puzzles: <b>${w.puzzles}</b>/2</li></ul>`],
+      ['#1A2A5A', `<p class="wr-k">ලකුණු ආවේ කොහෙන්ද</p><div class="wr-bars">${by.map(([k, v])=>`<div><span>${k}</span><i style="width:${Math.max(6, v/max*100)}%"></i><b>${pts(v)}</b></div>`).join('') || '<p>–</p>'}</div>
+        <p class="wr-hi">🕐 පළවෙනි උත්තරේ ${time(w.first)} · අන්තිම එක ${time(w.last)}</p>`],
+      ['#5A0E1E', `<p class="wr-k">ඔයාගේ 2026 title එක</p><div class="wr-ico">${w.title.icon}</div><h2>${esc(w.title.name)}</h2><p>${esc(w.title.text)}</p>`, true],
+    ];
+  }
+  function slides(w){
+    const D = deck(w); let i = 0;
+    card.className = 'wr-card wr-story';
+    const bars = el('div', 'wr-bars-top'), body = el('div', 'wr-body'), nav = el('div', 'wr-nav');
+    const prev = el('button', 'ghost', '←'), next = el('button', 'cta', 'ඊළඟ →'); prev.type = next.type = 'button';
+    D.forEach(()=>bars.append(el('i')));
+    nav.append(prev, next); card.replaceChildren(xBtn(), bars, body, nav);
+    const draw = () => {
+      const [bg, html, end] = D[i]; card.style.setProperty('--wr-bg', bg); body.innerHTML = html; body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
+      [...bars.children].forEach((b, k)=>b.className = k < i ? 'done' : k === i ? 'on' : '');
+      prev.style.visibility = i === 0 ? 'hidden' : ''; next.textContent = end ? '📤 Share' : 'ඊළඟ →';
+      if(end) window.confetti && confetti(140);
+    };
+    prev.onclick = ()=>{ if(i > 0){ i--; draw(); } };
+    next.onclick = ()=>{ if(D[i][2]) return share(w); i++; draw(); };
+    body.onclick = e=>{ if(e.target.closest('button')) return; const r = body.getBoundingClientRect(); if(e.clientX < r.left + r.width/3){ if(i > 0){ i--; draw(); } } else if(!D[i][2]){ i++; draw(); } };
+    draw(); show();
+  }
+  // the picture to share (WhatsApp…): 1080 x 1350
+  function picture(w){
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'), F = "system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Sinhala', sans-serif";
+    const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#3B1470'); g.addColorStop(.55, '#5A0E1E'); g.addColorStop(1, '#0B0710'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+    x.strokeStyle = '#FFC857'; x.lineWidth = 6; x.strokeRect(40, 40, 1000, 1270);
+    const t = (s, y, size, col = '#fff', b = '800') => { x.font = `${b} ${size}px ${F}`; x.fillStyle = col; x.textAlign = 'center'; x.fillText(s, 540, y, 940); };
+    t('IT BLAST · PARTY WRAPPED 2026', 130, 40, '#FFC857', '900'); t(w.name, 250, 96); t(w.title.icon, 420, 150, '#fff', '400'); t(w.title.name, 520, 76, '#FFC857', '900');
+    const stat = (k, v, cx, cy) => { x.textAlign = 'center'; x.font = `900 92px ${F}`; x.fillStyle = '#fff'; x.fillText(v, cx, cy); x.font = `600 34px ${F}`; x.fillStyle = '#E9D5FF'; x.fillText(k, cx, cy + 52); };
+    stat('Rank', `#${w.rank}`, 300, 700); stat('Points', pts(w.pts), 780, 700); stat('Right', `${w.right}/${w.answered}`, 300, 920); stat('Fastest', w.fastest ? w.fastest.secs + 's' : '–', 780, 920);
+    t(`${w.players} දෙනෙක් අතරින් #${w.rank} · ${w.beat}% කට්ටියව පැන්නා`, 1100, 38, '#fff', '600');
+    t(location.host || 'xmax-party-invitation.vercel.app', 1240, 30, '#C9B7C4', '600');
+    return c;
+  }
+  async function share(w){
+    const c = picture(w), blob = await new Promise(r=>c.toBlob(r, 'image/png')), file = new File([blob], 'party-wrapped-2026.png', { type:'image/png' });
+    try { if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:'My Party Wrapped 2026' }); return; } } catch(e){ if(e.name === 'AbortError') return; }
+    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000); toast('📥 Picture එක download වුණා');
+  }
+
+  // the museum's exhibits, as cards (tap an exhibit in the 3D map)
+  const ROOMS = [['✉️', 'VIP 1 · BOSS', 'ඔයාගේ Party Wrapped envelope එක'], ['⚡', 'VIP 1', 'Flash ප්‍රශ්න 5'], ['🌟', 'VIP 2', 'Golden notes 3'], ['🧩', 'VIP 3', 'Photo puzzles'],
+    ['📊', 'VIP 4', 'Quiz facts'], ['🪪', 'VIP 5', 'ඔයාගේ කාමරේ'], ['🏆', 'Dance floor', 'Hall of Fame'], ['📺', 'Sitting area', 'අවසාන leaderboard එක']];
+  async function exhibit(id){
+    if(id === 'me') return open();
+    if(id === 'ask'){ card.className = 'wr-card wr-ex'; card.replaceChildren(xBtn(), el('div', 'wr-eye', '🪪 VIP 5'), el('h3', null, 'ඔයාගේ Party Wrapped එක'),
+      el('p', 'wr-sub', hasTicket() ? 'Envelope එක BOSS ළඟ ✉️ VIP 1 එකට ගිහින් BOSS ට කතා කරන්න.' : 'Envelope එක BOSS ළඟ ✉️ ඒත් ඒකට දොරේ fingerprint එකට PIN එක දීලා එන්න ඕන.')); show(); return; }
+    card.className = 'wr-card wr-ex'; card.replaceChildren(xBtn(), el('p', 'wr-sub', '⏳ …')); show();
+    const d = id === 'guide' ? {} : await museum();
+    if(!d){ card.replaceChildren(xBtn(), el('h3', null, '📡 Load වුණේ නෑ'), el('p', 'wr-sub', 'Internet එක check කරලා ආයෙ try කරන්න.')); return; }
+    const h = [];
+    if(id === 'guide'){ h.push('<div class="wr-eye">🎄 IT Blast 2026</div><h3>Party Wrapped 2026</h3><p class="wr-sub">Party එකේ මතක. කාමරෙන් කාමරේ ඇවිදලා බලන්න, board එකක් tap කළාම විස්තරේ එනවා.</p>',
+      '<ul class="wr-rows">' + ROOMS.map(([i, r, t])=>`<li><span>${i}</span><b>${r}</b><em>${t}</em></li>`).join('') + '</ul>'); }
+    if(id === 'top'){ h.push('<div class="wr-eye">📺 Sitting area</div><h3>අවසාන leaderboard එක</h3>', '<ol class="wr-rows">' + d.top.map(r=>`<li><span>${['🥇','🥈','🥉'][r.rank-1] || '#' + r.rank}</span><b>${esc(r.name)}</b><em>${pts(r.pts)}</em></li>`).join('') + '</ol>', `<p class="wr-sub">${d.players} දෙනෙක් සෙල්ලම් කළා.</p>`); }
+    if(id === 'fame'){ h.push('<div class="wr-eye">🏆 Dance floor</div><h3>Hall of Fame</h3>', d.top.slice(0, 3).map(r=>`<div class="wr-fame"><span>${['🥇','🥈','🥉'][r.rank-1]}</span><b>${esc(r.name)}</b><em>${pts(r.pts)} pts</em></div>`).join('')); }
+    if(id === 'flash'){ h.push('<div class="wr-eye">⚡ VIP 1</div><h3>Flash ප්‍රශ්න 5</h3><p class="wr-sub">රෑ 8:00 ඉඳන් විනාඩි 2න් 2ට. තත්පර 10යි, මුල් 5 දෙනාට විතරයි ලකුණු.</p>',
+      ...d.flash.map(f=>`<div class="wr-q"><b>${f.n}. ${esc(f.q)}</b><p>✅ ${esc(f.options[f.answer])}</p><small>${f.answered} දෙනෙක් උත්තර දුන්නා · ${f.winners.length ? f.winners.map((n, i)=>`${['🥇','🥈','🥉','4.','5.'][i]} ${esc(n)}`).join('  ') : 'කවුරුත් හරියට කළේ නෑ'}</small></div>`)); }
+    if(id === 'gold'){ h.push('<div class="wr-eye">🌟 VIP 2</div><h3>Golden notes 3</h3>',
+      ...d.golden.map(g=>`<div class="wr-q gold"><b>${esc(g.title)}</b>${(g.text || []).map(t=>`<p>${esc(t)}</p>`).join('')}<p>🔑 Code: <b>${g.code ? esc(g.code) : 'හැමෝටම වෙනස් (පත්තරේ, DJ board, T-Aunty)'}</b></p><small>${g.solved} දෙනෙක් විසඳුවා · ${g.top.map((n, i)=>`${['🥇','🥈','🥉'][i]} ${esc(n)} (+${g.pts[i]})`).join('  ') || 'කවුරුත් නෑ'}</small></div>`)); }
+    if(id === 'puzzle'){ h.push('<div class="wr-eye">🧩 VIP 3</div><h3>Photo puzzles</h3>',
+      ...d.puzzles.map((p, i)=>`<div class="wr-q"><img src="${esc(p.img)}" alt="Puzzle ${i+1}" loading="lazy"><small>${p.solved} දෙනෙක් හැදුවා · මුලින්ම: ${p.first.map(esc).join(', ') || '–'}</small></div>`)); }
+    if(id === 'facts'){ const f = d.facts;
+      h.push('<div class="wr-eye">📊 VIP 4</div><h3>Quiz facts</h3><ul class="wr-facts">',
+        `<li><b>${pts(f.answers)}</b> උත්තර, ${f.pctRight}%ක් හරි</li>`,
+        f.hardest ? `<li>😵 අමාරුම ප්‍රශ්නේ: <i>${esc(f.hardest.q)}</i> · හරියට කළේ ${f.hardest.pct}%යි (උත්තරේ: ${esc(f.hardest.answer)})</li>` : '',
+        f.easiest ? `<li>😎 ලේසිම එක: <i>${esc(f.easiest.q)}</i> · ${f.easiest.pct}%</li>` : '',
+        f.trap ? `<li>🪤 වැඩිම දෙනෙක් අහුවුණ වැරදි උත්තරේ: "${esc(f.trap.wrong)}" (${f.trap.count} දෙනෙක්) · <i>${esc(f.trap.q)}</i></li>` : '',
+        f.fastest ? `<li>🚀 වේගෙන්ම: ${esc(f.fastest.name)}, තත්පර ${f.fastest.secs}යි</li>` : '',
+        f.early ? `<li>🐓 මුලින්ම ආවේ: ${esc(f.early.name)} (${time(f.early.at)})</li>` : '',
+        f.owl ? `<li>🦉 අන්තිමට ගැහුවේ: ${esc(f.owl.name)} (${time(f.owl.at)})</li>` : '',
+        `<li>🎲 X2 bets ${f.x2}යි, දිනුවේ ${f.x2won}යි</li></ul>`); }
+    card.replaceChildren(xBtn()); const b = el('div', 'wr-ex-body'); b.innerHTML = h.join(''); card.append(b);
+  }
+  // a box on the #wrapped section: open, and the button for anyone with a name on the map's start card
+  museum(); if(me.id && me.name) load(me.name);   // VIP 5's board shows your own night if this browser played
+  return { open, exhibit, museum, envelope, needPin, pinAtDoor, hasTicket, got: () => ls.get('wr-got') === mapName(), mine: () => mine, data: () => mus, onChange: f => listeners.push(f), close, isOpen: () => !modal.hidden };
+})() : null;
 
 /* ================= CHRISTMAS MUSIC =================
    Public-domain carols played live with the Web Audio API: music-box melody, soft chord pad, bass,
