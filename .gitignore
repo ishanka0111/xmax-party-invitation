@@ -6,3 +6,7 @@ tools/quiz-secret.json
 tools/quiz-draft.md
 # a copy of the live quiz data (tools/redis-snapshot.ps1): people's scores, never commit
 tools/redis-snapshot.json
+# the full copy of the database (tools/redis-backup.ps1): PIN hashes and more, never commit
+tools/redis-backup.json
+# the April plan (the story stays a secret: the repo is public)
+tools/avurudu-plan.md

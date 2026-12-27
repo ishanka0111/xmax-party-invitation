@@ -1,5 +1,6 @@
 {
   "redirects": [
+    { "source": "/((?!closed\\.html$).*)", "has": [{ "type": "host", "value": "xmax-party-invitation.vercel.app" }], "destination": "/closed.html", "permanent": false },
     { "source": "/api/_:file*", "destination": "/", "permanent": false },
     { "source": "/people/blender/:file*", "destination": "/", "permanent": false },
     { "source": "/CLAUDE.md", "destination": "/", "permanent": false },

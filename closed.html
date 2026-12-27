@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sihina Villa: වහලා</title>
+<meta name="description" content="Party එක ඉවරයි. ලයිට් නිවලා, දොර වහලා.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08060C">
+<meta property="og:title" content="Sihina Villa: වහලා 🔒">
+<meta property="og:description" content="Party එක ඉවරයි. ලයිට් නිවලා, දොර වහලා.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔒%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Geist:wght@400;600&family=Noto+Sans+Sinhala:wght@400;600&display=swap" rel="stylesheet">
+<!-- the page guests see while the site is closed (switch: the first redirect in vercel.json). Needs no other file of the site. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100svh;background:#08060C;color:#B9B1C6;font:400 1rem/1.6 Geist,'Noto Sans Sinhala',sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3.5vh,34px);padding:24px 16px;text-align:center;overflow-x:hidden}
+.neon{font:800 clamp(1.7rem,7.2vw,3.6rem)/1.05 Unbounded,sans-serif;color:#2B2233;letter-spacing:.01em}
+.neon .on{color:#FF3B4E;text-shadow:0 0 18px rgba(255,59,78,.55);animation:buzz 5.5s infinite}
+@keyframes buzz{0%,38%,42%,46%,71%,75%,100%{opacity:1}40%,44%,73%{opacity:.18}}
+.door{position:relative;container-type:inline-size;width:min(250px,60vw,38vh);aspect-ratio:5/6;border:8px solid #1D1824;border-bottom-width:4px;border-radius:4px;padding:0;
+  background:#0E0B14;cursor:pointer;display:grid;grid-template-columns:1fr 1fr;gap:5px;-webkit-tap-highlight-color:transparent;transition:box-shadow .15s}
+.door:focus-visible{outline:3px solid #FFC857;outline-offset:6px}
+.leaf{position:relative;background:linear-gradient(#17131E 0 38%,#221C2B 38% 60%,#17131E 60%);transition:background .12s}
+.leaf::after{content:"";position:absolute;top:43%;height:15%;width:5px;border-radius:3px;background:#51475E}
+.leaf:first-child::after{right:7px}.leaf:nth-child(2)::after{left:7px}
+.sign{position:absolute;left:50%;top:13%;width:62%;margin-left:-31%;transform-origin:50% -26px;transform:rotate(-4deg);
+  background:#EFE6D2;color:#1B1420;border-radius:5px;padding:.5em .2em;font:800 7.6cqw/1.2 Unbounded,sans-serif}
+.sign::before{content:"";position:absolute;left:22%;right:22%;bottom:100%;height:24px;background:
+  linear-gradient(to bottom right,transparent 48%,#6B6078 48% 52%,transparent 52%) left/50% 100% no-repeat,
+  linear-gradient(to bottom left,transparent 48%,#6B6078 48% 52%,transparent 52%) right/50% 100% no-repeat}
+.knock .sign{animation:swing .9s ease-out}
+@keyframes swing{0%{transform:rotate(-4deg)}20%{transform:rotate(9deg)}45%{transform:rotate(-10deg)}70%{transform:rotate(2deg)}100%{transform:rotate(-4deg)}}
+.lit{box-shadow:0 0 70px rgba(255,200,87,.28)}
+.lit .leaf{background:linear-gradient(#E0A94A 0 38%,#F6D58E 38% 60%,#D2963A 60%)}
+.say{min-height:3.3em;max-width:30em;color:#EDE7F5;font-size:1.06rem;display:grid;place-items:center}
+.twig{position:absolute;top:0;right:0;width:clamp(150px,22vw,300px);transform-origin:100% 0;animation:sway 7s ease-in-out infinite;pointer-events:none}
+@keyframes sway{50%{transform:rotate(1.6deg)}}
+h1,.door,.say,.foot{position:relative}
+.foot{font-size:.88rem;color:#8D849B}
+@media (prefers-reduced-motion:reduce){.neon .on,.knock .sign,.twig{animation:none}}
+</style>
+</head>
+<body>
+<svg class="twig" viewBox="0 0 320 210" aria-hidden="true"><path d="M330 8C262 22 214 40 170 74S92 128 46 142M206 50C196 84 178 112 150 136M258 24C244 62 246 86 232 112" fill="none" stroke="#4B3A34" stroke-width="5" stroke-linecap="round"/><g transform="translate(44 142) rotate(-70) scale(1.05)"><path d="M0 0C4 -10 2 -24 -3 -32C-8 -22 -6 -8 0 0Z" transform="rotate(-62)" fill="#B3202F"/><path d="M0 0C5 -10 3 -24 -1 -32C-7 -22 -6 -8 0 0Z" transform="rotate(-34)" fill="#D42E3C"/><path d="M0 0C6 -10 4 -24 1 -32C-6 -22 -6 -8 0 0Z" transform="rotate(-8)" fill="#F0444B"/><path d="M0 0C7 -10 5 -24 3 -32C-5 -22 -6 -8 0 0Z" transform="rotate(18)" fill="#D42E3C"/><path d="M0 0C8 -10 6 -24 5 -32C-4 -22 -6 -8 0 0Z" transform="rotate(44)" fill="#B3202F"/><path d="M-5 2Q0 -7 5 2Z" fill="#4A2A22"/></g><g transform="translate(96 118) rotate(-35) scale(0.85)"><path d="M0 0C4 -10 2 -24 -3 -32C-8 -22 -6 -8 0 0Z" transform="rotate(-62)" fill="#B3202F"/><path d="M0 0C5 -10 3 -24 -1 -32C-7 -22 -6 -8 0 0Z" transform="rotate(-34)" fill="#D42E3C"/><path d="M0 0C6 -10 4 -24 1 -32C-6 -22 -6 -8 0 0Z" transform="rotate(-8)" fill="#F0444B"/><path d="M0 0C7 -10 5 -24 3 -32C-5 -22 -6 -8 0 0Z" transform="rotate(18)" fill="#D42E3C"/><path d="M0 0C8 -10 6 -24 5 -32C-4 -22 -6 -8 0 0Z" transform="rotate(44)" fill="#B3202F"/><path d="M-5 2Q0 -7 5 2Z" fill="#4A2A22"/></g><g transform="translate(150 138) rotate(-155) scale(1)"><path d="M0 0C4 -10 2 -24 -3 -32C-8 -22 -6 -8 0 0Z" transform="rotate(-62)" fill="#B3202F"/><path d="M0 0C5 -10 3 -24 -1 -32C-7 -22 -6 -8 0 0Z" transform="rotate(-34)" fill="#D42E3C"/><path d="M0 0C6 -10 4 -24 1 -32C-6 -22 -6 -8 0 0Z" transform="rotate(-8)" fill="#F0444B"/><path d="M0 0C7 -10 5 -24 3 -32C-5 -22 -6 -8 0 0Z" transform="rotate(18)" fill="#D42E3C"/><path d="M0 0C8 -10 6 -24 5 -32C-4 -22 -6 -8 0 0Z" transform="rotate(44)" fill="#B3202F"/><path d="M-5 2Q0 -7 5 2Z" fill="#4A2A22"/></g><g transform="translate(172 72) rotate(-20) scale(0.8)"><path d="M0 0C4 -10 2 -24 -3 -32C-8 -22 -6 -8 0 0Z" transform="rotate(-62)" fill="#B3202F"/><path d="M0 0C5 -10 3 -24 -1 -32C-7 -22 -6 -8 0 0Z" transform="rotate(-34)" fill="#D42E3C"/><path d="M0 0C6 -10 4 -24 1 -32C-6 -22 -6 -8 0 0Z" transform="rotate(-8)" fill="#F0444B"/><path d="M0 0C7 -10 5 -24 3 -32C-5 -22 -6 -8 0 0Z" transform="rotate(18)" fill="#D42E3C"/><path d="M0 0C8 -10 6 -24 5 -32C-4 -22 -6 -8 0 0Z" transform="rotate(44)" fill="#B3202F"/><path d="M-5 2Q0 -7 5 2Z" fill="#4A2A22"/></g><g transform="translate(232 114) rotate(-175) scale(0.95)"><path d="M0 0C4 -10 2 -24 -3 -32C-8 -22 -6 -8 0 0Z" transform="rotate(-62)" fill="#B3202F"/><path d="M0 0C5 -10 3 -24 -1 -32C-7 -22 -6 -8 0 0Z" transform="rotate(-34)" fill="#D42E3C"/><path d="M0 0C6 -10 4 -24 1 -32C-6 -22 -6 -8 0 0Z" transform="rotate(-8)" fill="#F0444B"/><path d="M0 0C7 -10 5 -24 3 -32C-5 -22 -6 -8 0 0Z" transform="rotate(18)" fill="#D42E3C"/><path d="M0 0C8 -10 6 -24 5 -32C-4 -22 -6 -8 0 0Z" transform="rotate(44)" fill="#B3202F"/><path d="M-5 2Q0 -7 5 2Z" fill="#4A2A22"/></g><g transform="translate(262 24) rotate(20) scale(0.7)"><path d="M0 0C4 -10 2 -24 -3 -32C-8 -22 -6 -8 0 0Z" transform="rotate(-62)" fill="#B3202F"/><path d="M0 0C5 -10 3 -24 -1 -32C-7 -22 -6 -8 0 0Z" transform="rotate(-34)" fill="#D42E3C"/><path d="M0 0C6 -10 4 -24 1 -32C-6 -22 -6 -8 0 0Z" transform="rotate(-8)" fill="#F0444B"/><path d="M0 0C7 -10 5 -24 3 -32C-5 -22 -6 -8 0 0Z" transform="rotate(18)" fill="#D42E3C"/><path d="M0 0C8 -10 6 -24 5 -32C-4 -22 -6 -8 0 0Z" transform="rotate(44)" fill="#B3202F"/><path d="M-5 2Q0 -7 5 2Z" fill="#4A2A22"/></g><path d="M120 106c-14-16-10-30 2-38 10 14 10 26-2 38zM214 46c2-20 14-28 28-26-2 16-12 26-28 26z" fill="#2F5A3A"/></svg>
+<h1 class="neon" aria-label="Sihina Villa">SIHI<span class="on">N</span>A VILLA</h1>
+<button class="door" id="door" aria-label="දොරට තට්ටු කරන්න"><span class="leaf"></span><span class="leaf"></span><span class="sign">CLOSED</span></button>
+<p class="say" id="say" role="status">Party එක ඉවරයි. ලයිට් නිවලා, දොර වහලා.</p>
+<p class="foot">IT Blast · අලුත් අවුරුද්දට හම්බවෙමු</p>
+<script>
+// a knock = the sign swings, the light comes on for a moment, someone answers
+let KOHA;   // this line gets a koha calling far away
+const SAY = ['කවුද ඒ? 😴', 'වහලා බන්. Sign එක පේන්නේ නැද්ද?', 'බයිට් ඉවරයි. බීමත් ඉවරයි.', 'BOSS ගෙදර ගියා. ඔයත් යන්න.',
+  'තට්ටු කරන එක නවත්තන්න, T-Aunty නිදි! 🤫', KOHA = 'කොහා ඇහුණද? තාම නෑ නේද? එහෙනම් කලින් ඇවිල්ලා.', 'හරි හරි... අපි අලුත් දෙයක් හදනවා. කාටවත් කියන්න එපා.'];
+const door = document.getElementById('door'), say = document.getElementById('say');
+let n = 0, off = 0, ac = null;
+function koha(){   // "ko-haa" three times, each a little higher: two soft gliding whistles, no sound file
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){ return; }
+  for(let i = 0; i < 3; i++) for(const [at, len, a, b, v] of [[0, .16, 720, 800, .035], [.24, .5, 850, 1240, .06]]){
+    const t = ac.currentTime + .7 + i*1.15 + at, o = ac.createOscillator(), g = ac.createGain(), up = 1 + i*.06;
+    o.frequency.setValueAtTime(a*up, t); o.frequency.exponentialRampToValueAtTime(b*up, t + len*.7);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + len*.35); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .05);
+  }
+}
+door.addEventListener('click', () => {
+  door.classList.remove('knock'); void door.offsetWidth; door.classList.add('knock', 'lit');
+  const line = SAY[n++ % SAY.length]; say.textContent = line; if(line === KOHA) koha();
+  clearTimeout(off); off = setTimeout(() => door.classList.remove('lit'), 1100);
+});
+</script>
+</body>
+</html>

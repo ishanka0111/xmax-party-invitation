@@ -254,6 +254,14 @@ move them with the rooms. Each `type` has a builder in `builders` (vip, dining, 
 Camera presets are in `VIEWS`.
 To move or resize an area: edit its numbers in PLAN, then check ROUTES, SPOTS, PARTITION_GAPS and the hall decor block.
 
+## Site closed (28 Dec, until the April New Year version)
+- `closed.html` = the "Sihina Villa, CLOSED" page (needs no other file; a knock on the door = a funny line, one of them with a koha calling). Switch = the first redirect in
+  `vercel.json`: on the live address only, every path (the API too) goes to it. Take that line out = the site is open again. Local and
+  Vercel preview copies are not affected.
+- The Redis database is to be deleted after a full copy: `tools/redis-backup.ps1` -> Documents\sihina-villa-backup\redis-backup.json (PIN hashes in it, so
+  outside the project: serve.ps1 shows the project on the LAN; how to put it back is in the script). Without it the party API answers `storage`; Party Wrapped needs the copy in a new database.
+- The April version is being planned: `tools/avurudu-plan.md` (gitignored on purpose: the repo is public and the story is a secret).
+
 ## Party Wrapped 2026 (20 Dec; "the museum" in the code, but the word is NEVER shown to guests: asked 20 Dec)
 - One switch: `MUSEUM` in `people/museum.js` (loaded after after-party.js; adds `html.museum`; `MUSEUM_LINES` = the hints / the
   statue line). With it `AFTER_PARTY` is false. No quiz (`Quiz` null, `.quiz-part` hidden), `.museum-part` shown (the #wrapped section, nav link).
